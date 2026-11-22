@@ -203,6 +203,13 @@ testCase(
                 if (!imageSaved) expect.unreachable('Expected imageSaved');
                 expect(imageSaved.parts[0].placements.length).toStrictEqual(3);
                 await page.locator(`#edit-text-${imageSaved.parts[0].placements[1].id}`).click();
+                const imageUpload = form().getByRole('button', {
+                  name: i18n.t('assessments.contentEditor.uploadImage'),
+                  exact: true,
+                });
+                await expect.poll(() =>
+                  imageUpload.evaluate((element) => element === document.activeElement)
+                ).toBe(true);
                 await button('assessments.builder.addVideoBlock').focus();
                 await button('assessments.builder.addVideoBlock').press('Enter');
                 await page.getByRole('region', {
