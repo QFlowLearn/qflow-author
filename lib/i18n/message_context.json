@@ -16654,19 +16654,9 @@
     "meaning": "Explain that an omitted maximum retains one point for a fully correct answer.",
     "interpolation": "none"
   },
-  "driver.points.matching": {
-    "screen": "Choice question editor",
-    "meaning": "Explain all-or-nothing scoring and explicit zero-point practice questions.",
-    "interpolation": "none"
-  },
   "driver.points.partialUnset": {
     "screen": "Choice question editor",
     "meaning": "Explain that an omitted maximum awards one point per correct choice and zero for wrong choices.",
-    "interpolation": "none"
-  },
-  "driver.points.partial": {
-    "screen": "Choice question editor",
-    "meaning": "Explain that correct choices share an explicit maximum equally; wrong choices earn zero without deductions.",
     "interpolation": "none"
   },
   "driver.points.invalid": {
@@ -17402,11 +17392,6 @@
   "editor.moreFormatting": {
     "screen": "question authoring editor",
     "meaning": "Accessible label for the group of secondary formatting actions",
-    "interpolation": "none"
-  },
-  "driver.points.help": {
-    "screen": "question authoring editor",
-    "meaning": "Expand contextual help explaining the scoring for this question",
     "interpolation": "none"
   },
   "print.student": {

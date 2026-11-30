@@ -936,9 +936,7 @@
   "inspector.reviewTextEntries": "Review blanks",
   "driver.points.label": "Points",
   "driver.points.matchingUnset": "Blank gives 1 point for a fully correct answer.",
-  "driver.points.matching": "Earns these points only when the answer is fully correct. Use 0 for practice.",
   "driver.points.partialUnset": "Blank gives 1 point per correct choice. Incorrect choices earn 0.",
-  "driver.points.partial": "Correct choices share these points equally. Incorrect choices earn 0 and do not subtract points.",
   "driver.points.invalid": "Enter 0 or a positive number, such as 2.5.",
   "driver.points.sourceOnly": "The original scoring needs review before you can edit this question.",
   "driver.points.preserved": "Points are read-only while the original scoring is retained.",
@@ -968,6 +966,5 @@
   "editor.addInstructions": "Add instructions",
   "editor.format": "Format",
   "editor.more": "More",
-  "editor.moreFormatting": "More formatting",
-  "driver.points.help": "Scoring help"
+  "editor.moreFormatting": "More formatting"
 }

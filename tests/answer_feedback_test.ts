@@ -9,6 +9,7 @@ import {
   recognizeEditableChoiceSource,
 } from '../lib/import/adapters/qti3/parse_item.ts';
 import { parseItemLanguage } from '../lib/types/item_language.ts';
+import { TYPE_DRIVERS } from '../lib/types/registry.ts';
 import { requireAssessmentAnswerFeedbackRelease } from '../lib/export/assessment.ts';
 import { buildAssessmentTestXml } from '../lib/test_export.ts';
 const feedback: AnswerFeedback = {
@@ -144,6 +145,40 @@ testCase('feedback: incomplete autosaved fields remain editable but cannot publi
   const parsed = parsePersistedDraft(incomplete, 'single_select');
   expect(parsed.answerFeedback).toStrictEqual(incomplete.answerFeedback);
   expect(prepareDriverDraft(parsed).ok).toStrictEqual(false);
+  const preview = buildQtiPreviewXml(parsed, { previewFeedbackWhileEditing: true });
+  if (!preview.ok) throw new Error(JSON.stringify(preview));
+  expect(parseItemXml(preview.xml).draft.answerFeedback).toBeUndefined();
+  expect(parsed.answerFeedback).toStrictEqual(incomplete.answerFeedback);
+});
+
+testCase('feedback: live preview renders finished content while optional fields are edited', () => {
+  const incomplete = {
+    ...draft,
+    answerFeedback: {
+      ...feedback,
+      correct: { ...feedback.correct!, link: { url: '', label: 'Read more' } },
+    },
+  };
+  expect(buildQtiPreviewXml(incomplete).ok).toBe(false);
+  const preview = buildQtiPreviewXml(incomplete, { previewFeedbackWhileEditing: true });
+  if (!preview.ok) throw new Error(JSON.stringify(preview));
+  expect(parseItemXml(preview.xml).draft.answerFeedback).toStrictEqual({
+    ...feedback,
+    correct: { ...feedback.correct, link: null },
+  });
+});
+
+testCase('feedback: live preview renders question types without feedback support', () => {
+  const unsupported: Draft = {
+    ...TYPE_DRIVERS.text_entry.defaults(),
+    type: 'text_entry',
+    itemLanguage: draft.itemLanguage,
+    answerFeedback: feedback,
+  };
+  expect(buildQtiPreviewXml(unsupported).ok).toBe(false);
+  const preview = buildQtiPreviewXml(unsupported, { previewFeedbackWhileEditing: true });
+  if (!preview.ok) throw new Error(JSON.stringify(preview));
+  expect(parseItemXml(preview.xml).draft.answerFeedback).toBeUndefined();
 });
 
 testCase(

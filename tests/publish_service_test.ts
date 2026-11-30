@@ -14,6 +14,7 @@ import { newAuthoringItemLanguage } from '../lib/types/item_language.ts';
 import { readQtiFixture } from './qti_fixture_loader.ts';
 import { scoreQtiItemServerSide } from '@longsightgroup/qti3-core';
 import { buildQtiPreviewXml } from '../lib/qti_preview.ts';
+import { parseItemXml } from '../lib/import/adapters/qti3/parse_item.ts';
 
 const auth: RequestContext = {
   tenantId: 'tenant-1',
@@ -53,6 +54,35 @@ testCase('prepareQuestionPublication prepares a new published revision', async (
   expect(saveInput.metadata?.preservedSourceXml).toStrictEqual(false);
   expect(saveInput.provenance).toStrictEqual({ _tag: 'Authored' });
 });
+
+testCase(
+  'publication drops blank feedback fields and preserves authored explanations',
+  async () => {
+    const blank = {
+      text: '  ',
+      link: { url: '', label: '' },
+      media: {
+        kind: 'video-link' as const,
+        url: '',
+        title: '',
+        transcript: '',
+        networkNotice: 'Internet required',
+      },
+    };
+    for (const text of ['', 'Well done.']) {
+      const result = await prepareQuestionPublicationFromSource(
+        { ...validDraft, answerFeedback: { correct: { ...blank, text }, incorrect: blank } },
+        { _tag: 'New', itemId: 'item-1' },
+      );
+      const saved = openPreparedQuestionRevision(requirePrepared(result).saveInput);
+      const expected = text
+        ? { correct: { text, link: null, media: null }, incorrect: null }
+        : undefined;
+      expect(saved.body.answerFeedback).toStrictEqual(expected);
+      expect(parseItemXml(saved.qtiXml).draft.answerFeedback).toStrictEqual(expected);
+    }
+  },
+);
 
 testCase(
   'copy preparation retains saved XML and explicitly refuses unavailable or repaired sources',

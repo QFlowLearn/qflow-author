@@ -136,13 +136,7 @@ for (const locale of INTERFACE_LOCALES) {
       } else {
         expect(html).toContain(`value="${scenario.maximumScore}"`);
       }
-      const knownScoring = scenario.authority._tag !== 'SourceOnly' &&
-        !scenario.preserveSourceXml && !scenario.custom;
-      expect(html.includes(
-        i18n.t(scenario.partial ? 'driver.points.partial' : 'driver.points.matching'),
-      )).toStrictEqual(knownScoring);
-      expect(html.includes(i18n.t('driver.points.help'))).toStrictEqual(knownScoring);
-      expect(/aria-describedby="[^"]*-help/.test(html)).toStrictEqual(knownScoring);
+      expect(html).not.toContain('<summary');
       if (scenario.message) expect(html).toContain(scenario.message);
     }
   });

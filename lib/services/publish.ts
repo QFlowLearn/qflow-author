@@ -334,7 +334,7 @@ function resolvePublishXml(
     const sourceItem = parseQtiXml(latestRevision.qtiXml).document?.item;
     const sourceFeedback = sourceItem ? readAuthoredAnswerFeedback(sourceItem) : undefined;
     if (
-      canonicalJsonStringify(body.answerFeedback ?? null) !==
+      canonicalJsonStringify(prepared.draft.answerFeedback ?? null) !==
       canonicalJsonStringify(sourceFeedback ?? null)
     ) {
       return {

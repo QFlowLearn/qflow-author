@@ -1,4 +1,4 @@
-import { parseAnswerFeedback } from './answer_feedback.ts';
+import { parseAnswerFeedback, prepareAnswerFeedbackForSave } from './answer_feedback.ts';
 import { CatalogMetadataValidationError, injectItemMetadataIntoXml } from './catalog_metadata.ts';
 import type { Draft } from './types/draft.ts';
 import { normalizeDraftForDriver, resolveDriver } from './types/draft_utils.ts';
@@ -27,7 +27,10 @@ export type PrepareDriverDraftResult =
     title?: string;
   };
 
-export function prepareDriverDraft(rawDraft: Draft): PrepareDriverDraftResult {
+export function prepareDriverDraft(
+  rawDraft: Draft,
+  { previewFeedbackWhileEditing = false } = {},
+): PrepareDriverDraftResult {
   let driverInfo;
   try {
     driverInfo = resolveDriver(rawDraft);
@@ -46,8 +49,11 @@ export function prepareDriverDraft(rawDraft: Draft): PrepareDriverDraftResult {
   let draft = normalizeDraftForDriver(typeId, { ...rawDraft, type: typeId }) as Draft;
   const title = draft.title ?? 'Untitled';
   if (draft.answerFeedback !== undefined) {
-    const feedback = parseAnswerFeedback(draft.answerFeedback);
-    if (!feedback.ok || !['single_select', 'multi_select', 'inline_choice'].includes(typeId)) {
+    const supported = ['single_select', 'multi_select', 'inline_choice'].includes(typeId);
+    const feedback = previewFeedbackWhileEditing
+      ? parseAnswerFeedback(draft.answerFeedback, { omitInvalid: true })
+      : prepareAnswerFeedbackForSave(draft.answerFeedback);
+    if (!previewFeedbackWhileEditing && (!feedback.ok || (!supported && feedback.value))) {
       return {
         ok: false,
         reason: 'invalid_draft',
@@ -59,7 +65,7 @@ export function prepareDriverDraft(rawDraft: Draft): PrepareDriverDraftResult {
         title,
       };
     }
-    draft = { ...draft, answerFeedback: feedback.value };
+    draft = { ...draft, answerFeedback: supported && feedback.ok ? feedback.value : undefined };
   }
   const validation = driver.validate(draft);
   if (validation.length > 0) {

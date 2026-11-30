@@ -936,9 +936,7 @@
   "inspector.reviewTextEntries": "Granska luckor",
   "driver.points.label": "Poäng",
   "driver.points.matchingUnset": "Tomt fält ger 1 poäng för ett helt rätt svar.",
-  "driver.points.matching": "Dessa poäng ges bara för ett helt rätt svar. Använd 0 för övning.",
   "driver.points.partialUnset": "Tomt fält ger 1 poäng per rätt alternativ. Felaktiga alternativ ger 0.",
-  "driver.points.partial": "Rätt alternativ delar lika på poängen. Felaktiga alternativ ger 0 och drar inte av poäng.",
   "driver.points.invalid": "Ange 0 eller ett positivt tal, till exempel 2,5.",
   "driver.points.sourceOnly": "Den ursprungliga poängsättningen behöver granskas innan du kan redigera frågan.",
   "driver.points.preserved": "Poängen är skrivskyddade medan den ursprungliga poängsättningen behålls.",
@@ -968,6 +966,5 @@
   "editor.addInstructions": "Lägg till instruktioner",
   "editor.format": "Formatera",
   "editor.more": "Mer",
-  "editor.moreFormatting": "Fler formateringsalternativ",
-  "driver.points.help": "Hjälp med poängsättning"
+  "editor.moreFormatting": "Fler formateringsalternativ"
 }

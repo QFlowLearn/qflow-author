@@ -82,13 +82,6 @@ export function useQuestionPoints(
   }
 
   return {
-    templateHelp: readOnlyReason === null
-      ? i18n.t(
-        type === 'multi_select' && draft.responseMode === 'partial'
-          ? 'driver.points.partial'
-          : 'driver.points.matching',
-      )
-      : null,
     text,
     change,
     blur: () => {

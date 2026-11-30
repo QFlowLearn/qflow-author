@@ -3,7 +3,7 @@ import { useDomId } from '../../lib/rendering/island_context.tsx';
 import {
   type AnswerFeedbackExplanation,
   emptyAnswerFeedbackExplanation,
-  parseAnswerFeedback,
+  prepareAnswerFeedbackForSave,
 } from '../../lib/answer_feedback.ts';
 import { emptyAssessmentContentDraft } from '../../lib/assessment_standalone_content.ts';
 import AssessmentContentEditorFields from '../../components/ui/AssessmentContentEditorFields.tsx';
@@ -24,7 +24,7 @@ export default function AnswerFeedbackEditor() {
   const protectedSource = points.readOnly;
   const feedback = draft.answerFeedback ?? { correct: null, incorrect: null };
   const invalid = draft.answerFeedback !== undefined &&
-    !parseAnswerFeedback(draft.answerFeedback).ok;
+    !prepareAnswerFeedbackForSave(draft.answerFeedback).ok;
   function change(key: 'correct' | 'incorrect', entry: AnswerFeedbackExplanation | null) {
     setDraft((current) => {
       const next = {

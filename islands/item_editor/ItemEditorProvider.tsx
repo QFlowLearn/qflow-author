@@ -1,5 +1,5 @@
 import { useDomId } from '../../lib/rendering/island_context.tsx';
-import { parseAnswerFeedback } from '../../lib/answer_feedback.ts';
+import { prepareAnswerFeedbackForSave } from '../../lib/answer_feedback.ts';
 import { useQuestionPoints } from '../../components/item_editor/useQuestionPoints.ts';
 import QuestionPoints from '../../components/item_editor/QuestionPoints.tsx';
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'preact/hooks';
@@ -306,7 +306,7 @@ function useItemEditorModel(props: ItemEditorProps): ItemEditorState {
     enabled: props.advisoryReviewEnabled ?? true,
   });
   const feedbackInvalid = draft.answerFeedback !== undefined &&
-    !parseAnswerFeedback(draft.answerFeedback).ok;
+    !prepareAnswerFeedbackForSave(draft.answerFeedback).ok;
   const canSave = !feedbackInvalid && feedbackUploads === 0 && !points.blocked &&
     !assistancePending && !props.authoringSettingsResetting &&
     errors.length === 0 &&
@@ -328,7 +328,7 @@ function useItemEditorModel(props: ItemEditorProps): ItemEditorState {
       }
       return buildQtiPreviewXml(
         { ...draft, type: qtype },
-        { identifier: `preview-${qtype}` },
+        { identifier: `preview-${qtype}`, previewFeedbackWhileEditing: true },
       );
     },
     [draft, qtype, showPreviewOnly, tab, points.blocked, points.message, title, i18n],

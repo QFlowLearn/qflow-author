@@ -330,8 +330,6 @@ testCase(
           await points.waitFor();
           expect(await points.inputValue()).toStrictEqual('2');
           await points.fill('2.5');
-          await page.getByText(currentI18n.t('driver.points.help'), { exact: true }).click();
-          await page.getByText(currentI18n.t('driver.points.partial'), { exact: true }).waitFor();
           await saveRevision();
           await page.goto(url);
           await page.getByRole('button', {

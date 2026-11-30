@@ -24,13 +24,14 @@ export type QtiPreviewXmlResult =
 
 export type QtiPreviewXmlOptions = {
   identifier?: string;
+  previewFeedbackWhileEditing?: boolean;
 };
 
 export function buildQtiPreviewXml(
   rawDraft: Draft,
   options: QtiPreviewXmlOptions = {},
 ): QtiPreviewXmlResult {
-  const prepared = prepareDriverDraft(rawDraft);
+  const prepared = prepareDriverDraft(rawDraft, options);
   if (!prepared.ok) {
     return {
       ok: false,

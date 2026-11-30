@@ -15,8 +15,6 @@ export default function QuestionPoints() {
       id={id}
       label={i18n.t('driver.points.label')}
       value={points.text}
-      help={points.templateHelp}
-      helpLabel={i18n.t('driver.points.help')}
       notice={points.visibleIssue ? null : points.message}
       issue={points.visibleIssue ?? (persistence.fieldHasIssue('maximumScore')
         ? persistence.fieldIssueText('maximumScore') ?? null

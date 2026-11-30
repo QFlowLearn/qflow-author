@@ -20,15 +20,48 @@ export type AnswerFeedbackParseResult =
   | { readonly ok: false; readonly code: 'invalid_answer_feedback' };
 
 /** Parse exact explanation fields; arbitrary rich markup or embedded programs never enter this model. */
-export function parseAnswerFeedback(value: unknown): AnswerFeedbackParseResult {
+export function parseAnswerFeedback(
+  value: unknown,
+  { omitInvalid = false } = {},
+): AnswerFeedbackParseResult {
   if (!record(value, ['correct', 'incorrect'])) return invalid();
-  const correct = explanation(value.correct), incorrect = explanation(value.incorrect);
+  const correct = explanation(value.correct, omitInvalid);
+  const incorrect = explanation(value.incorrect, omitInvalid);
   if (correct === false || incorrect === false || (!correct && !incorrect)) return invalid();
   return { ok: true, value: { correct, incorrect } };
 }
 
 export function emptyAnswerFeedbackExplanation(): AnswerFeedbackExplanation {
   return { text: '', link: null, media: null };
+}
+
+/** Discard empty editor fields before validating the feedback an author actually entered. */
+export function prepareAnswerFeedbackForSave(value: unknown):
+  | { readonly ok: true; readonly value: AnswerFeedback | undefined }
+  | Extract<AnswerFeedbackParseResult, { ok: false }> {
+  const draft = parseAnswerFeedbackDraft(value);
+  if (!draft.ok) return draft;
+  const feedback = { ...draft.value };
+  for (const key of ['correct', 'incorrect'] as const) {
+    const entry = feedback[key];
+    if (!entry) continue;
+    const { text, link, media } = entry;
+    const emptyLink = link && !link.url.trim() && !link.label.trim();
+    const emptyMedia = media &&
+      (media.kind === 'image'
+        ? !media.src && !media.alt.trim() && !media.longDescription.trim()
+        : media.kind === 'video'
+        ? !media.src && !media.mimeType && !media.title.trim() && !media.captionSrc &&
+          !media.transcript.trim()
+        : !media.url.trim() && !media.title.trim() && !media.transcript.trim());
+    const savedLink = emptyLink ? null : link;
+    const savedMedia = emptyMedia ? null : media;
+    feedback[key] = text.trim() || savedLink || savedMedia
+      ? { text, link: savedLink, media: savedMedia }
+      : null;
+  }
+  if (!feedback.correct && !feedback.incorrect) return { ok: true, value: undefined };
+  return parseAnswerFeedback(feedback);
 }
 
 /** Apply the existing link sanitizer plus the explicit public HTTPS policy for authored explanations. */
@@ -50,26 +83,30 @@ export function safeAnswerFeedbackLink(url: string): boolean {
   }
 }
 
-function explanation(value: unknown): AnswerFeedbackExplanation | null | false {
+function explanation(
+  value: unknown,
+  omitInvalid: boolean,
+): AnswerFeedbackExplanation | null | false {
   if (value === null) return null;
   if (!record(value, ['text', 'link', 'media']) || !literal(value.text, 100_000, true)) {
-    return false;
+    return omitInvalid ? null : false;
   }
   let link: AnswerFeedbackLink | null = null;
   if (value.link !== null) {
     if (
-      !record(value.link, ['url', 'label']) || typeof value.link.url !== 'string' ||
-      !safeAnswerFeedbackLink(value.link.url) || !literal(value.link.label, 2000, false)
-    ) return false;
-    link = { url: value.link.url, label: value.link.label };
+      record(value.link, ['url', 'label']) && typeof value.link.url === 'string' &&
+      safeAnswerFeedbackLink(value.link.url) && literal(value.link.label, 2000, false)
+    ) {
+      link = { url: value.link.url, label: value.link.label };
+    } else if (!omitInvalid) return false;
   }
   let media: AnswerFeedbackMedia | null = null;
   if (value.media !== null) {
     const parsed = parseAssessmentStandaloneContent(value.media);
-    if (!parsed.ok || parsed.content.kind === 'text') return false;
-    media = parsed.content;
+    if (parsed.ok && parsed.content.kind !== 'text') media = parsed.content;
+    else if (!omitInvalid) return false;
   }
-  if (!value.text.trim() && !link && !media) return false;
+  if (!value.text.trim() && !link && !media) return omitInvalid ? null : false;
   return { text: value.text, link, media };
 }
 function record(value: unknown, keys: readonly string[]): value is Record<string, unknown> {
@@ -90,7 +127,7 @@ function invalid(): AnswerFeedbackParseResult {
 export function parseAnswerFeedbackDraft(value: unknown): AnswerFeedbackParseResult {
   if (!record(value, ['correct', 'incorrect'])) return invalid();
   const correct = draftExplanation(value.correct), incorrect = draftExplanation(value.incorrect);
-  if (correct === false || incorrect === false || (!correct && !incorrect)) return invalid();
+  if (correct === false || incorrect === false) return invalid();
   return { ok: true, value: { correct, incorrect } };
 }
 function draftExplanation(value: unknown): AnswerFeedbackExplanation | null | false {

@@ -936,9 +936,7 @@
   "inspector.reviewTextEntries": "Revisar espacios en blanco",
   "driver.points.label": "Puntos",
   "driver.points.matchingUnset": "Si se deja en blanco, una respuesta totalmente correcta recibe 1 punto.",
-  "driver.points.matching": "Se obtienen estos puntos solo si la respuesta es totalmente correcta. Usa 0 para practicar.",
   "driver.points.partialUnset": "Si se deja en blanco, cada opción correcta recibe 1 punto. Las incorrectas reciben 0.",
-  "driver.points.partial": "Los puntos se reparten por igual entre las opciones correctas. Las incorrectas reciben 0 y no restan puntos.",
   "driver.points.invalid": "Ingresa 0 o un número positivo, como 2.5.",
   "driver.points.sourceOnly": "Revisa la puntuación original antes de editar esta pregunta.",
   "driver.points.preserved": "Los puntos son de solo lectura mientras se conserva la puntuación original.",
@@ -968,6 +966,5 @@
   "editor.addInstructions": "Agregar instrucciones",
   "editor.format": "Formato",
   "editor.more": "Más",
-  "editor.moreFormatting": "Más opciones de formato",
-  "driver.points.help": "Ayuda de puntuación"
+  "editor.moreFormatting": "Más opciones de formato"
 }

@@ -129,12 +129,6 @@ testCase(
             expect.unreachable('Expected await instructions.isVisible()');
           }
           await instructions.fill('Choose the best answer.');
-          const help = page.getByText(i18n.t('driver.points.matching'), { exact: true });
-          expect(await help.isVisible()).toStrictEqual(false);
-          const scoringHelp = page.getByText(i18n.t('driver.points.help'), { exact: true });
-          await scoringHelp.click();
-          if (!(await help.isVisible())) expect.unreachable('Expected await help.isVisible()');
-          await scoringHelp.click();
           const question = page.locator('[data-editor-field="body"] [contenteditable="true"]');
           expect(await question.getAttribute('aria-labelledby') !== null).toStrictEqual(true);
           const format = page.getByRole('button', { name: i18n.t('editor.format'), exact: true });
