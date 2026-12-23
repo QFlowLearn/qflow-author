@@ -1,14 +1,14 @@
-import postgres from 'postgres';
+import postgres from "postgres";
 
-import { encryptCredential, validateCredentialCipherRuntime } from '../../lib/credential_cipher.ts';
-import { parseOidcProviderId } from '../../lib/oidc_provider.ts';
-import { redact } from '../../lib/redacted.ts';
-import type { RuntimeSource } from '../../lib/runtime.ts';
+import { encryptCredential, validateCredentialCipherRuntime } from "../../lib/credential_cipher.ts";
+import { parseOidcProviderId } from "../../lib/oidc_provider.ts";
+import { redact } from "../../lib/redacted.ts";
+import type { RuntimeSource } from "../../lib/runtime.ts";
 
 type SqlClient = ReturnType<typeof postgres>;
 
 /** Stable ledger identity retained from the SQL migration it replaces. */
-export const OIDC_CLIENT_SECRET_MIGRATION_ID = '0043_encrypt_oidc_client_secrets.sql';
+export const OIDC_CLIENT_SECRET_MIGRATION_ID = "0043_encrypt_oidc_client_secrets.sql";
 
 type LegacyOidcCredentialRow = {
   readonly tenant_id: string;
@@ -32,8 +32,8 @@ export async function applyOidcClientSecretMigration(
         AND column_name IN ('client_secret', 'encrypted_client_secret')
     `;
     const names = new Set(columns.map((column) => column.column_name));
-    if (!names.has('client_secret') || names.has('encrypted_client_secret')) {
-      throw new Error('OIDC credential schema is not ready for migration 0043.');
+    if (!names.has("client_secret") || names.has("encrypted_client_secret")) {
+      throw new Error("OIDC credential schema is not ready for migration 0043.");
     }
 
     const rows = await tx<LegacyOidcCredentialRow[]>`
@@ -62,7 +62,7 @@ export async function applyOidcClientSecretMigration(
         continue;
       }
       const context = {
-        purpose: 'oidc-client-secret' as const,
+        purpose: "oidc-client-secret" as const,
         tenantId: row.tenant_id,
         provider,
       };
@@ -76,7 +76,7 @@ export async function applyOidcClientSecretMigration(
       changed += 1;
     }
     await tx.unsafe(
-      'ALTER TABLE oidc_tenant_configs RENAME COLUMN client_secret TO encrypted_client_secret',
+      "ALTER TABLE oidc_tenant_configs RENAME COLUMN client_secret TO encrypted_client_secret",
     );
     await tx`
       INSERT INTO schema_migrations (filename)

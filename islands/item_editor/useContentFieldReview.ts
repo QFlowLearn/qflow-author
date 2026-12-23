@@ -1,6 +1,6 @@
-import { useEffect } from 'preact/hooks';
-import type { RefObject } from 'preact';
-import type { ContentReviewField, ContentReviewRequest } from './context.ts';
+import { useEffect } from "preact/hooks";
+import type { RefObject } from "preact";
+import type { ContentReviewField, ContentReviewRequest } from "./context.ts";
 
 const TARGETS = {
   maximumScore: '[data-editor-field="maximumScore"] input',
@@ -37,17 +37,17 @@ export function useContentFieldReview(
     const focus = () => {
       if (completed) return;
       const target = container.querySelector<HTMLElement>(selector);
-      if (!target || target.closest('[hidden]')) return;
+      if (!target || target.closest("[hidden]")) return;
       complete();
       target.focus({ preventScroll: true });
-      target.scrollIntoView({ block: 'center', behavior: 'instant' });
+      target.scrollIntoView({ block: "center", behavior: "instant" });
     };
     const cancelForNewFocus = (event: FocusEvent) => {
       if (!(event.target instanceof HTMLElement)) return;
       if (event.target.matches(selector)) return;
       if (event.target.matches('input, textarea, select, [contenteditable="true"]')) complete();
     };
-    container.addEventListener('focusin', cancelForNewFocus);
+    container.addEventListener("focusin", cancelForNewFocus);
     const frame = requestAnimationFrame(() => {
       focus();
       if (completed) return;
@@ -58,7 +58,7 @@ export function useContentFieldReview(
       completed = true;
       cancelAnimationFrame(frame);
       observer?.disconnect();
-      container.removeEventListener('focusin', cancelForNewFocus);
+      container.removeEventListener("focusin", cancelForNewFocus);
     };
   }, [request, root, finish]);
 }

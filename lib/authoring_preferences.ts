@@ -1,5 +1,5 @@
-import type { Draft } from './types/draft.ts';
-import { isQuestionTypeId, type QuestionTypeId, TYPE_DRIVERS } from './types/registry.ts';
+import type { Draft } from "./types/draft.ts";
+import { isQuestionTypeId, type QuestionTypeId, TYPE_DRIVERS } from "./types/registry.ts";
 import {
   QTI_LABEL_STYLES,
   QTI_LABEL_SUFFIXES,
@@ -7,7 +7,7 @@ import {
   type QtiLabelStyle,
   type QtiLabelSuffix,
   type QtiOrientation,
-} from './shared_vocabulary.ts';
+} from "./shared_vocabulary.ts";
 
 /** Only reusable authoring choices; never content, answer keys or custom scoring. */
 type SettingValues = {
@@ -15,15 +15,15 @@ type SettingValues = {
   shuffle: boolean;
   required: boolean;
   answerMasking: boolean;
-  responseMode: 'all_or_nothing' | 'partial';
+  responseMode: "all_or_nothing" | "partial";
   labelStyle: QtiLabelStyle;
   labelSuffix: QtiLabelSuffix;
   orientation: QtiOrientation;
   expectedLength: number;
   expectedLines: number;
-  format: 'plain' | 'preformatted' | 'xhtml';
-  heightClass: 'qti-height-lines-3' | 'qti-height-lines-6' | 'qti-height-lines-15';
-  counterType: 'none' | 'up' | 'down';
+  format: "plain" | "preformatted" | "xhtml";
+  heightClass: "qti-height-lines-3" | "qti-height-lines-6" | "qti-height-lines-15";
+  counterType: "none" | "up" | "down";
 };
 /** Explicit changes. Null clears a remembered override and uses the type's default. */
 export type AuthoringSettingsPatch = {
@@ -35,52 +35,52 @@ export type AuthoringPreference = {
   readonly settings: AuthoringSettingsPatch;
 };
 type SettingKey = keyof SettingValues;
-const vocabularyKeys = new Set<string>(['labelStyle', 'labelSuffix', 'orientation']);
-const choiceKeys = new Set<string>(['shuffle', 'labelStyle', 'labelSuffix', 'orientation']);
-const bool = (v: unknown) => typeof v === 'boolean';
+const vocabularyKeys = new Set<string>(["labelStyle", "labelSuffix", "orientation"]);
+const choiceKeys = new Set<string>(["shuffle", "labelStyle", "labelSuffix", "orientation"]);
+const bool = (v: unknown) => typeof v === "boolean";
 const size = (max: number) => (v: unknown) =>
-  typeof v === 'number' && Number.isInteger(v) && v >= 1 && v <= max;
+  typeof v === "number" && Number.isInteger(v) && v >= 1 && v <= max;
 const oneOf = (values: readonly unknown[]) => (v: unknown) => values.includes(v);
 const validators = {
   maximumScore: (value: unknown) =>
-    typeof value === 'number' && Number.isFinite(value) && value >= 0,
+    typeof value === "number" && Number.isFinite(value) && value >= 0,
   shuffle: bool,
   required: bool,
   answerMasking: bool,
-  responseMode: oneOf(['all_or_nothing', 'partial']),
+  responseMode: oneOf(["all_or_nothing", "partial"]),
   labelStyle: oneOf(QTI_LABEL_STYLES),
   labelSuffix: oneOf(QTI_LABEL_SUFFIXES),
   orientation: oneOf(QTI_ORIENTATIONS),
   expectedLength: size(10000),
   expectedLines: size(200),
-  format: oneOf(['plain', 'preformatted', 'xhtml']),
-  heightClass: oneOf(['qti-height-lines-3', 'qti-height-lines-6', 'qti-height-lines-15']),
-  counterType: oneOf(['none', 'up', 'down']),
+  format: oneOf(["plain", "preformatted", "xhtml"]),
+  heightClass: oneOf(["qti-height-lines-3", "qti-height-lines-6", "qti-height-lines-15"]),
+  counterType: oneOf(["none", "up", "down"]),
 } satisfies Record<SettingKey, (v: unknown) => boolean>;
 const keys = Object.keys(validators) as SettingKey[]; // SAFETY: validators has exactly the closed setting keys.
 function supports(type: QuestionTypeId, key: SettingKey, value: unknown): boolean {
   const driver = TYPE_DRIVERS[type];
   switch (key) {
-    case 'maximumScore':
-      return type === 'single_select' || type === 'multi_select';
-    case 'shuffle':
-      return type === 'inline_choice' || Boolean(driver.capabilities?.shuffle);
-    case 'required':
+    case "maximumScore":
+      return type === "single_select" || type === "multi_select";
+    case "shuffle":
+      return type === "inline_choice" || Boolean(driver.capabilities?.shuffle);
+    case "required":
       return Boolean(driver.capabilities?.required);
-    case 'answerMasking':
+    case "answerMasking":
       return Boolean(driver.capabilities?.answerMasking);
-    case 'responseMode':
+    case "responseMode":
       return Boolean(
-        driver.scoringTemplates?.some((t) =>
-          !t.disabled && (value === null || t.id === value) && t.id !== 'custom'
+        driver.scoringTemplates?.some(
+          (t) => !t.disabled && (value === null || t.id === value) && t.id !== "custom",
         ),
       );
-    case 'labelStyle':
-    case 'labelSuffix':
-    case 'orientation':
-      return type === 'single_select' || type === 'multi_select';
+    case "labelStyle":
+    case "labelSuffix":
+    case "orientation":
+      return type === "single_select" || type === "multi_select";
     default:
-      return type === 'extended_text';
+      return type === "extended_text";
   }
 }
 /** Parse a closed, type-compatible patch at an HTTP or storage boundary. */
@@ -88,7 +88,7 @@ export function parseAuthoringSettingsPatch(
   type: QuestionTypeId,
   input: unknown,
 ): AuthoringSettingsPatch | null {
-  if (!input || typeof input !== 'object' || Array.isArray(input)) return null;
+  if (!input || typeof input !== "object" || Array.isArray(input)) return null;
   for (const [key, value] of Object.entries(input)) {
     if (!Object.hasOwn(validators, key)) return null;
     const k = key as SettingKey; // SAFETY: own-key membership in the closed validators above.
@@ -105,10 +105,14 @@ export function parseAuthoringPreferences(input: unknown): readonly AuthoringPre
   const entries: readonly unknown[] = input;
   for (const entry of entries) {
     if (
-      !entry || typeof entry !== 'object' || !('typeId' in entry) || !('settings' in entry) ||
+      !entry ||
+      typeof entry !== "object" ||
+      !("typeId" in entry) ||
+      !("settings" in entry) ||
       !isQuestionTypeId(entry.typeId) ||
       seen.has(entry.typeId)
-    ) return null;
+    )
+      return null;
     const settings = parseAuthoringSettingsPatch(entry.typeId, entry.settings);
     if (!settings) return null;
     seen.add(entry.typeId);
@@ -131,21 +135,21 @@ export function changedAuthoringSettings(
     entries.push([key, to]);
   }
   const parsed = parseAuthoringSettingsPatch(type, Object.fromEntries(entries));
-  if (!parsed) throw new Error('Invalid authoring setting transition');
+  if (!parsed) throw new Error("Invalid authoring setting transition");
   return parsed;
 }
 function settingValue(type: QuestionTypeId, draft: Draft, key: SettingKey): unknown {
-  if (type === 'inline_choice' && key === 'shuffle') {
+  if (type === "inline_choice" && key === "shuffle") {
     const slots = draft.inlineChoices;
     if (!slots?.length) return undefined;
     const shuffle = Boolean(slots[0]?.shuffle);
     // A mixed per-slot policy has no single reusable setting; keep the remembered value intact.
     return slots.every((slot) => Boolean(slot.shuffle) === shuffle) ? shuffle : undefined;
   }
-  if (key === 'labelStyle' || key === 'labelSuffix' || key === 'orientation') {
+  if (key === "labelStyle" || key === "labelSuffix" || key === "orientation") {
     return draft.sharedVocabulary?.[key] ?? null;
   }
-  if (key === 'responseMode' && draft.responseMode === 'custom') return null;
+  if (key === "responseMode" && draft.responseMode === "custom") return null;
   return draft[key] ?? null;
 }
 /** Share only cosmetic choice preferences between single and multiple selection. */
@@ -154,11 +158,11 @@ export function authoringPreferenceUpdates(
   settings: AuthoringSettingsPatch,
 ): readonly AuthoringPreference[] {
   const updates: AuthoringPreference[] = [{ typeId, settings }];
-  if (typeId === 'single_select' || typeId === 'multi_select') {
+  if (typeId === "single_select" || typeId === "multi_select") {
     const shared = Object.fromEntries(
       Object.entries(settings).filter(([key]) => choiceKeys.has(key)),
     );
-    const other = typeId === 'single_select' ? 'multi_select' : 'single_select';
+    const other = typeId === "single_select" ? "multi_select" : "single_select";
     const parsed = parseAuthoringSettingsPatch(other, shared);
     if (parsed && Object.keys(parsed).length) updates.push({ typeId: other, settings: parsed });
   }
@@ -190,11 +194,14 @@ export function applyAuthoringPreferences<T extends Draft>(
   for (const [key, value] of Object.entries(settings)) {
     if (value === null) continue;
     if (
-      key === 'maximumScore' && (blank.maximumScore !== undefined ||
-        blank.preserveSourceXml === true || blank.responseMode === 'custom' ||
+      key === "maximumScore" &&
+      (blank.maximumScore !== undefined ||
+        blank.preserveSourceXml === true ||
+        blank.responseMode === "custom" ||
         Boolean(blank.customResponseProcessingXml))
-    ) continue;
-    if (type === 'inline_choice' && key === 'shuffle') {
+    )
+      continue;
+    if (type === "inline_choice" && key === "shuffle") {
       fields.inlineChoices = blank.inlineChoices?.map((slot) => ({ ...slot, shuffle: value }));
     } else if (vocabularyKeys.has(key)) {
       vocabulary[key] = value;

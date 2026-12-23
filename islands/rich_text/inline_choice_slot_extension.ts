@@ -1,6 +1,6 @@
-import { defineCommands, defineNodeSpec, type Extension, insertNode, union } from '@prosekit/core';
-import type { ProseMirrorNode } from '@prosekit/pm/model';
-import { INLINE_CHOICE_MARKER_ATTR } from '../../lib/types/inline_choice.ts';
+import { defineCommands, defineNodeSpec, type Extension, insertNode, union } from "@prosekit/core";
+import type { ProseMirrorNode } from "@prosekit/pm/model";
+import { INLINE_CHOICE_MARKER_ATTR } from "../../lib/types/inline_choice.ts";
 
 export type InlineChoiceSlotAttrs = {
   slotId: string;
@@ -18,16 +18,16 @@ export type InlineChoiceSlotExtension = Extension<{
 
 export function defineInlineChoiceSlot(): InlineChoiceSlotExtension {
   const node = defineNodeSpec({
-    name: 'inlineChoiceSlot',
+    name: "inlineChoiceSlot",
     inline: true,
-    group: 'inline',
+    group: "inline",
     atom: true,
     selectable: true,
     draggable: false,
-    marks: '',
+    marks: "",
     attrs: {
-      slotId: { default: '' },
-      label: { default: '' },
+      slotId: { default: "" },
+      label: { default: "" },
     },
     parseDOM: [
       {
@@ -45,18 +45,14 @@ export function defineInlineChoiceSlot(): InlineChoiceSlotExtension {
     ],
     toDOM: (node: ProseMirrorNode) => {
       const { slotId, label } = node.attrs as InlineChoiceSlotAttrs;
-      const classes = [
-        'qti-inline-choice-slot',
-        'ds-badge',
-        'ds-badge-primary',
-      ].join(' ');
+      const classes = ["qti-inline-choice-slot", "ds-badge", "ds-badge-primary"].join(" ");
       return [
-        'span',
+        "span",
         {
           [INLINE_CHOICE_MARKER_ATTR]: slotId,
-          'data-qti-label': label,
+          "data-qti-label": label,
           class: classes,
-          contenteditable: 'false',
+          contenteditable: "false",
         },
         label || slotId,
       ];
@@ -68,7 +64,7 @@ export function defineInlineChoiceSlot(): InlineChoiceSlotExtension {
       const slotId = attrs.slotId?.trim();
       if (!slotId) return () => false;
       return insertNode({
-        type: 'inlineChoiceSlot',
+        type: "inlineChoiceSlot",
         attrs: {
           slotId,
           label: attrs.label?.trim() || slotId,

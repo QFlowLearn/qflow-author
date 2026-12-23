@@ -1,10 +1,10 @@
-import type { JSX } from 'preact';
-import { useRef, useState } from 'preact/hooks';
+import type { JSX } from "preact";
+import { useRef, useState } from "preact/hooks";
 import {
   type AssessmentCanvasMove,
   moveAssessmentCanvasPlacement,
-} from '../../lib/assessment_canvas_move.ts';
-import type { Part, Placement } from '../../islands/assessment_builder/types.ts';
+} from "../../lib/assessment_canvas_move.ts";
+import type { Part, Placement } from "../../islands/assessment_builder/types.ts";
 
 /** Only drags started on this canvas's handle can move a placement; outside and cross-part drops do nothing. */
 export function useAssessmentCanvasDrag(
@@ -23,7 +23,9 @@ export function useAssessmentCanvasDrag(
     event: JSX.TargetedDragEvent<HTMLButtonElement>,
   ) {
     if (
-      blocked || placement.fixed === true || part.options?.navigationMode === 'linear' ||
+      blocked ||
+      placement.fixed === true ||
+      part.options?.navigationMode === "linear" ||
       !event.dataTransfer
     ) {
       event.preventDefault();
@@ -31,8 +33,8 @@ export function useAssessmentCanvasDrag(
     }
     source.current = { partId: part.id, placementId: placement.id };
     event.currentTarget.focus({ preventScroll: true });
-    event.dataTransfer.setData('application/x-qflow-placement', placement.id);
-    event.dataTransfer.effectAllowed = 'move';
+    event.dataTransfer.setData("application/x-qflow-placement", placement.id);
+    event.dataTransfer.effectAllowed = "move";
   }
   function destination(
     part: Part,
@@ -41,14 +43,18 @@ export function useAssessmentCanvasDrag(
   ) {
     const dragged = source.current;
     if (
-      blocked || !dragged || dragged.partId !== part.id ||
-      part.options?.navigationMode === 'linear' || dragged.placementId === placement.id
-    ) return null;
+      blocked ||
+      !dragged ||
+      dragged.partId !== part.id ||
+      part.options?.navigationMode === "linear" ||
+      dragged.placementId === placement.id
+    )
+      return null;
     const rect = event.currentTarget.getBoundingClientRect();
     const after = event.clientY >= rect.top + rect.height / 2;
     const from = part.placements.findIndex((entry) => entry.id === dragged.placementId);
-    const boundary = part.placements.findIndex((entry) => entry.id === placement.id) +
-      (after ? 1 : 0);
+    const boundary =
+      part.placements.findIndex((entry) => entry.id === placement.id) + (after ? 1 : 0);
     if (from < 0) return null;
     const move = { ...dragged, position: boundary - (from < boundary ? 1 : 0) };
     return moveAssessmentCanvasPlacement([part], move).ok ? { move, after } : null;
@@ -60,7 +66,7 @@ export function useAssessmentCanvasDrag(
       return;
     }
     event.preventDefault();
-    if (event.dataTransfer) event.dataTransfer.dropEffect = 'move';
+    if (event.dataTransfer) event.dataTransfer.dropEffect = "move";
     setTarget({ placementId: placement.id, after: result.after });
   }
   async function drop(

@@ -1,59 +1,59 @@
-import { eq } from 'drizzle-orm';
+import { eq } from "drizzle-orm";
 
-import { getEnv } from './config.ts';
-import { db } from './db.ts';
-import { uploadsTable } from './db/schema.ts';
-import { cleanupObjectKeys } from './object_storage_compensation.ts';
-import type { ObjectWriteLifecycle, ObjectWriter } from './storage_contract.ts';
-import type { RequestContext } from './tenants.ts';
-import type { RuntimeSource } from './runtime.ts';
+import { getEnv } from "./config.ts";
+import { db } from "./db.ts";
+import { uploadsTable } from "./db/schema.ts";
+import { cleanupObjectKeys } from "./object_storage_compensation.ts";
+import type { ObjectWriteLifecycle, ObjectWriter } from "./storage_contract.ts";
+import type { RequestContext } from "./tenants.ts";
+import type { RuntimeSource } from "./runtime.ts";
 
 function sanitizeName(name: string): string {
-  const segments = name.replaceAll('\\', '/').split('/');
-  const trimmed = (segments[segments.length - 1] ?? '').trim();
-  const safe = trimmed.replace(/[^A-Za-z0-9_.-]/g, '_');
-  return safe || 'upload.bin';
+  const segments = name.replaceAll("\\", "/").split("/");
+  const trimmed = (segments[segments.length - 1] ?? "").trim();
+  const safe = trimmed.replace(/[^A-Za-z0-9_.-]/g, "_");
+  return safe || "upload.bin";
 }
 
 const MIME_BY_EXT: Record<string, string> = {
-  '.png': 'image/png',
-  '.jpg': 'image/jpeg',
-  '.jpeg': 'image/jpeg',
-  '.gif': 'image/gif',
-  '.webp': 'image/webp',
-  '.svg': 'image/svg+xml',
-  '.bmp': 'image/bmp',
-  '.avif': 'image/avif',
-  '.ico': 'image/x-icon',
-  '.mp3': 'audio/mpeg',
-  '.wav': 'audio/wav',
-  '.ogg': 'audio/ogg',
-  '.mp4': 'video/mp4',
-  '.m4v': 'video/x-m4v',
-  '.mov': 'video/quicktime',
-  '.webm': 'video/webm',
-  '.pdf': 'application/pdf',
-  '.txt': 'text/plain',
-  '.csv': 'text/csv',
-  '.json': 'application/json',
-  '.xml': 'application/xml',
-  '.html': 'text/html',
-  '.htm': 'text/html',
-  '.md': 'text/markdown',
-  '.zip': 'application/zip',
-  '.gz': 'application/gzip',
+  ".png": "image/png",
+  ".jpg": "image/jpeg",
+  ".jpeg": "image/jpeg",
+  ".gif": "image/gif",
+  ".webp": "image/webp",
+  ".svg": "image/svg+xml",
+  ".bmp": "image/bmp",
+  ".avif": "image/avif",
+  ".ico": "image/x-icon",
+  ".mp3": "audio/mpeg",
+  ".wav": "audio/wav",
+  ".ogg": "audio/ogg",
+  ".mp4": "video/mp4",
+  ".m4v": "video/x-m4v",
+  ".mov": "video/quicktime",
+  ".webm": "video/webm",
+  ".pdf": "application/pdf",
+  ".txt": "text/plain",
+  ".csv": "text/csv",
+  ".json": "application/json",
+  ".xml": "application/xml",
+  ".html": "text/html",
+  ".htm": "text/html",
+  ".md": "text/markdown",
+  ".zip": "application/zip",
+  ".gz": "application/gzip",
 };
 
 function detectMime(name: string, provided?: string | null): string {
   const cleaned = provided?.trim();
   if (cleaned) return cleaned;
   const lower = name.toLowerCase();
-  const dot = lower.lastIndexOf('.');
+  const dot = lower.lastIndexOf(".");
   if (dot !== -1) {
     const ext = lower.slice(dot);
     if (MIME_BY_EXT[ext]) return MIME_BY_EXT[ext];
   }
-  return 'application/octet-stream';
+  return "application/octet-stream";
 }
 
 export type StoredUpload = {
@@ -70,13 +70,13 @@ export type StoredUpload = {
 export type UploadTransaction = Parameters<Parameters<typeof db.transaction>[0]>[0];
 
 export type UploadLookupResult =
-  | { status: 'ok'; upload: StoredUpload }
-  | { status: 'not_found' }
-  | { status: 'forbidden' };
+  | { status: "ok"; upload: StoredUpload }
+  | { status: "not_found" }
+  | { status: "forbidden" };
 
 /** Signals that an upload object remains after metadata persistence and compensation both failed. */
 export class UploadCleanupRequiredError extends Error {
-  readonly _tag = 'UploadCleanupRequiredError' as const;
+  readonly _tag = "UploadCleanupRequiredError" as const;
 
   constructor(
     readonly uploadId: string,
@@ -84,10 +84,10 @@ export class UploadCleanupRequiredError extends Error {
     persistenceCause: unknown,
     readonly cleanupCause: unknown,
   ) {
-    super('Upload metadata persistence and object cleanup both failed.', {
+    super("Upload metadata persistence and object cleanup both failed.", {
       cause: persistenceCause,
     });
-    this.name = 'UploadCleanupRequiredError';
+    this.name = "UploadCleanupRequiredError";
   }
 }
 
@@ -121,12 +121,7 @@ export async function saveUpload(
   } catch (cause: unknown) {
     const cleanupFailure = (await cleanupObjectKeys(storage, [upload.path]))[0];
     if (cleanupFailure) {
-      throw new UploadCleanupRequiredError(
-        upload.id,
-        upload.path,
-        cause,
-        cleanupFailure.cause,
-      );
+      throw new UploadCleanupRequiredError(upload.id, upload.path, cause, cleanupFailure.cause);
     }
     throw cause;
   }
@@ -153,7 +148,7 @@ export async function stageUpload(
     runtime?: RuntimeSource;
   },
 ): Promise<StoredUpload> {
-  const original = name && name.trim() ? name : 'upload.bin';
+  const original = name && name.trim() ? name : "upload.bin";
   const safeName = sanitizeName(original);
   const mime = detectMime(safeName, type);
   const objectKey = uploadObjectKey(ctx.tenantId, id);
@@ -197,21 +192,21 @@ export async function insertStagedUploadInTransaction(
 
 export async function getUpload(ctx: RequestContext, id: string): Promise<UploadLookupResult> {
   const rows = await db.select().from(uploadsTable).where(eq(uploadsTable.id, id)).limit(1);
-  if (!rows.length) return { status: 'not_found' };
-  if (rows[0].tenantId !== ctx.tenantId) return { status: 'forbidden' };
-  return { status: 'ok', upload: mapUploadRow(rows[0]) };
+  if (!rows.length) return { status: "not_found" };
+  if (rows[0].tenantId !== ctx.tenantId) return { status: "forbidden" };
+  return { status: "ok", upload: mapUploadRow(rows[0]) };
 }
 
 export function publicUrlForUpload(id: string, runtime?: RuntimeSource): string {
-  const base = (getEnv('QFLOW_UPLOAD_BASE', runtime) ?? '/uploads').replace(/\/$/, '') ||
-    '/uploads';
+  const base =
+    (getEnv("QFLOW_UPLOAD_BASE", runtime) ?? "/uploads").replace(/\/$/, "") || "/uploads";
   return `${base}/${id}`;
 }
 
 export function uploadIdFromUrl(url: string): string | null {
   if (!url) return null;
   try {
-    const parsed = new URL(url, 'http://local');
+    const parsed = new URL(url, "http://local");
     const match = parsed.pathname.match(/\/uploads\/([a-z0-9\-]+)/i);
     return match ? match[1] : null;
   } catch (_err) {

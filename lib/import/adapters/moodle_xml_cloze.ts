@@ -1,27 +1,24 @@
 import {
   parseMoodleClozeAlternatives,
   replaceMoodleClozeSegments,
-} from './moodle_cloze_alternatives.ts';
-import { parseMoodleClozeNumerical } from './moodle_cloze_numerical.ts';
-import { sanitizeBodyHtml } from '../../sanitize.ts';
-import { createPlaceholderHtml } from '../../text_entry_placeholders.ts';
-import { createInlineChoiceMarkerHtml, type InlineChoiceSlot } from '../../types/inline_choice.ts';
-import type { TextEntrySlot } from '../../types/text_entry.ts';
-import type { ImportWarning } from '../types.ts';
-import { moodleChoiceLabel } from './moodle_xml_content.ts';
+} from "./moodle_cloze_alternatives.ts";
+import { parseMoodleClozeNumerical } from "./moodle_cloze_numerical.ts";
+import { sanitizeBodyHtml } from "../../sanitize.ts";
+import { createPlaceholderHtml } from "../../text_entry_placeholders.ts";
+import { createInlineChoiceMarkerHtml, type InlineChoiceSlot } from "../../types/inline_choice.ts";
+import type { TextEntrySlot } from "../../types/text_entry.ts";
+import type { ImportWarning } from "../types.ts";
+import { moodleChoiceLabel } from "./moodle_xml_content.ts";
 
 type MoodleCloze = {
   readonly bodyHtml: string;
   readonly inlineSlots: InlineChoiceSlot[];
   readonly textSlots: TextEntrySlot[];
-  readonly responseMode: 'all_or_nothing' | 'partial';
+  readonly responseMode: "all_or_nothing" | "partial";
 };
 
 /** Parses Moodle embedded-answer syntax into QTI inline-choice and text-entry slots. */
-export function parseMoodleCloze(
-  bodyHtml: string,
-  warnings: ImportWarning[],
-): MoodleCloze {
+export function parseMoodleCloze(bodyHtml: string, warnings: ImportWarning[]): MoodleCloze {
   const inlineSlots: InlineChoiceSlot[] = [];
   const textSlots: TextEntrySlot[] = [];
   let index = 1;
@@ -32,7 +29,7 @@ export function parseMoodleCloze(
     const id = `RESPONSE_${index++}`;
     const label = `Blank ${index - 1}`;
 
-    if (parsed.kind === 'inline_choice') {
+    if (parsed.kind === "inline_choice") {
       const options = parsed.answers.map((answer, optionIndex) => ({
         id: moodleChoiceLabel(optionIndex),
         text: answer.text,
@@ -69,67 +66,63 @@ export function parseMoodleCloze(
   });
 
   return {
-    bodyHtml: sanitizeBodyHtml(replaced) || '<p></p>',
+    bodyHtml: sanitizeBodyHtml(replaced) || "<p></p>",
     inlineSlots,
     textSlots,
-    responseMode: 'partial',
+    responseMode: "partial",
   };
 }
 
 type MoodleClozeSegment = {
-  readonly kind: 'inline_choice' | 'text_entry';
-  readonly baseType: 'string' | 'float';
+  readonly kind: "inline_choice" | "text_entry";
+  readonly baseType: "string" | "float";
   readonly caseSensitive: boolean;
   readonly shuffle: boolean;
   readonly weight: number;
   readonly answers: Array<{ readonly text: string; readonly score: number }>;
 };
 
-function parseClozeSegment(
-  inner: string,
-  warnings: ImportWarning[],
-): MoodleClozeSegment | null {
+function parseClozeSegment(inner: string, warnings: ImportWarning[]): MoodleClozeSegment | null {
   const trimmed = inner.trim();
   if (!trimmed) return null;
-  const parts = trimmed.split(':');
-  let typeToken = '';
+  const parts = trimmed.split(":");
+  let typeToken = "";
   let answerPart = trimmed;
-  if (parts.length >= 2 && (parts[0] === '' || isNumeric(parts[0]))) {
-    typeToken = parts[1] ?? '';
-    answerPart = parts.slice(2).join(':');
+  if (parts.length >= 2 && (parts[0] === "" || isNumeric(parts[0]))) {
+    typeToken = parts[1] ?? "";
+    answerPart = parts.slice(2).join(":");
   } else if (parts.length >= 2) {
-    typeToken = parts[0] ?? '';
-    answerPart = parts.slice(1).join(':');
+    typeToken = parts[0] ?? "";
+    answerPart = parts.slice(1).join(":");
   }
 
-  const weight = parts.length >= 2 && (parts[0] === '' || isNumeric(parts[0]))
-    ? Number(parts[0] || '1')
-    : 1;
+  const weight =
+    parts.length >= 2 && (parts[0] === "" || isNumeric(parts[0])) ? Number(parts[0] || "1") : 1;
   if (!Number.isFinite(weight) || !Number.isInteger(weight) || weight < 0) {
     warnings.push({
-      code: 'LMS_SCORING_REVIEW',
+      code: "LMS_SCORING_REVIEW",
       message:
-        'Cloze blank weights must be finite non-negative integers. Correct the source weight and import again.',
+        "Cloze blank weights must be finite non-negative integers. Correct the source weight and import again.",
     });
     return null;
   }
   const type = typeToken.toUpperCase();
   const isMultiResponse = /^(MULTIRESPONSE(?:_H|_S|_HS)?|MR|MRH|MRS|MRHS)$/.test(type);
-  const isMulti = /^(MULTICHOICE(?:_V|_H|_S|_VS|_HS)?|MC|MCV|MCH|MCS|MCVS|MCHS)$/.test(type) ||
-    isMultiResponse;
-  const isNumerical = type === 'NUMERICAL' || type === 'NM';
-  const caseSensitive = ['SHORTANSWER_C', 'SAC', 'MWC'].includes(type);
-  const isShortAnswer = ['SHORTANSWER', 'SA', 'MW', 'SHORTANSWER_C', 'SAC', 'MWC'].includes(type) ||
-    type === '';
+  const isMulti =
+    /^(MULTICHOICE(?:_V|_H|_S|_VS|_HS)?|MC|MCV|MCH|MCS|MCVS|MCHS)$/.test(type) || isMultiResponse;
+  const isNumerical = type === "NUMERICAL" || type === "NM";
+  const caseSensitive = ["SHORTANSWER_C", "SAC", "MWC"].includes(type);
+  const isShortAnswer =
+    ["SHORTANSWER", "SA", "MW", "SHORTANSWER_C", "SAC", "MWC"].includes(type) || type === "";
   if (isMultiResponse) {
     warnings.push({
-      code: 'CLOZE_MULTI_RESPONSE',
-      message: 'Cloze multi-response requires explicit reconstruction before acceptance.',
+      code: "CLOZE_MULTI_RESPONSE",
+      message: "Cloze multi-response requires explicit reconstruction before acceptance.",
     });
   }
   if (!isMulti && !isNumerical && !isShortAnswer) {
     warnings.push({
-      code: 'CLOZE_TYPE_UNKNOWN',
+      code: "CLOZE_TYPE_UNKNOWN",
       message: `Unknown cloze type "${typeToken}", imported as short answer.`,
     });
   }
@@ -138,11 +131,11 @@ function parseClozeSegment(
   const answers = isNumerical ? parseMoodleClozeNumerical(alternatives, warnings) : alternatives;
   if (!answers.length) return null;
   return {
-    kind: isMulti ? 'inline_choice' : 'text_entry',
+    kind: isMulti ? "inline_choice" : "text_entry",
     weight,
-    baseType: isNumerical ? 'float' : 'string',
+    baseType: isNumerical ? "float" : "string",
     caseSensitive,
-    shuffle: ['MULTICHOICE_S', 'MCS', 'MULTICHOICE_VS', 'MCVS', 'MULTICHOICE_HS', 'MCHS'].includes(
+    shuffle: ["MULTICHOICE_S", "MCS", "MULTICHOICE_VS", "MCVS", "MULTICHOICE_HS", "MCHS"].includes(
       type,
     ),
     answers,
@@ -150,5 +143,5 @@ function parseClozeSegment(
 }
 
 function isNumeric(value: string | undefined): boolean {
-  return /^\d+(?:\.\d+)?$/.test(value?.trim() ?? '');
+  return /^\d+(?:\.\d+)?$/.test(value?.trim() ?? "");
 }

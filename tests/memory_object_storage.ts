@@ -1,6 +1,6 @@
-import { assertObjectByteRange } from '../lib/storage/object_range.ts';
-import type { ObjectStorage, StorageObjectStream } from '../lib/storage_contract.ts';
-import { sha256Hex } from '../lib/sha256.ts';
+import { assertObjectByteRange } from "../lib/storage/object_range.ts";
+import type { ObjectStorage, StorageObjectStream } from "../lib/storage_contract.ts";
+import { sha256Hex } from "../lib/sha256.ts";
 
 type MemoryObject = {
   readonly bytes: Uint8Array;
@@ -13,10 +13,10 @@ export function createMemoryObjectStorage(): ObjectStorage {
   const objects = new Map<string, MemoryObject>();
   return {
     async putObject(input) {
-      if (!input.contentType) throw new Error('Memory objects require a content type.');
+      if (!input.contentType) throw new Error("Memory objects require a content type.");
       if (
         input.immutableIdentity &&
-        await sha256Hex(input.data) !== input.immutableIdentity.sha256
+        (await sha256Hex(input.data)) !== input.immutableIdentity.sha256
       ) {
         throw new Error(`Immutable memory object checksum mismatch: ${input.key}`);
       }
@@ -26,7 +26,8 @@ export function createMemoryObjectStorage(): ObjectStorage {
           existing.bytes.byteLength !== input.data.byteLength ||
           existing.contentType !== input.contentType ||
           existing.contentSha256 !== input.immutableIdentity.sha256
-        ) throw new Error(`Immutable memory object identity conflict: ${input.key}`);
+        )
+          throw new Error(`Immutable memory object identity conflict: ${input.key}`);
         return;
       }
       objects.set(input.key, {
@@ -42,16 +43,18 @@ export function createMemoryObjectStorage(): ObjectStorage {
     readObjectRange(key, offset, length) {
       assertObjectByteRange({ offset, length });
       const object = requireMemoryObject(objects, key);
-      if (offset + length > object.bytes.length) throw new Error('Object range is truncated.');
+      if (offset + length > object.bytes.length) throw new Error("Object range is truncated.");
       return Promise.resolve(object.bytes.slice(offset, offset + length));
     },
     readObjectStream(key) {
       const object = requireMemoryObject(objects, key);
-      return Promise.resolve(storageObjectStreamFromBytes(
-        new Uint8Array(object.bytes),
-        object.contentType,
-        object.contentSha256,
-      ));
+      return Promise.resolve(
+        storageObjectStreamFromBytes(
+          new Uint8Array(object.bytes),
+          object.contentType,
+          object.contentSha256,
+        ),
+      );
     },
     deleteObject(key) {
       objects.delete(key);

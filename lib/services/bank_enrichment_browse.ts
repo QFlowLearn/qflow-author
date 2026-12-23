@@ -1,19 +1,19 @@
-import { parseEnrichmentVocabularyChangeValue } from './bank_enrichment_change_contract.ts';
-import { loadEnrichmentOverview } from './bank_enrichment_overview.ts';
+import { parseEnrichmentVocabularyChangeValue } from "./bank_enrichment_change_contract.ts";
+import { loadEnrichmentOverview } from "./bank_enrichment_overview.ts";
 import {
   listQuestionBank,
   type QuestionBankFacetPresentation,
   summarizeQuestionBank,
-} from './question_bank_read.ts';
-import { ENRICHMENT_VOCABULARY_KEYS } from './bank_enrichment_query_sql.ts';
-import { validBankEnrichmentFilter } from './bank_enrichment_filter_access.ts';
-import { sql } from 'drizzle-orm';
-import type { QflowDatabase, QflowDatabaseTransaction } from '../db.ts';
-import { safeErrorSummary } from '../error_summary.ts';
-import type { RequestContext } from '../tenants.ts';
-import { isCanonicalUuid } from '../uuid.ts';
-import { canReadEnrichment } from './bank_enrichment_access.ts';
-import { type EnrichmentDimension, type EnrichmentResult } from './bank_enrichment_contract.ts';
+} from "./question_bank_read.ts";
+import { ENRICHMENT_VOCABULARY_KEYS } from "./bank_enrichment_query_sql.ts";
+import { validBankEnrichmentFilter } from "./bank_enrichment_filter_access.ts";
+import { sql } from "drizzle-orm";
+import type { QflowDatabase, QflowDatabaseTransaction } from "../db.ts";
+import { safeErrorSummary } from "../error_summary.ts";
+import type { RequestContext } from "../tenants.ts";
+import { isCanonicalUuid } from "../uuid.ts";
+import { canReadEnrichment } from "./bank_enrichment_access.ts";
+import { type EnrichmentDimension, type EnrichmentResult } from "./bank_enrichment_contract.ts";
 import type {
   EnrichmentBankPage,
   EnrichmentBrowseCategory,
@@ -23,18 +23,18 @@ import type {
   EnrichmentBrowseView,
   EnrichmentOverviewView,
   EnrichmentQuestionsView,
-} from './bank_enrichment_browse_contract.ts';
+} from "./bank_enrichment_browse_contract.ts";
 import {
   enrichmentBrowseRowsSql,
   enrichmentBrowseScope,
   enrichmentBrowseStateCounts,
-} from './bank_enrichment_browse_sql.ts';
-import type { QuestionBankQuery, QuestionBankQuestionsQuery } from './question_bank_query.ts';
-import { bankEnrichmentAlternatives, type BankEnrichmentFilter } from './bank_enrichment_query.ts';
+} from "./bank_enrichment_browse_sql.ts";
+import type { QuestionBankQuery, QuestionBankQuestionsQuery } from "./question_bank_query.ts";
+import { bankEnrichmentAlternatives, type BankEnrichmentFilter } from "./bank_enrichment_query.ts";
 
 const SCHEME_LIMIT = 100;
 const CATEGORY_LIMIT = 1000;
-type BrowseFailure = 'invalid_input' | 'forbidden' | 'not_found' | 'storage_failed';
+type BrowseFailure = "invalid_input" | "forbidden" | "not_found" | "storage_failed";
 
 /** Authorized, bounded bank projections with exact SQL-side counts across the entire scope. */
 export class BankEnrichmentBrowse {
@@ -47,25 +47,27 @@ export class BankEnrichmentBrowse {
     pageIds: readonly string[],
   ): Promise<EnrichmentResult<EnrichmentQuestionsView, BrowseFailure>> {
     if (
-      pageIds.length > 100 || pageIds.some((id) => !isCanonicalUuid(id)) ||
+      pageIds.length > 100 ||
+      pageIds.some((id) => !isCanonicalUuid(id)) ||
       new Set(pageIds).size !== pageIds.length
-    ) return { ok: false, code: 'invalid_input' };
+    )
+      return { ok: false, code: "invalid_input" };
     try {
       return await this.database.transaction(
         async (tx): Promise<EnrichmentResult<EnrichmentQuestionsView, BrowseFailure>> => {
-          if (!await canReadEnrichment(tx, ctx, 'view_content')) {
-            return { ok: false, code: 'forbidden' };
+          if (!(await canReadEnrichment(tx, ctx, "view_content"))) {
+            return { ok: false, code: "forbidden" };
           }
           const view = await this.load(tx, ctx, query);
           return view.ok
             ? { ok: true, value: await withQuestionRows(tx, ctx, view.value, pageIds) }
             : view;
         },
-        { isolationLevel: 'repeatable read', accessMode: 'read only' },
+        { isolationLevel: "repeatable read", accessMode: "read only" },
       );
     } catch (cause: unknown) {
-      console.error('Enrichment bank read failed', safeErrorSummary(cause));
-      return { ok: false, code: 'storage_failed' };
+      console.error("Enrichment bank read failed", safeErrorSummary(cause));
+      return { ok: false, code: "storage_failed" };
     }
   }
   /** Table rows, totals and classification facets share one database snapshot while batches finish. */
@@ -73,7 +75,7 @@ export class BankEnrichmentBrowse {
     ctx: RequestContext,
     query: QuestionBankQuestionsQuery,
     presentation: QuestionBankFacetPresentation,
-  ): Promise<EnrichmentResult<Extract<EnrichmentBankPage, { kind: 'questions' }>, BrowseFailure>>;
+  ): Promise<EnrichmentResult<Extract<EnrichmentBankPage, { kind: "questions" }>, BrowseFailure>>;
   page(
     ctx: RequestContext,
     query: QuestionBankQuery,
@@ -87,17 +89,17 @@ export class BankEnrichmentBrowse {
     try {
       return await this.database.transaction(
         async (tx): Promise<EnrichmentResult<EnrichmentBankPage, BrowseFailure>> => {
-          if (!await canReadEnrichment(tx, ctx, 'view_content')) {
-            return { ok: false, code: 'forbidden' };
+          if (!(await canReadEnrichment(tx, ctx, "view_content"))) {
+            return { ok: false, code: "forbidden" };
           }
           const view = await this.load(tx, ctx, query);
           if (!view.ok) return view;
-          if (query.view === 'overview') {
+          if (query.view === "overview") {
             const [bank, enrichment] = await Promise.all([
               summarizeQuestionBank(ctx, query, presentation, tx),
               withOverview(tx, ctx, query, view.value),
             ]);
-            return { ok: true, value: { kind: 'overview', bank, enrichment } };
+            return { ok: true, value: { kind: "overview", bank, enrichment } };
           }
           const bank = await listQuestionBank(ctx, query, presentation, tx);
           const enrichment = await withQuestionRows(
@@ -106,13 +108,13 @@ export class BankEnrichmentBrowse {
             view.value,
             bank.items.map((q) => q.id),
           );
-          return { ok: true, value: { kind: 'questions', bank, enrichment } };
+          return { ok: true, value: { kind: "questions", bank, enrichment } };
         },
-        { isolationLevel: 'repeatable read', accessMode: 'read only' },
+        { isolationLevel: "repeatable read", accessMode: "read only" },
       );
     } catch (cause: unknown) {
-      console.error('Enrichment bank page failed', safeErrorSummary(cause));
-      return { ok: false, code: 'storage_failed' };
+      console.error("Enrichment bank page failed", safeErrorSummary(cause));
+      return { ok: false, code: "storage_failed" };
     }
   }
 
@@ -136,13 +138,13 @@ export class BankEnrichmentBrowse {
     const view = { schemes, schemesTruncated: schemeRows.length > SCHEME_LIMIT };
     if (!filter) return { ok: true, value: { ...view, selection: null } };
     const scheme = schemes.find((row) => row.id === filter.schemeId);
-    if (!scheme) return { ok: false, code: 'not_found' };
-    if (!await validBankEnrichmentFilter(tx, ctx.tenantId, filter)) {
-      return { ok: false, code: 'invalid_input' };
+    if (!scheme) return { ok: false, code: "not_found" };
+    if (!(await validBankEnrichmentFilter(tx, ctx.tenantId, filter))) {
+      return { ok: false, code: "invalid_input" };
     }
     const [subject, topic, difficulty] = await Promise.all(
-      (['subject', 'topic', 'difficulty'] as const).map((dimension) =>
-        loadFacet(tx, ctx, query, scheme, filter, dimension)
+      (["subject", "topic", "difficulty"] as const).map((dimension) =>
+        loadFacet(tx, ctx, query, scheme, filter, dimension),
       ),
     );
     return {
@@ -175,29 +177,33 @@ async function withQuestionRows(
   const load = async (dimension: EnrichmentDimension) => {
     const values = pageIds.length
       ? await tx.execute<BrowseRow>(
-        enrichmentBrowseRowsSql(ctx.tenantId, selection.scheme.id, pageIds, dimension),
-      )
+          enrichmentBrowseRowsSql(ctx.tenantId, selection.scheme.id, pageIds, dimension),
+        )
       : [];
-    if (values.length !== pageIds.length) throw new Error('Missing enrichment page question.');
+    if (values.length !== pageIds.length) throw new Error("Missing enrichment page question.");
     const rows = new Map<string, EnrichmentBrowseValue>();
     for (const row of values) {
       if (!pageIds.includes(row.id) || rows.has(row.id)) {
-        throw new Error('Invalid enrichment page identity.');
+        throw new Error("Invalid enrichment page identity.");
       }
       rows.set(row.id, parseRow(row, dimension));
     }
     return rows;
   };
   const [subject, topic, difficulty] = await Promise.all([
-    load('subject'),
-    load('topic'),
-    load('difficulty'),
+    load("subject"),
+    load("topic"),
+    load("difficulty"),
   ]);
-  const rows = Object.fromEntries(pageIds.map((id) => {
-    const s = subject.get(id), t = topic.get(id), d = difficulty.get(id);
-    if (!s || !t || !d) throw new Error('Missing enrichment page dimension.');
-    return [id, { subject: s, topic: t, difficulty: d }];
-  }));
+  const rows = Object.fromEntries(
+    pageIds.map((id) => {
+      const s = subject.get(id),
+        t = topic.get(id),
+        d = difficulty.get(id);
+      if (!s || !t || !d) throw new Error("Missing enrichment page dimension.");
+      return [id, { subject: s, topic: t, difficulty: d }];
+    }),
+  );
   return { ...view, selection: { ...selection, rows } };
 }
 
@@ -214,9 +220,10 @@ async function loadFacet(
     ...query,
     enrichment: { ...filter, [dimension]: bankEnrichmentAlternatives(selected) },
   };
-  const isSelected = selected?.kind === 'value'
-    ? sql`ev.id = ${selected.versionId} AND category ->> 'id' = ${selected.valueId}`
-    : sql`false::boolean`;
+  const isSelected =
+    selected?.kind === "value"
+      ? sql`ev.id = ${selected.versionId} AND category ->> 'id' = ${selected.valueId}`
+      : sql`false::boolean`;
   const rows = await tx.execute<EnrichmentBrowseCategory>(sql`
     WITH bank AS (${enrichmentBrowseScope(tx, ctx, alternatives)}), counts AS (
       SELECT ec.version_id, value_id, count(*)::int AS total
@@ -241,7 +248,7 @@ async function loadFacet(
   `);
   const counts = await enrichmentBrowseStateCounts(tx, ctx, alternatives, scheme.id, dimension);
   if (Object.values(counts).some((n) => !Number.isSafeInteger(n) || n < 0)) {
-    throw new Error('Invalid enrichment counts.');
+    throw new Error("Invalid enrichment counts.");
   }
   return {
     ...counts,
@@ -252,16 +259,25 @@ async function loadFacet(
 
 function parseScheme(row: EnrichmentBrowseScheme): EnrichmentBrowseScheme {
   if (
-    !isCanonicalUuid(row.id) || !isCanonicalUuid(row.versionId) || !positive(row.version) ||
-    !text(row.name, 160) || !text(row.audience, 1000)
-  ) throw new Error('Invalid enrichment bank vocabulary.');
+    !isCanonicalUuid(row.id) ||
+    !isCanonicalUuid(row.versionId) ||
+    !positive(row.version) ||
+    !text(row.name, 160) ||
+    !text(row.audience, 1000)
+  )
+    throw new Error("Invalid enrichment bank vocabulary.");
   return row;
 }
 function parseCategory(row: EnrichmentBrowseCategory): EnrichmentBrowseCategory {
   if (
-    !isCanonicalUuid(row.versionId) || !positive(row.version) || !text(row.audience, 1000) ||
-    !parseLabel(row) || !Number.isSafeInteger(row.count) || row.count < 0
-  ) throw new Error('Invalid enrichment bank category.');
+    !isCanonicalUuid(row.versionId) ||
+    !positive(row.version) ||
+    !text(row.audience, 1000) ||
+    !parseLabel(row) ||
+    !Number.isSafeInteger(row.count) ||
+    row.count < 0
+  )
+    throw new Error("Invalid enrichment bank category.");
   return row;
 }
 type BrowseRow = {
@@ -275,24 +291,28 @@ type BrowseRow = {
   vocabulary: unknown;
 };
 function parseRow(row: BrowseRow, dimension: EnrichmentDimension): EnrichmentBrowseValue {
-  if (typeof row.participated !== 'boolean') throw new Error('Invalid enrichment participation.');
-  if (row.value === null) return { state: row.participated ? 'pending' : 'outside' };
+  if (typeof row.participated !== "boolean") throw new Error("Invalid enrichment participation.");
+  if (row.value === null) return { state: row.participated ? "pending" : "outside" };
   if (
-    !isCanonicalUuid(row.versionId) || !positive(row.version) || !text(row.audience, 1000) ||
-    typeof row.outdated !== 'boolean' ||
-    !Array.isArray(row.vocabulary) || row.vocabulary.length > 3
-  ) throw new Error('Invalid enrichment bank assignment.');
+    !isCanonicalUuid(row.versionId) ||
+    !positive(row.version) ||
+    !text(row.audience, 1000) ||
+    typeof row.outdated !== "boolean" ||
+    !Array.isArray(row.vocabulary) ||
+    row.vocabulary.length > 3
+  )
+    throw new Error("Invalid enrichment bank assignment.");
   const vocabulary: { id: string; label: string }[] = [];
   for (const category of row.vocabulary) {
     const parsed = parseLabel(category);
-    if (!parsed) throw new Error('Invalid enrichment bank label.');
+    if (!parsed) throw new Error("Invalid enrichment bank label.");
     vocabulary.push(parsed);
   }
   const value = parseEnrichmentVocabularyChangeValue(row.value, dimension, vocabulary);
-  if (!value) throw new Error('Invalid enrichment bank value.');
-  if (value.state === 'absent') return { state: row.participated ? 'pending' : 'outside' };
+  if (!value) throw new Error("Invalid enrichment bank value.");
+  if (value.state === "absent") return { state: row.participated ? "pending" : "outside" };
   return {
-    state: 'classified',
+    state: "classified",
     value,
     versionId: row.versionId,
     categories: vocabulary,
@@ -303,15 +323,20 @@ function parseRow(row: BrowseRow, dimension: EnrichmentDimension): EnrichmentBro
 }
 function parseLabel(value: unknown): { readonly id: string; readonly label: string } | null {
   if (
-    typeof value !== 'object' || value === null || !('id' in value) || !('label' in value) ||
-    typeof value.id !== 'string' || !/^[a-z][a-z0-9_-]{0,63}$/.test(value.id) ||
+    typeof value !== "object" ||
+    value === null ||
+    !("id" in value) ||
+    !("label" in value) ||
+    typeof value.id !== "string" ||
+    !/^[a-z][a-z0-9_-]{0,63}$/.test(value.id) ||
     !text(value.label, 80)
-  ) return null;
+  )
+    return null;
   return { id: value.id, label: value.label };
 }
 function positive(value: unknown): value is number {
-  return typeof value === 'number' && Number.isSafeInteger(value) && value > 0;
+  return typeof value === "number" && Number.isSafeInteger(value) && value > 0;
 }
 function text(value: unknown, max: number): value is string {
-  return typeof value === 'string' && value.length <= max && value.trim().length > 0;
+  return typeof value === "string" && value.length <= max && value.trim().length > 0;
 }

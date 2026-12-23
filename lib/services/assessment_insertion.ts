@@ -1,6 +1,6 @@
-import { and, eq, gte, sql } from 'drizzle-orm';
-import type { db } from '../db.ts';
-import { assessmentPlacements } from '../db/schema.ts';
+import { and, eq, gte, sql } from "drizzle-orm";
+import type { db } from "../db.ts";
+import { assessmentPlacements } from "../db/schema.ts";
 
 type Transaction = Parameters<Parameters<typeof db.transaction>[0]>[0];
 
@@ -14,19 +14,26 @@ export async function reserveAssessmentPositions(
   beforePlacementId?: string,
 ): Promise<number | null> {
   if (beforePlacementId === undefined) {
-    const [last] = await tx.select({
-      position: sql<number>`coalesce(max(${assessmentPlacements.position}), 0)`,
-    })
-      .from(assessmentPlacements).where(eq(assessmentPlacements.assessmentPartId, partId));
+    const [last] = await tx
+      .select({
+        position: sql<number>`coalesce(max(${assessmentPlacements.position}), 0)`,
+      })
+      .from(assessmentPlacements)
+      .where(eq(assessmentPlacements.assessmentPartId, partId));
     return Number(last.position) + 1;
   }
-  const [anchor] = await tx.select({ position: assessmentPlacements.position })
-    .from(assessmentPlacements).where(and(
-      eq(assessmentPlacements.id, beforePlacementId),
-      eq(assessmentPlacements.assessmentPartId, partId),
-    ));
+  const [anchor] = await tx
+    .select({ position: assessmentPlacements.position })
+    .from(assessmentPlacements)
+    .where(
+      and(
+        eq(assessmentPlacements.id, beforePlacementId),
+        eq(assessmentPlacements.assessmentPartId, partId),
+      ),
+    );
   if (!anchor) return null;
-  await tx.update(assessmentPlacements)
+  await tx
+    .update(assessmentPlacements)
     .set({ position: sql`${assessmentPlacements.position} + ${count}` })
     .where(
       and(

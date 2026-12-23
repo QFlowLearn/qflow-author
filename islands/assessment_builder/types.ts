@@ -1,15 +1,15 @@
-import type { QuestionPointEditingAuthority } from '../../lib/question_point_authority.ts';
-import type { QuestionPreview } from '../../lib/question_preview.ts';
-import type { Draft } from '../../lib/types/draft.ts';
-import type { QuestionTypeId } from '../../lib/types/registry.ts';
-import type { AssessmentBlueprint } from '../../lib/assessment_blueprint.ts';
-import type { AdaptiveAssessmentPlan } from '../../lib/assessment_adaptive_plan.ts';
-import type { QuestionReviewSuggestion } from '../../lib/question_review_types.ts';
-import type { PartOptions } from '../../lib/test_export.ts';
+import type { QuestionPointEditingAuthority } from "../../lib/question_point_authority.ts";
+import type { QuestionPreview } from "../../lib/question_preview.ts";
+import type { Draft } from "../../lib/types/draft.ts";
+import type { QuestionTypeId } from "../../lib/types/registry.ts";
+import type { AssessmentBlueprint } from "../../lib/assessment_blueprint.ts";
+import type { AdaptiveAssessmentPlan } from "../../lib/assessment_adaptive_plan.ts";
+import type { QuestionReviewSuggestion } from "../../lib/question_review_types.ts";
+import type { PartOptions } from "../../lib/test_export.ts";
 import type {
   AssessmentContentPlacement,
   AssessmentStandaloneContent,
-} from '../../lib/assessment_standalone_content.ts';
+} from "../../lib/assessment_standalone_content.ts";
 
 export type { QuestionPreview };
 
@@ -59,36 +59,36 @@ export type AssessmentView = {
 
 /** The only legal authoring states for the continuous assessment builder. */
 export type AuthoringState =
-  | { readonly _tag: 'Idle' }
+  | { readonly _tag: "Idle" }
   | {
-    readonly _tag: 'CreatingContent';
-    readonly initialDraft: AssessmentStandaloneContent;
-    readonly partId: string;
-    readonly beforePlacementId?: string;
-    readonly placementId: string;
-  }
+      readonly _tag: "CreatingContent";
+      readonly initialDraft: AssessmentStandaloneContent;
+      readonly partId: string;
+      readonly beforePlacementId?: string;
+      readonly placementId: string;
+    }
   | {
-    readonly _tag: 'EditingContent';
-    readonly partId: string;
-    readonly placement: AssessmentContentPlacement;
-  }
+      readonly _tag: "EditingContent";
+      readonly partId: string;
+      readonly placement: AssessmentContentPlacement;
+    }
   | {
-    readonly _tag: 'Creating';
-    readonly textAssistance?: true;
-    readonly initialDraft?: Draft;
-    readonly beforePlacementId?: string;
-    readonly type: QuestionTypeId;
-    readonly partId: string;
-  }
+      readonly _tag: "Creating";
+      readonly textAssistance?: true;
+      readonly initialDraft?: Draft;
+      readonly beforePlacementId?: string;
+      readonly type: QuestionTypeId;
+      readonly partId: string;
+    }
   | {
-    readonly _tag: 'Editing';
-    /** Exact loaded revision; advances only after the authoring save succeeds. */
-    readonly revision: number;
-    readonly pointEditingAuthority: QuestionPointEditingAuthority;
-    readonly itemId: string;
-    readonly placementId: string;
-    readonly partId: string;
-    readonly draft: Draft;
-  };
+      readonly _tag: "Editing";
+      /** Exact loaded revision; advances only after the authoring save succeeds. */
+      readonly revision: number;
+      readonly pointEditingAuthority: QuestionPointEditingAuthority;
+      readonly itemId: string;
+      readonly placementId: string;
+      readonly partId: string;
+      readonly draft: Draft;
+    };
 
-export type ItemActionBusy = 'variant' | 'export' | 'delete' | 'restore' | 'deliveryPublish' | null;
+export type ItemActionBusy = "variant" | "export" | "delete" | "restore" | "deliveryPublish" | null;

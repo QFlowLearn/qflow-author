@@ -1,11 +1,11 @@
-import type { DriverUiContext } from './view_registry.ts';
-import { setDraftFieldValue } from './editor_shell.tsx';
-import { defaultsUpload } from '../../lib/types/upload.ts';
-import type { CommonContentProps } from './types.ts';
-import { ResponseIdentifierDisclosure } from './response_identifier_disclosure.tsx';
-import { attachStandardDriverViews } from './standard_driver_views.ts';
-import { useEffect } from 'preact/hooks';
-import { useI18n } from '../../lib/i18n/context.tsx';
+import type { DriverUiContext } from "./view_registry.ts";
+import { setDraftFieldValue } from "./editor_shell.tsx";
+import { defaultsUpload } from "../../lib/types/upload.ts";
+import type { CommonContentProps } from "./types.ts";
+import { ResponseIdentifierDisclosure } from "./response_identifier_disclosure.tsx";
+import { attachStandardDriverViews } from "./standard_driver_views.ts";
+import { useEffect } from "preact/hooks";
+import { useI18n } from "../../lib/i18n/context.tsx";
 
 export type UploadContentProps = CommonContentProps & {
   responseIdentifier: string;
@@ -18,7 +18,7 @@ export type UploadContentProps = CommonContentProps & {
   setMultiple: (value: boolean) => void;
 };
 
-function UploadEditor(ctx: DriverUiContext<'upload'>) {
+function UploadEditor(ctx: DriverUiContext<"upload">) {
   const { editor, draft, update } = ctx;
 
   const setDraftField = <K extends keyof typeof draft>(
@@ -31,7 +31,7 @@ function UploadEditor(ctx: DriverUiContext<'upload'>) {
     const defaults = defaultsUpload();
     update({
       ...draft,
-      responseIdentifier: draft.responseIdentifier ?? defaults.responseIdentifier ?? 'RESPONSE',
+      responseIdentifier: draft.responseIdentifier ?? defaults.responseIdentifier ?? "RESPONSE",
     });
   }, [draft.responseIdentifier]);
 
@@ -40,14 +40,14 @@ function UploadEditor(ctx: DriverUiContext<'upload'>) {
       renderPromptField={editor.renderPromptField ?? (() => null)}
       fieldHasIssue={editor.fieldHasIssue ?? (() => false)}
       fieldIssueText={editor.fieldIssueText ?? (() => undefined)}
-      responseIdentifier={draft.responseIdentifier ?? 'RESPONSE'}
+      responseIdentifier={draft.responseIdentifier ?? "RESPONSE"}
       maxFileSize={draft.uploadMaxFileSize ?? undefined}
-      fileTypes={draft.uploadFileTypes ?? ''}
+      fileTypes={draft.uploadFileTypes ?? ""}
       multiple={draft.uploadMultiple ?? false}
-      setResponseIdentifier={(value) => setDraftField('responseIdentifier', value)}
-      setMaxFileSize={(value) => setDraftField('uploadMaxFileSize', value)}
-      setFileTypes={(value) => setDraftField('uploadFileTypes', value)}
-      setMultiple={(value) => setDraftField('uploadMultiple', value)}
+      setResponseIdentifier={(value) => setDraftField("responseIdentifier", value)}
+      setMaxFileSize={(value) => setDraftField("uploadMaxFileSize", value)}
+      setFileTypes={(value) => setDraftField("uploadFileTypes", value)}
+      setMultiple={(value) => setDraftField("uploadMultiple", value)}
     />
   );
 }
@@ -55,8 +55,8 @@ function UploadEditor(ctx: DriverUiContext<'upload'>) {
 export function UploadContent(props: UploadContentProps) {
   const i18n = useI18n();
   return (
-    <div class='space-y-5'>
-      {props.renderPromptField(i18n.t('driver.uploadPrompt'))}
+    <div class="space-y-5">
+      {props.renderPromptField(i18n.t("driver.uploadPrompt"))}
       <ResponseIdentifierDisclosure
         value={props.responseIdentifier}
         onChange={props.setResponseIdentifier}
@@ -65,4 +65,4 @@ export function UploadContent(props: UploadContentProps) {
   );
 }
 
-attachStandardDriverViews('upload', UploadEditor);
+attachStandardDriverViews("upload", UploadEditor);

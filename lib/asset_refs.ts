@@ -1,4 +1,4 @@
-import { baseDir, normalizePath, resolvePath } from './import/package_paths.ts';
+import { baseDir, normalizePath, resolvePath } from "./import/package_paths.ts";
 
 // Asset references in QTI content often appear in:
 // - <... src="..."> / <... href="..."> (img, a, etc.)
@@ -12,10 +12,10 @@ export const QTI_STYLESHEET_HREF_REGEX = /(<qti-stylesheet\b[^>]*\bhref=)(['"])(
 function normalizeAssetRef(value: string): string | null {
   if (!value) return null;
   const trimmed = value.trim();
-  if (!trimmed || trimmed.includes('/uploads/')) return null;
+  if (!trimmed || trimmed.includes("/uploads/")) return null;
   if (/^[a-z]+:/i.test(trimmed)) return null;
-  if (trimmed.startsWith('//')) return null;
-  const withoutQuery = trimmed.split('#')[0].split('?')[0];
+  if (trimmed.startsWith("//")) return null;
+  const withoutQuery = trimmed.split("#")[0].split("?")[0];
   let decoded = withoutQuery;
   try {
     decoded = decodeURIComponent(withoutQuery);

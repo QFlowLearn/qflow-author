@@ -1,11 +1,11 @@
-import { and, eq, inArray, or } from 'drizzle-orm';
+import { and, eq, inArray, or } from "drizzle-orm";
 
-import type { DbReadConnection } from '../db.ts';
-import { questionRevisions, questions } from '../db/schema.ts';
+import type { DbReadConnection } from "../db.ts";
+import { questionRevisions, questions } from "../db/schema.ts";
 import type {
   PlacementQuestionRevisionRow,
   PlacementRevisionSelection,
-} from '../placement_question_views.ts';
+} from "../placement_question_views.ts";
 
 const placementQuestionRevisionColumns = {
   itemId: questions.id,
@@ -39,7 +39,8 @@ async function loadLatestRows(
   itemIds: readonly string[],
 ): Promise<readonly PlacementQuestionRevisionRow[]> {
   if (itemIds.length === 0) return [];
-  return await connection.select(placementQuestionRevisionColumns)
+  return await connection
+    .select(placementQuestionRevisionColumns)
     .from(questions)
     .innerJoin(
       questionRevisions,
@@ -49,34 +50,33 @@ async function loadLatestRows(
         eq(questionRevisions.tenantId, tenantId),
       ),
     )
-    .where(and(
-      eq(questions.tenantId, tenantId),
-      inArray(questions.id, itemIds),
-    ));
+    .where(and(eq(questions.tenantId, tenantId), inArray(questions.id, itemIds)));
 }
 
 async function loadPinnedRows(
   connection: DbReadConnection,
   tenantId: string,
-  selectors: PlacementRevisionSelection['pinnedRevisions'],
+  selectors: PlacementRevisionSelection["pinnedRevisions"],
 ): Promise<readonly PlacementQuestionRevisionRow[]> {
   if (selectors.length === 0) return [];
-  return await connection.select(placementQuestionRevisionColumns)
+  return await connection
+    .select(placementQuestionRevisionColumns)
     .from(questions)
     .innerJoin(
       questionRevisions,
-      and(
-        eq(questionRevisions.questionId, questions.id),
-        eq(questionRevisions.tenantId, tenantId),
-      ),
+      and(eq(questionRevisions.questionId, questions.id), eq(questionRevisions.tenantId, tenantId)),
     )
-    .where(and(
-      eq(questions.tenantId, tenantId),
-      or(...selectors.map((selector) =>
-        and(
-          eq(questions.id, selector.itemId),
-          eq(questionRevisions.revision, selector.revision),
-        )
-      )),
-    ));
+    .where(
+      and(
+        eq(questions.tenantId, tenantId),
+        or(
+          ...selectors.map((selector) =>
+            and(
+              eq(questions.id, selector.itemId),
+              eq(questionRevisions.revision, selector.revision),
+            ),
+          ),
+        ),
+      ),
+    );
 }

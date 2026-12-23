@@ -1,6 +1,6 @@
-import type { Role } from './roles.ts';
+import type { Role } from "./roles.ts";
 
-export const SYSTEM_USER_ID = '00000000-0000-0000-0000-000000000000';
+export const SYSTEM_USER_ID = "00000000-0000-0000-0000-000000000000";
 
 export type RequestContext = {
   tenantId: string;
@@ -20,13 +20,13 @@ export function workerContext(tenantId: string, userId: string): WorkerContext {
 }
 
 export function resolveUserId(ctx: RequestContext): string {
-  if (!ctx.userId) throw new Error('User id is required for this action.');
+  if (!ctx.userId) throw new Error("User id is required for this action.");
   return ctx.userId;
 }
 
 export function requireAuthContext(state: unknown): RequestContext {
-  if (!state || typeof state !== 'object') throw new Error('Auth context is not set.');
+  if (!state || typeof state !== "object") throw new Error("Auth context is not set.");
   const auth = (state as { auth?: RequestContext }).auth;
-  if (!auth) throw new Error('Auth context is not set.');
+  if (!auth) throw new Error("Auth context is not set.");
   return auth;
 }

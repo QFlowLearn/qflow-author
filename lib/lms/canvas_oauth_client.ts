@@ -1,9 +1,9 @@
-import { redact, type Redacted, reveal } from '../redacted.ts';
+import { redact, type Redacted, reveal } from "../redacted.ts";
 import {
   type CanvasConnectionFailure,
   canvasFailure,
   type StoredCanvasConnection,
-} from './canvas_connection_types.ts';
+} from "./canvas_connection_types.ts";
 
 /** Successful Canvas authorization-code exchange. */
 export type CanvasAuthorizationToken = {
@@ -20,22 +20,22 @@ export type CanvasAccessToken = {
 type CanvasOAuthResult<T> =
   | { readonly ok: true; readonly value: T }
   | {
-    readonly ok: false;
-    readonly error: CanvasConnectionFailure<'CanvasOAuthRequestFailed'>;
-  };
+      readonly ok: false;
+      readonly error: CanvasConnectionFailure<"CanvasOAuthRequestFailed">;
+    };
 
 type CanvasTokenRequest =
   | {
-    readonly grantType: 'authorization_code';
-    readonly clientSecret: Redacted<string>;
-    readonly code: string;
-    readonly redirectUri: string;
-  }
+      readonly grantType: "authorization_code";
+      readonly clientSecret: Redacted<string>;
+      readonly code: string;
+      readonly redirectUri: string;
+    }
   | {
-    readonly grantType: 'refresh_token';
-    readonly clientSecret: Redacted<string>;
-    readonly refreshToken: Redacted<string>;
-  };
+      readonly grantType: "refresh_token";
+      readonly clientSecret: Redacted<string>;
+      readonly refreshToken: Redacted<string>;
+    };
 
 /** Exchange an authorization code; a refresh token is mandatory in this response. */
 export async function requestCanvasAuthorizationToken(
@@ -47,13 +47,17 @@ export async function requestCanvasAuthorizationToken(
   },
   options: { readonly fetchImpl?: typeof fetch; readonly signal?: AbortSignal } = {},
 ): Promise<CanvasOAuthResult<CanvasAuthorizationToken>> {
-  const result = await requestCanvasToken(connection, {
-    grantType: 'authorization_code',
-    ...request,
-  }, options);
+  const result = await requestCanvasToken(
+    connection,
+    {
+      grantType: "authorization_code",
+      ...request,
+    },
+    options,
+  );
   if (!result.ok) return result;
   const refreshToken = textValue(result.value.refresh_token);
-  if (!refreshToken) return canvasFailure('CanvasOAuthRequestFailed');
+  if (!refreshToken) return canvasFailure("CanvasOAuthRequestFailed");
   return {
     ok: true,
     value: {
@@ -73,10 +77,14 @@ export async function requestCanvasAccessToken(
   },
   options: { readonly fetchImpl?: typeof fetch; readonly signal?: AbortSignal } = {},
 ): Promise<CanvasOAuthResult<CanvasAccessToken>> {
-  const result = await requestCanvasToken(connection, {
-    grantType: 'refresh_token',
-    ...request,
-  }, options);
+  const result = await requestCanvasToken(
+    connection,
+    {
+      grantType: "refresh_token",
+      ...request,
+    },
+    options,
+  );
   if (!result.ok) return result;
   return { ok: true, value: { accessToken: redact(result.value.accessToken) } };
 }
@@ -93,43 +101,43 @@ async function requestCanvasToken(
   }>
 > {
   const body = new URLSearchParams();
-  body.set('grant_type', request.grantType);
-  body.set('client_id', connection.clientId);
-  body.set('client_secret', reveal(request.clientSecret));
-  if (request.grantType === 'authorization_code') {
-    body.set('code', request.code);
-    body.set('redirect_uri', request.redirectUri);
+  body.set("grant_type", request.grantType);
+  body.set("client_id", connection.clientId);
+  body.set("client_secret", reveal(request.clientSecret));
+  if (request.grantType === "authorization_code") {
+    body.set("code", request.code);
+    body.set("redirect_uri", request.redirectUri);
   } else {
-    body.set('refresh_token', reveal(request.refreshToken));
+    body.set("refresh_token", reveal(request.refreshToken));
   }
 
   let response: Response;
   try {
     response = await (options.fetchImpl ?? fetch)(
-      new URL('/login/oauth2/token', connection.baseUrl),
+      new URL("/login/oauth2/token", connection.baseUrl),
       {
-        method: 'POST',
-        headers: { 'content-type': 'application/x-www-form-urlencoded' },
+        method: "POST",
+        headers: { "content-type": "application/x-www-form-urlencoded" },
         body,
-        redirect: 'manual',
+        redirect: "manual",
         signal: options.signal,
       },
     );
   } catch (cause: unknown) {
     if (isAbortCause(cause)) throw cause;
-    return canvasFailure('CanvasOAuthRequestFailed');
+    return canvasFailure("CanvasOAuthRequestFailed");
   }
-  if (!response.ok) return canvasFailure('CanvasOAuthRequestFailed');
+  if (!response.ok) return canvasFailure("CanvasOAuthRequestFailed");
 
   let value: unknown;
   try {
     value = await response.json();
   } catch (_cause: unknown) {
-    return canvasFailure('CanvasOAuthRequestFailed');
+    return canvasFailure("CanvasOAuthRequestFailed");
   }
   const record = asRecord(value);
   const accessToken = textValue(record?.access_token);
-  if (!record || !accessToken) return canvasFailure('CanvasOAuthRequestFailed');
+  if (!record || !accessToken) return canvasFailure("CanvasOAuthRequestFailed");
   return {
     ok: true,
     value: {
@@ -141,21 +149,23 @@ async function requestCanvasToken(
 }
 
 function textValue(input: unknown): string | null {
-  return typeof input === 'string' && input.trim() ? input.trim() : null;
+  return typeof input === "string" && input.trim() ? input.trim() : null;
 }
 
 function stringOrNumber(input: unknown): string | null {
-  if (typeof input === 'string' && input.trim()) return input.trim();
-  return typeof input === 'number' && Number.isSafeInteger(input) ? String(input) : null;
+  if (typeof input === "string" && input.trim()) return input.trim();
+  return typeof input === "number" && Number.isSafeInteger(input) ? String(input) : null;
 }
 
 function asRecord(input: unknown): Record<string, unknown> | null {
-  if (typeof input !== 'object' || input === null || Array.isArray(input)) return null;
+  if (typeof input !== "object" || input === null || Array.isArray(input)) return null;
   // SAFETY: The value is a non-null, non-array object whose properties remain unknown.
   return input as Record<string, unknown>;
 }
 
 function isAbortCause(cause: unknown): boolean {
-  return cause instanceof DOMException && cause.name === 'AbortError' ||
-    cause instanceof Error && cause.name === 'AbortError';
+  return (
+    (cause instanceof DOMException && cause.name === "AbortError") ||
+    (cause instanceof Error && cause.name === "AbortError")
+  );
 }

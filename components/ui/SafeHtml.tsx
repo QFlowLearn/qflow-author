@@ -1,4 +1,4 @@
-import type { SanitizedHtml } from '../../lib/sanitize.ts';
+import type { SanitizedHtml } from "../../lib/sanitize.ts";
 
 type Props = {
   readonly html?: SanitizedHtml | null;
@@ -8,5 +8,5 @@ type Props = {
 /** Renders HTML that has already passed through QFlow's allowlist sanitizer. */
 export default function SafeHtml({ html, class: className }: Props) {
   // oxlint-disable-next-line react/no-danger
-  return <div class={className} dangerouslySetInnerHTML={{ __html: html ?? '' }} />;
+  return <div class={className} dangerouslySetInnerHTML={{ __html: html ?? "" }} />;
 }

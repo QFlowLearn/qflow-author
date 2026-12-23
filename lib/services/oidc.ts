@@ -1,23 +1,23 @@
-import { eq } from 'drizzle-orm';
-import { encodeBase64Url } from '../base64.ts';
-import { getEnv } from '../config.ts';
-import { db } from '../db.ts';
-import { oidcLoginStates, tenants } from '../db/schema.ts';
-import { parseAuthReturnPath } from '../http/auth_return_path.ts';
+import { eq } from "drizzle-orm";
+import { encodeBase64Url } from "../base64.ts";
+import { getEnv } from "../config.ts";
+import { db } from "../db.ts";
+import { oidcLoginStates, tenants } from "../db/schema.ts";
+import { parseAuthReturnPath } from "../http/auth_return_path.ts";
 import {
   type OidcProviderId,
   type OidcProviderOption,
   parseOidcProviderId,
-} from '../oidc_provider.ts';
-import { buildOidcProviderConfig, type OidcProviderConfig } from '../oidc_protocol.ts';
-import type { RuntimeSource } from '../runtime.ts';
+} from "../oidc_provider.ts";
+import { buildOidcProviderConfig, type OidcProviderConfig } from "../oidc_protocol.ts";
+import type { RuntimeSource } from "../runtime.ts";
 import {
   getConfiguredOidcProviderCredentials,
   listConfiguredOidcProvidersForTenant,
-} from './oidc_tenant_configs.ts';
+} from "./oidc_tenant_configs.ts";
 
 const OIDC_LOGIN_TTL_MS = 10 * 60 * 1000;
-const PUBLIC_OIDC_TENANT_SLUG_ENV = 'QFLOW_PUBLIC_OIDC_TENANT_SLUG';
+const PUBLIC_OIDC_TENANT_SLUG_ENV = "QFLOW_PUBLIC_OIDC_TENANT_SLUG";
 
 type OidcLoginState = {
   readonly state: string;
@@ -32,7 +32,10 @@ export async function getPublicOidcTenantId(): Promise<string | null> {
   const slug = normalizeOptionalText(getEnv(PUBLIC_OIDC_TENANT_SLUG_ENV));
   if (!slug) return null;
 
-  const rows = await db.select({ id: tenants.id }).from(tenants).where(eq(tenants.slug, slug))
+  const rows = await db
+    .select({ id: tenants.id })
+    .from(tenants)
+    .where(eq(tenants.slug, slug))
     .limit(1);
   return rows[0]?.id ?? null;
 }
@@ -94,16 +97,14 @@ export async function createOidcLoginState(input: {
 
 export async function consumeOidcLoginState(state: string): Promise<OidcLoginState | null> {
   if (!state) return null;
-  const rows = await db.delete(oidcLoginStates)
-    .where(eq(oidcLoginStates.state, state))
-    .returning({
-      state: oidcLoginStates.state,
-      tenantId: oidcLoginStates.tenantId,
-      provider: oidcLoginStates.provider,
-      nonce: oidcLoginStates.nonce,
-      redirectPath: oidcLoginStates.redirectPath,
-      expiresAt: oidcLoginStates.expiresAt,
-    });
+  const rows = await db.delete(oidcLoginStates).where(eq(oidcLoginStates.state, state)).returning({
+    state: oidcLoginStates.state,
+    tenantId: oidcLoginStates.tenantId,
+    provider: oidcLoginStates.provider,
+    nonce: oidcLoginStates.nonce,
+    redirectPath: oidcLoginStates.redirectPath,
+    expiresAt: oidcLoginStates.expiresAt,
+  });
   const row = rows[0];
   if (!row) return null;
   if (row.expiresAt.getTime() < Date.now()) return null;
@@ -122,7 +123,7 @@ export async function consumeOidcLoginState(state: string): Promise<OidcLoginSta
 }
 
 function normalizeOptionalText(value: unknown): string | null {
-  const text = String(value ?? '').trim();
+  const text = String(value ?? "").trim();
   return text || null;
 }
 

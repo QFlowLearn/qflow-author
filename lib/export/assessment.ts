@@ -1,34 +1,34 @@
-import { parseQtiXml } from '@longsightgroup/qti3-core';
-import { AssessmentExportError } from './assessment_export_error.ts';
-import type { AssessmentContentPlacement } from '../assessment_standalone_content.ts';
-import { assessmentQuestionPlacements } from '../assessment_content.ts';
-import type { OrganizationByItem } from '../organization_transfer.ts';
+import { parseQtiXml } from "@longsightgroup/qti3-core";
+import { AssessmentExportError } from "./assessment_export_error.ts";
+import type { AssessmentContentPlacement } from "../assessment_standalone_content.ts";
+import { assessmentQuestionPlacements } from "../assessment_content.ts";
+import type { OrganizationByItem } from "../organization_transfer.ts";
 import {
   type QtiTranscodeDiagnostic,
   type QtiTranscodeFailureCode,
   type QtiTranscodePackageResult,
   transcodeQti3Package,
-} from '@longsightgroup/qti3-transcoder';
-import { inflateSync } from 'fflate';
+} from "@longsightgroup/qti3-transcoder";
+import { inflateSync } from "fflate";
 
 import {
   type AssetDepsByItem,
   buildPackageManifestXml,
   type PackageAsset,
-} from '../package_export.ts';
-import type { QtiValidationError, QtiValidationResult } from '../qti_validate.ts';
-import { validateQtiXml } from '../qti_validate.ts';
-import type { AssessmentRecord } from '../services/assessment_records.ts';
-import type { StandardsByItem } from '../standards.ts';
-import type { TagsByItem } from '../question_tags.ts';
-import { buildAssessmentTestXml, type Part } from '../test_export.ts';
-import { writeQti3AssessmentTest } from '@longsightgroup/qti3-writer';
-import { compileAdaptiveAssessment } from '../assessment_adaptive_export.ts';
-import type { AdaptiveAssessmentPlan } from '../assessment_adaptive_plan.ts';
-import { writeZip } from '../zip.ts';
-import type { SelectableAssessmentExportTarget } from './assessment_export_targets.ts';
-import { assessmentExportSettingsDiagnostics } from './assessment_export_settings.ts';
-import { parseAssessmentPartOptions } from '../assessment_arrangement.ts';
+} from "../package_export.ts";
+import type { QtiValidationError, QtiValidationResult } from "../qti_validate.ts";
+import { validateQtiXml } from "../qti_validate.ts";
+import type { AssessmentRecord } from "../services/assessment_records.ts";
+import type { StandardsByItem } from "../standards.ts";
+import type { TagsByItem } from "../question_tags.ts";
+import { buildAssessmentTestXml, type Part } from "../test_export.ts";
+import { writeQti3AssessmentTest } from "@longsightgroup/qti3-writer";
+import { compileAdaptiveAssessment } from "../assessment_adaptive_export.ts";
+import type { AdaptiveAssessmentPlan } from "../assessment_adaptive_plan.ts";
+import { writeZip } from "../zip.ts";
+import type { SelectableAssessmentExportTarget } from "./assessment_export_targets.ts";
+import { assessmentExportSettingsDiagnostics } from "./assessment_export_settings.ts";
+import { parseAssessmentPartOptions } from "../assessment_arrangement.ts";
 
 /** Canonical assessment structure consumed by every package target. */
 export type AssessmentExportDocument = {
@@ -44,13 +44,16 @@ export type AssessmentExportSelectionDocument = {
   readonly parts: readonly {
     readonly id: string;
     readonly title: string;
-    readonly placements: readonly (AssessmentContentPlacement | {
-      readonly id: string;
-      readonly itemId: string;
-      readonly snapshotRev: number | null;
-      readonly fixed?: boolean;
-    })[];
-    readonly options?: Part['options'];
+    readonly placements: readonly (
+      | AssessmentContentPlacement
+      | {
+          readonly id: string;
+          readonly itemId: string;
+          readonly snapshotRev: number | null;
+          readonly fixed?: boolean;
+        }
+    )[];
+    readonly options?: Part["options"];
   }[];
 };
 
@@ -85,25 +88,25 @@ type SuccessfulQtiTranscodePackageResult = Extract<
  */
 export type AssessmentTranscodeEvidence = Pick<
   SuccessfulQtiTranscodePackageResult,
-  'profile' | 'target' | 'fidelity' | 'reports' | 'diagnostics'
+  "profile" | "target" | "fidelity" | "reports" | "diagnostics"
 >;
 
 /** Typed outcome of canonical package creation and optional qti3 target compilation. */
 export type AssessmentPackageConversionResult =
   | {
-    readonly ok: true;
-    readonly canonicalPackage: Uint8Array;
-    readonly artifact: Uint8Array;
-    readonly transcodeEvidence: AssessmentTranscodeEvidence | null;
-  }
+      readonly ok: true;
+      readonly canonicalPackage: Uint8Array;
+      readonly artifact: Uint8Array;
+      readonly transcodeEvidence: AssessmentTranscodeEvidence | null;
+    }
   | {
-    readonly ok: false;
-    readonly code: QtiTranscodeFailureCode | 'target_artifact_missing';
-    readonly diagnostics: readonly QtiTranscodeDiagnostic[];
-  };
+      readonly ok: false;
+      readonly code: QtiTranscodeFailureCode | "target_artifact_missing";
+      readonly diagnostics: readonly QtiTranscodeDiagnostic[];
+    };
 
 const encoder = new TextEncoder();
-const ZIP_EPOCH = new Date('1980-01-01T00:00:00.000Z');
+const ZIP_EPOCH = new Date("1980-01-01T00:00:00.000Z");
 
 /** Projects a persisted assessment into the revision selections required for package export. */
 export function toAssessmentExportSelectionDocument(
@@ -116,21 +119,23 @@ export function toAssessmentExportSelectionDocument(
       id: part.id,
       title: part.title,
       placements: part.placements.map((placement) =>
-        'content' in placement ? placement : ({
-          id: placement.id,
-          itemId: placement.itemId,
-          snapshotRev: placement.snapshotRev,
-          fixed: placement.fixed,
-        })
+        "content" in placement
+          ? placement
+          : {
+              id: placement.id,
+              itemId: placement.itemId,
+              snapshotRev: placement.snapshotRev,
+              fixed: placement.fixed,
+            },
       ),
       options: parseStoredExportPartOptions(part.options),
     })),
   };
 }
 
-function parseStoredExportPartOptions(value: unknown): NonNullable<Part['options']> {
+function parseStoredExportPartOptions(value: unknown): NonNullable<Part["options"]> {
   const parsed = parseAssessmentPartOptions(value);
-  if (!parsed.ok) throw new Error('Persisted assessment part options are invalid.');
+  if (!parsed.ok) throw new Error("Persisted assessment part options are invalid.");
   return parsed.options;
 }
 
@@ -143,7 +148,7 @@ export async function buildValidatedQti3Assessment(
     const written = writeQti3AssessmentTest(
       compileAdaptiveAssessment(document.assessment, document.parts, document.adaptivePlan),
     );
-    if (!written.ok) throw new Error('Adaptive assessment could not be serialized.');
+    if (!written.ok) throw new Error("Adaptive assessment could not be serialized.");
     xml = written.value;
   } else xml = buildAssessmentTestXml(document.assessment, [...document.parts]);
   return { xml, validation: await validateQtiXml(xml) };
@@ -159,10 +164,12 @@ export async function validateAssessmentItemExports(
   const itemResults = await Promise.all(
     Object.entries(itemsXml).map(async ([itemId, xml]) => {
       const result = await validateQtiXml(xml);
-      return result.ok ? [] : result.errors.map((error) => ({
-        ...error,
-        message: `Item ${itemId}: ${error.message}`,
-      }));
+      return result.ok
+        ? []
+        : result.errors.map((error) => ({
+            ...error,
+            message: `Item ${itemId}: ${error.message}`,
+          }));
     }),
   );
   const errors: QtiValidationError[] = itemResults.flat();
@@ -170,19 +177,17 @@ export async function validateAssessmentItemExports(
 }
 
 /** Builds the canonical QTI 3 package entries used for direct QTI 3 export. */
-export function buildQti3AssessmentPackageEntries(
-  {
-    document,
-    assessmentXml,
-    itemsXml,
-    assets,
-    assetIdsByItem,
-    standardsByItem,
-    tagsByItem,
-    organizationByItem,
-    assessmentAssetIds,
-  }: AssessmentExportPackageInput,
-): AssessmentPackageEntry[] {
+export function buildQti3AssessmentPackageEntries({
+  document,
+  assessmentXml,
+  itemsXml,
+  assets,
+  assetIdsByItem,
+  standardsByItem,
+  tagsByItem,
+  organizationByItem,
+  assessmentAssetIds,
+}: AssessmentExportPackageInput): AssessmentPackageEntry[] {
   const manifestXml = buildPackageManifestXml(
     document.assessment.id,
     [...document.parts],
@@ -193,12 +198,7 @@ export function buildQti3AssessmentPackageEntries(
     organizationByItem,
     assessmentAssetIds,
   );
-  return buildAssessmentPackageEntriesFromManifest(
-    manifestXml,
-    assessmentXml,
-    itemsXml,
-    assets,
-  );
+  return buildAssessmentPackageEntriesFromManifest(manifestXml, assessmentXml, itemsXml, assets);
 }
 
 /** Exports the canonical QTI 3 package directly or through one configured target profile. */
@@ -208,7 +208,7 @@ export async function convertQti3AssessmentPackage(
 ): Promise<AssessmentPackageConversionResult> {
   requireAssessmentAnswerFeedbackRelease(input.document, input.itemsXml);
   const sourceZip = await writeZip(buildQti3AssessmentPackageEntries(input));
-  if (target.compilation._tag === 'CanonicalPackage') {
+  if (target.compilation._tag === "CanonicalPackage") {
     return {
       ok: true,
       canonicalPackage: sourceZip,
@@ -219,14 +219,18 @@ export async function convertQti3AssessmentPackage(
   // Compile a static derivative for profile destinations while retaining the adaptive source
   // in canonicalPackage. Every saved placement is included; no adaptive path is invented.
   const profileSourceZip = input.document.adaptivePlan
-    ? await writeZip(buildQti3AssessmentPackageEntries({
-      ...input,
-      assessmentXml: buildAssessmentTestXml(input.document.assessment, [...input.document.parts]),
-    }))
+    ? await writeZip(
+        buildQti3AssessmentPackageEntries({
+          ...input,
+          assessmentXml: buildAssessmentTestXml(input.document.assessment, [
+            ...input.document.parts,
+          ]),
+        }),
+      )
     : sourceZip;
   const result = await transcodeQti3Package(
     {
-      kind: 'zip',
+      kind: "zip",
       bytes: profileSourceZip,
       inflateRaw: (bytes) => inflateSync(bytes),
     },
@@ -240,21 +244,22 @@ export async function convertQti3AssessmentPackage(
     };
   }
   let artifact: Uint8Array;
-  if (target.compilation._tag === 'ProfileArchive') {
+  if (target.compilation._tag === "ProfileArchive") {
     artifact = result.zip;
   } else {
     const profileFile = selectProfileFile(result.files, target.compilation.path);
     if (profileFile === null) {
       return {
         ok: false,
-        code: 'target_artifact_missing',
-        diagnostics: [{
-          code: 'package.required_artifact.missing',
-          severity: 'error',
-          message:
-            `Profile ${target.compilation.profileId} did not emit ${target.compilation.path}.`,
-          path: target.compilation.path,
-        }],
+        code: "target_artifact_missing",
+        diagnostics: [
+          {
+            code: "package.required_artifact.missing",
+            severity: "error",
+            message: `Profile ${target.compilation.profileId} did not emit ${target.compilation.path}.`,
+            path: target.compilation.path,
+          },
+        ],
       };
     }
     artifact = profileFile;
@@ -264,36 +269,39 @@ export async function convertQti3AssessmentPackage(
     ...assessmentExportSettingsDiagnostics(input.document, target),
     ...Object.entries(input.itemsXml).flatMap(([itemId, xml]) =>
       parseQtiXml(xml).document?.item.modalFeedback.length
-        ? [{
-          code: 'qflow.export.answer_feedback_omitted',
-          severity: 'warning' as const,
-          message:
-            'Answer explanations, their conditions, links and media are omitted from this destination. All questions are retained. Use native QTI 3 with Harbor to retain answer feedback.',
-          path: `items/${itemId}.xml`,
-        }]
-        : []
+        ? [
+            {
+              code: "qflow.export.answer_feedback_omitted",
+              severity: "warning" as const,
+              message:
+                "Answer explanations, their conditions, links and media are omitted from this destination. All questions are retained. Use native QTI 3 with Harbor to retain answer feedback.",
+              path: `items/${itemId}.xml`,
+            },
+          ]
+        : [],
     ),
     ...(input.document.adaptivePlan
-      ? [{
-        code: 'qflow.export.adaptive_sequence_omitted',
-        severity: 'warning' as const,
-        message: `Exported as a standard quiz with all ${
-          input.document.parts.reduce(
-            (count, part) => count + assessmentQuestionPlacements(part.placements).length,
-            0,
-          )
-        } saved questions in order. Adaptive branching and the ${input.document.adaptivePlan.settings.questionCount}-question adaptive path are omitted.`,
-        path: 'assessment.xml',
-      }]
+      ? [
+          {
+            code: "qflow.export.adaptive_sequence_omitted",
+            severity: "warning" as const,
+            message: `Exported as a standard quiz with all ${input.document.parts.reduce(
+              (count, part) => count + assessmentQuestionPlacements(part.placements).length,
+              0,
+            )} saved questions in order. Adaptive branching and the ${input.document.adaptivePlan.settings.questionCount}-question adaptive path are omitted.`,
+            path: "assessment.xml",
+          },
+        ]
       : []),
   ];
-  const transcodeEvidence: AssessmentTranscodeEvidence = assessmentDiagnostics.length > 0
-    ? {
-      ...evidence,
-      fidelity: 'lossy',
-      diagnostics: [...evidence.diagnostics, ...assessmentDiagnostics],
-    }
-    : evidence;
+  const transcodeEvidence: AssessmentTranscodeEvidence =
+    assessmentDiagnostics.length > 0
+      ? {
+          ...evidence,
+          fidelity: "lossy",
+          diagnostics: [...evidence.diagnostics, ...assessmentDiagnostics],
+        }
+      : evidence;
   return {
     ok: true,
     canonicalPackage: sourceZip,
@@ -309,20 +317,22 @@ function buildAssessmentPackageEntriesFromManifest(
   assets: readonly PackageAsset[],
 ): AssessmentPackageEntry[] {
   return [
-    { name: 'imsmanifest.xml', data: encoder.encode(manifestXml), date: ZIP_EPOCH },
-    { name: 'assessment.xml', data: encoder.encode(assessmentXml), date: ZIP_EPOCH },
-    ...Object.entries(itemsXml).sort(([left], [right]) => left.localeCompare(right)).map((
-      [itemId, xml],
-    ) => ({
-      name: `items/${itemId}.xml`,
-      data: encoder.encode(xml),
-      date: ZIP_EPOCH,
-    })),
-    ...[...assets].sort((left, right) => left.name.localeCompare(right.name)).map((asset) => ({
-      name: `assets/${asset.name}`,
-      data: asset.data,
-      date: ZIP_EPOCH,
-    })),
+    { name: "imsmanifest.xml", data: encoder.encode(manifestXml), date: ZIP_EPOCH },
+    { name: "assessment.xml", data: encoder.encode(assessmentXml), date: ZIP_EPOCH },
+    ...Object.entries(itemsXml)
+      .sort(([left], [right]) => left.localeCompare(right))
+      .map(([itemId, xml]) => ({
+        name: `items/${itemId}.xml`,
+        data: encoder.encode(xml),
+        date: ZIP_EPOCH,
+      })),
+    ...[...assets]
+      .sort((left, right) => left.name.localeCompare(right.name))
+      .map((asset) => ({
+        name: `assets/${asset.name}`,
+        data: asset.data,
+        date: ZIP_EPOCH,
+      })),
   ];
 }
 
@@ -332,7 +342,7 @@ function selectProfileFile(
 ): Uint8Array | null {
   const file = files.find((candidate) => candidate.path === path);
   if (!file) return null;
-  return typeof file.data === 'string' ? encoder.encode(file.data) : file.data;
+  return typeof file.data === "string" ? encoder.encode(file.data) : file.data;
 }
 
 function projectTranscodeEvidence(
@@ -375,8 +385,8 @@ export function requireAssessmentAnswerFeedbackRelease(
 ): void {
   for (const [index, part] of document.parts.entries()) {
     const containsFeedback = part.placements.some((placement) => {
-      if ('content' in placement) return false;
-      const item = parseQtiXml(itemsXml[placement.itemId] ?? '').document?.item;
+      if ("content" in placement) return false;
+      const item = parseQtiXml(itemsXml[placement.itemId] ?? "").document?.item;
       return !!item?.modalFeedback.length;
     });
     if (containsFeedback && part.options?.answerFeedbackRelease === undefined) {

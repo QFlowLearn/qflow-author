@@ -1,23 +1,21 @@
-import { getEnv } from '../config.ts';
-import { sleepWithSignal } from '../cancellation.ts';
+import { getEnv } from "../config.ts";
+import { sleepWithSignal } from "../cancellation.ts";
 
-export const OPENROUTER_REQUIRED_ENV_KEYS = [
-  'OPENROUTER_API_KEY',
-] as const;
+export const OPENROUTER_REQUIRED_ENV_KEYS = ["OPENROUTER_API_KEY"] as const;
 
-export const OPENROUTER_DEFAULT_BASE_URL = 'https://openrouter.ai/api/v1';
-export const OPENROUTER_DEFAULT_MODEL = 'liquid/lfm-2.5-1.2b-instruct:free';
-export const OPENROUTER_DEFAULT_SITE_URL = 'http://localhost:8000';
-export const OPENROUTER_DEFAULT_APP_NAME = 'QFlowLearn';
+export const OPENROUTER_DEFAULT_BASE_URL = "https://openrouter.ai/api/v1";
+export const OPENROUTER_DEFAULT_MODEL = "liquid/lfm-2.5-1.2b-instruct:free";
+export const OPENROUTER_DEFAULT_SITE_URL = "http://localhost:8000";
+export const OPENROUTER_DEFAULT_APP_NAME = "QFlowLearn";
 
 export type OpenRouterEnvKey =
-  | 'OPENROUTER_API_KEY'
-  | 'OPENROUTER_BASE_URL'
-  | 'OPENROUTER_MODEL_FAST'
-  | 'OPENROUTER_MODEL_THOROUGH'
-  | 'OPENROUTER_SITE_URL'
-  | 'OPENROUTER_APP_NAME';
-export type OpenRouterMode = 'fast' | 'thorough';
+  | "OPENROUTER_API_KEY"
+  | "OPENROUTER_BASE_URL"
+  | "OPENROUTER_MODEL_FAST"
+  | "OPENROUTER_MODEL_THOROUGH"
+  | "OPENROUTER_SITE_URL"
+  | "OPENROUTER_APP_NAME";
+export type OpenRouterMode = "fast" | "thorough";
 
 export type OpenRouterConfig = {
   apiKey: string;
@@ -34,7 +32,7 @@ export class OpenRouterConfigError extends Error {
 
   constructor(message: string, missingKeys: OpenRouterEnvKey[] = []) {
     super(message);
-    this.name = 'OpenRouterConfigError';
+    this.name = "OpenRouterConfigError";
     this.missingKeys = missingKeys;
   }
 }
@@ -45,25 +43,25 @@ export type OpenRouterClient = {
   postJson: (
     path: string,
     payload: unknown,
-    init?: Omit<RequestInit, 'body' | 'method'>,
+    init?: Omit<RequestInit, "body" | "method">,
   ) => Promise<Response>;
   postChatCompletions: (
     payload: OpenRouterChatCompletionsRequest,
-    init?: Omit<RequestInit, 'body' | 'method'>,
+    init?: Omit<RequestInit, "body" | "method">,
   ) => Promise<Response>;
 };
 
-export type OpenRouterChatRole = 'system' | 'user' | 'assistant' | 'tool';
+export type OpenRouterChatRole = "system" | "user" | "assistant" | "tool";
 
 export type OpenRouterChatContentPart =
-  | { type: 'text'; text: string }
+  | { type: "text"; text: string }
   | {
-    type: 'file';
-    file: {
-      filename: string;
-      file_data: string;
+      type: "file";
+      file: {
+        filename: string;
+        file_data: string;
+      };
     };
-  };
 
 export type OpenRouterChatMessage = {
   role: OpenRouterChatRole;
@@ -73,7 +71,7 @@ export type OpenRouterChatMessage = {
 export type OpenRouterPlugin = {
   id: string;
   pdf?: {
-    engine?: 'cloudflare-ai' | 'mistral-ocr' | 'native';
+    engine?: "cloudflare-ai" | "mistral-ocr" | "native";
   };
 };
 
@@ -84,7 +82,7 @@ export type OpenRouterChatCompletionsRequest = {
   temperature?: number;
   stream?: boolean;
   reasoning?: {
-    effort?: 'xhigh' | 'high' | 'medium' | 'low' | 'minimal' | 'none';
+    effort?: "xhigh" | "high" | "medium" | "low" | "minimal" | "none";
     max_tokens?: number;
     exclude?: boolean;
     enabled?: boolean;
@@ -109,7 +107,7 @@ export type OpenRouterAttemptFailure = {
   attempt: number;
   status: number | null;
   retryable: boolean;
-  failureClass: 'http' | 'network' | 'response_parse';
+  failureClass: "http" | "network" | "response_parse";
   message: string;
 };
 
@@ -118,7 +116,7 @@ export class OpenRouterRequestError extends Error {
 
   constructor(message: string, failure: OpenRouterAttemptFailure) {
     super(message);
-    this.name = 'OpenRouterRequestError';
+    this.name = "OpenRouterRequestError";
     this.failure = failure;
   }
 }
@@ -129,7 +127,7 @@ export function loadOpenRouterConfig(readEnv: OpenRouterEnvReader = getEnv): Ope
 
   for (const key of OPENROUTER_REQUIRED_ENV_KEYS) {
     const raw = readEnv(key);
-    const value = raw?.trim() ?? '';
+    const value = raw?.trim() ?? "";
     if (!value) {
       missing.push(key);
       continue;
@@ -139,22 +137,22 @@ export function loadOpenRouterConfig(readEnv: OpenRouterEnvReader = getEnv): Ope
 
   if (missing.length) {
     throw new OpenRouterConfigError(
-      `Missing required OpenRouter env var(s): ${missing.join(', ')}`,
+      `Missing required OpenRouter env var(s): ${missing.join(", ")}`,
       missing,
     );
   }
 
-  const baseUrl = readOptionalEnv(readEnv, 'OPENROUTER_BASE_URL') || OPENROUTER_DEFAULT_BASE_URL;
-  const siteUrl = readOptionalEnv(readEnv, 'OPENROUTER_SITE_URL') || OPENROUTER_DEFAULT_SITE_URL;
-  const appName = readOptionalEnv(readEnv, 'OPENROUTER_APP_NAME') || OPENROUTER_DEFAULT_APP_NAME;
-  const fastModel = readOptionalEnv(readEnv, 'OPENROUTER_MODEL_FAST') || OPENROUTER_DEFAULT_MODEL;
-  const thoroughModel = readOptionalEnv(readEnv, 'OPENROUTER_MODEL_THOROUGH') ||
-    OPENROUTER_DEFAULT_MODEL;
+  const baseUrl = readOptionalEnv(readEnv, "OPENROUTER_BASE_URL") || OPENROUTER_DEFAULT_BASE_URL;
+  const siteUrl = readOptionalEnv(readEnv, "OPENROUTER_SITE_URL") || OPENROUTER_DEFAULT_SITE_URL;
+  const appName = readOptionalEnv(readEnv, "OPENROUTER_APP_NAME") || OPENROUTER_DEFAULT_APP_NAME;
+  const fastModel = readOptionalEnv(readEnv, "OPENROUTER_MODEL_FAST") || OPENROUTER_DEFAULT_MODEL;
+  const thoroughModel =
+    readOptionalEnv(readEnv, "OPENROUTER_MODEL_THOROUGH") || OPENROUTER_DEFAULT_MODEL;
 
   return {
     apiKey: values.OPENROUTER_API_KEY as string,
     baseUrl: normalizeBaseUrl(baseUrl),
-    siteUrl: normalizeAbsoluteUrl(siteUrl, 'OPENROUTER_SITE_URL'),
+    siteUrl: normalizeAbsoluteUrl(siteUrl, "OPENROUTER_SITE_URL"),
     appName,
     models: {
       fast: fastModel,
@@ -165,11 +163,11 @@ export function loadOpenRouterConfig(readEnv: OpenRouterEnvReader = getEnv): Ope
 
 export function buildOpenRouterHeaders(config: OpenRouterConfig, headers?: HeadersInit): Headers {
   const merged = new Headers(headers);
-  merged.set('Authorization', `Bearer ${config.apiKey}`);
-  merged.set('HTTP-Referer', config.siteUrl);
-  merged.set('X-Title', config.appName);
-  if (!merged.has('Content-Type')) {
-    merged.set('Content-Type', 'application/json');
+  merged.set("Authorization", `Bearer ${config.apiKey}`);
+  merged.set("HTTP-Referer", config.siteUrl);
+  merged.set("X-Title", config.appName);
+  if (!merged.has("Content-Type")) {
+    merged.set("Content-Type", "application/json");
   }
   return merged;
 }
@@ -189,15 +187,15 @@ export function createOpenRouterClient(
     postJson(path, payload, init = {}) {
       return fetchImpl(buildOpenRouterUrl(config, path), {
         ...init,
-        method: 'POST',
+        method: "POST",
         headers: buildOpenRouterHeaders(config, init.headers),
         body: JSON.stringify(payload),
       });
     },
     postChatCompletions(payload, init = {}) {
-      return fetchImpl(buildOpenRouterUrl(config, '/chat/completions'), {
+      return fetchImpl(buildOpenRouterUrl(config, "/chat/completions"), {
         ...init,
-        method: 'POST',
+        method: "POST",
         headers: buildOpenRouterHeaders(config, init.headers),
         body: JSON.stringify({
           model: config.models[payload.mode],
@@ -242,12 +240,12 @@ export async function postChatCompletionsWithRetry(
         try {
           return await res.json();
         } catch (_err) {
-          throw new OpenRouterRequestError('OpenRouter response was not valid JSON.', {
+          throw new OpenRouterRequestError("OpenRouter response was not valid JSON.", {
             attempt,
             status: res.status,
             retryable: false,
-            failureClass: 'response_parse',
-            message: 'OpenRouter response body could not be parsed as JSON.',
+            failureClass: "response_parse",
+            message: "OpenRouter response body could not be parsed as JSON.",
           });
         }
       }
@@ -257,7 +255,7 @@ export async function postChatCompletionsWithRetry(
         attempt,
         status: res.status,
         retryable: isRetryableOpenRouterStatus(res.status),
-        failureClass: 'http',
+        failureClass: "http",
         message: `OpenRouter request failed with status ${res.status}. ${bodyText}`.trim(),
       };
       opts.onAttemptFailure?.(failure);
@@ -267,10 +265,10 @@ export async function postChatCompletionsWithRetry(
         continue;
       }
 
-      throw new OpenRouterRequestError('OpenRouter request failed.', failure);
+      throw new OpenRouterRequestError("OpenRouter request failed.", failure);
     } catch (err: unknown) {
       if (opts.signal?.aborted) {
-        throw opts.signal.reason ?? new DOMException('OpenRouter request aborted.', 'AbortError');
+        throw opts.signal.reason ?? new DOMException("OpenRouter request aborted.", "AbortError");
       }
       if (err instanceof OpenRouterRequestError) throw err;
 
@@ -278,24 +276,24 @@ export async function postChatCompletionsWithRetry(
         attempt,
         status: null,
         retryable: true,
-        failureClass: 'network',
-        message: err instanceof Error ? err.message : 'Unknown network error',
+        failureClass: "network",
+        message: err instanceof Error ? err.message : "Unknown network error",
       };
       opts.onAttemptFailure?.(failure);
       if (attempt < retryPolicy.maxAttempts) {
         await sleep(computeRetryDelayMs(attempt, retryPolicy), { signal: opts.signal });
         continue;
       }
-      throw new OpenRouterRequestError('OpenRouter network request failed.', failure);
+      throw new OpenRouterRequestError("OpenRouter network request failed.", failure);
     }
   }
 
-  throw new OpenRouterRequestError('OpenRouter request failed after retries.', {
+  throw new OpenRouterRequestError("OpenRouter request failed after retries.", {
     attempt: retryPolicy.maxAttempts,
     status: null,
     retryable: true,
-    failureClass: 'network',
-    message: 'Request attempts exhausted.',
+    failureClass: "network",
+    message: "Request attempts exhausted.",
   });
 }
 
@@ -308,7 +306,7 @@ export function computeRetryDelayMs(
   retryPolicy: OpenRouterRetryPolicy = DEFAULT_OPENROUTER_RETRY_POLICY,
 ): number {
   const exponent = Math.max(0, attempt - 1);
-  const backoff = retryPolicy.baseDelayMs * (2 ** exponent);
+  const backoff = retryPolicy.baseDelayMs * 2 ** exponent;
   return Math.min(backoff, retryPolicy.maxDelayMs);
 }
 
@@ -323,8 +321,8 @@ function mergeRetryPolicy(policy?: Partial<OpenRouterRetryPolicy>): OpenRouterRe
 const defaultSleep = sleepWithSignal;
 
 function normalizeBaseUrl(value: string): string {
-  const normalized = normalizeAbsoluteUrl(value, 'OPENROUTER_BASE_URL');
-  return normalized.replace(/\/+$/, '');
+  const normalized = normalizeAbsoluteUrl(value, "OPENROUTER_BASE_URL");
+  return normalized.replace(/\/+$/, "");
 }
 
 function normalizeAbsoluteUrl(value: string, key: OpenRouterEnvKey): string {
@@ -336,10 +334,10 @@ function normalizeAbsoluteUrl(value: string, key: OpenRouterEnvKey): string {
 }
 
 function buildOpenRouterUrl(config: OpenRouterConfig, path: string): string {
-  const suffix = path.startsWith('/') ? path : `/${path}`;
+  const suffix = path.startsWith("/") ? path : `/${path}`;
   return `${config.baseUrl}${suffix}`;
 }
 
 function readOptionalEnv(readEnv: OpenRouterEnvReader, key: OpenRouterEnvKey): string {
-  return readEnv(key)?.trim() ?? '';
+  return readEnv(key)?.trim() ?? "";
 }

@@ -1,13 +1,13 @@
-import { sha256Hex } from '../sha256.ts';
-import type { AssessmentExportFidelityReceipt } from './assessment_export_receipt.ts';
+import { sha256Hex } from "../sha256.ts";
+import type { AssessmentExportFidelityReceipt } from "./assessment_export_receipt.ts";
 import type {
   AssessmentExportAcknowledgementToken,
   AssessmentExportPreflight,
   AssessmentExportPreflightId,
-} from './assessment_export_preflight.ts';
-import type { ExportActorId } from './assessment_export_requirements.ts';
+} from "./assessment_export_preflight.ts";
+import type { ExportActorId } from "./assessment_export_requirements.ts";
 
-const authorizedAssessmentExportBrand: unique symbol = Symbol('AuthorizedAssessmentExport');
+const authorizedAssessmentExportBrand: unique symbol = Symbol("AuthorizedAssessmentExport");
 
 type AssessmentExportArtifact = {
   readonly bytes: Uint8Array;
@@ -23,26 +23,26 @@ type AssessmentExportAuthorizationCandidate = {
 
 /** Export evidence that passed one shared freshness, warning, policy, and linkage decision. */
 export type AuthorizedAssessmentExport = {
-  readonly [authorizedAssessmentExportBrand]: 'AuthorizedAssessmentExport';
+  readonly [authorizedAssessmentExportBrand]: "AuthorizedAssessmentExport";
   readonly artifact: AssessmentExportArtifact;
   readonly fidelityReceipt: AssessmentExportFidelityReceipt;
-  readonly preflight:
-    & Extract<AssessmentExportPreflight, { readonly _tag: 'Evaluated' }>
-    & { readonly overallOutcome: 'preserved' | 'transformed' | 'warning' };
+  readonly preflight: Extract<AssessmentExportPreflight, { readonly _tag: "Evaluated" }> & {
+    readonly overallOutcome: "preserved" | "transformed" | "warning";
+  };
   readonly authorizedBy: ExportActorId;
   readonly acknowledgementToken: AssessmentExportAcknowledgementToken | null;
 };
 
 /** Exhaustive decision returned by the only package/publish authorization gate. */
 export type AssessmentExportAuthorizationDecision =
-  | { readonly _tag: 'Authorized'; readonly value: AuthorizedAssessmentExport }
-  | { readonly _tag: 'PreflightStale'; readonly preflight: AssessmentExportPreflight }
-  | { readonly _tag: 'PreflightBlocked'; readonly preflight: AssessmentExportPreflight }
-  | { readonly _tag: 'WarningsNotAcknowledged'; readonly preflight: AssessmentExportPreflight }
+  | { readonly _tag: "Authorized"; readonly value: AuthorizedAssessmentExport }
+  | { readonly _tag: "PreflightStale"; readonly preflight: AssessmentExportPreflight }
+  | { readonly _tag: "PreflightBlocked"; readonly preflight: AssessmentExportPreflight }
+  | { readonly _tag: "WarningsNotAcknowledged"; readonly preflight: AssessmentExportPreflight }
   | {
-    readonly _tag: 'EvidenceMismatch';
-    readonly message: 'QFlowLearn export evidence is internally inconsistent.';
-  };
+      readonly _tag: "EvidenceMismatch";
+      readonly message: "QFlowLearn export evidence is internally inconsistent.";
+    };
 
 /**
  * Authorizes one exact artifact for download or delivery publication.
@@ -56,23 +56,20 @@ export async function authorizeAssessmentExport(input: {
   readonly acknowledgementToken: AssessmentExportAcknowledgementToken | null;
 }): Promise<AssessmentExportAuthorizationDecision> {
   const { preflight } = input.candidate;
-  if (preflight._tag === 'BuildBlocked') {
-    return { _tag: 'PreflightBlocked', preflight };
+  if (preflight._tag === "BuildBlocked") {
+    return { _tag: "PreflightBlocked", preflight };
   }
-  if (preflight.overallOutcome === 'blocked') {
-    return { _tag: 'PreflightBlocked', preflight };
+  if (preflight.overallOutcome === "blocked") {
+    return { _tag: "PreflightBlocked", preflight };
   }
-  if (
-    input.approvedPreflightId !== null &&
-    input.approvedPreflightId !== preflight.preflightId
-  ) {
-    return { _tag: 'PreflightStale', preflight };
+  if (input.approvedPreflightId !== null && input.approvedPreflightId !== preflight.preflightId) {
+    return { _tag: "PreflightStale", preflight };
   }
   if (
-    preflight.overallOutcome === 'warning' &&
+    preflight.overallOutcome === "warning" &&
     input.acknowledgementToken !== preflight.acknowledgementToken
   ) {
-    return { _tag: 'WarningsNotAcknowledged', preflight };
+    return { _tag: "WarningsNotAcknowledged", preflight };
   }
   if (!requirementsBelongToActor(preflight, input.authorizedBy)) {
     return evidenceMismatch();
@@ -80,15 +77,15 @@ export async function authorizeAssessmentExport(input: {
   if (!(await evidenceIsLinked(input.candidate))) {
     return evidenceMismatch();
   }
-  const authorizedPreflight: AuthorizedAssessmentExport['preflight'] = {
+  const authorizedPreflight: AuthorizedAssessmentExport["preflight"] = {
     ...preflight,
     overallOutcome: preflight.overallOutcome,
   };
   return {
-    _tag: 'Authorized',
+    _tag: "Authorized",
     value: {
       // SAFETY: Only this gate can establish the private authorization brand.
-      [authorizedAssessmentExportBrand]: 'AuthorizedAssessmentExport',
+      [authorizedAssessmentExportBrand]: "AuthorizedAssessmentExport",
       artifact: input.candidate.artifact,
       fidelityReceipt: input.candidate.fidelityReceipt,
       preflight: authorizedPreflight,
@@ -106,8 +103,7 @@ async function evidenceIsLinked(
   return (
     preflight.fidelityReceiptId === fidelityReceipt.receiptId &&
     preflight.assessmentId === fidelityReceipt.assessment.id &&
-    preflight.canonicalPackageSha256 ===
-      fidelityReceipt.assessment.canonicalPackageSha256 &&
+    preflight.canonicalPackageSha256 === fidelityReceipt.assessment.canonicalPackageSha256 &&
     preflight.destinationId === fidelityReceipt.target.destinationId &&
     preflight.targetContractId === fidelityReceipt.target.targetContractId &&
     JSON.stringify(preflight.qti3Packages) ===
@@ -120,7 +116,7 @@ async function evidenceIsLinked(
     artifact.mediaType === fidelityReceipt.artifact.mediaType &&
     artifact.bytes.byteLength === fidelityReceipt.artifact.byteLength &&
     artifactSha256 === fidelityReceipt.artifact.sha256 &&
-    !preflight.items.some((item) => item._tag === 'Blocked')
+    !preflight.items.some((item) => item._tag === "Blocked")
   );
 }
 
@@ -131,14 +127,14 @@ function requirementsBelongToActor(
   const scoring = preflight.requirements.scoring;
   const interaction = preflight.requirements.interaction;
   return (
-    (scoring._tag === 'AutomaticScoringRequired' || scoring.approvedBy === actor) &&
-    (interaction._tag === 'BehaviorMustBePreserved' || interaction.approvedBy === actor)
+    (scoring._tag === "AutomaticScoringRequired" || scoring.approvedBy === actor) &&
+    (interaction._tag === "BehaviorMustBePreserved" || interaction.approvedBy === actor)
   );
 }
 
 function evidenceMismatch(): AssessmentExportAuthorizationDecision {
   return {
-    _tag: 'EvidenceMismatch',
-    message: 'QFlowLearn export evidence is internally inconsistent.',
+    _tag: "EvidenceMismatch",
+    message: "QFlowLearn export evidence is internally inconsistent.",
   };
 }

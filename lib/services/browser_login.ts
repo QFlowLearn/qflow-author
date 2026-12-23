@@ -1,47 +1,47 @@
-import { getSessionByToken } from './auth_sessions.ts';
-import { parseEmailAddress } from './email_address.ts';
-import { getMembershipRole } from './memberships.ts';
-import type { OidcProviderOption } from '../oidc_provider.ts';
-import type { SsoLoginPolicy, SsoRouteProvider } from '../sso_policy.ts';
-import { listConfiguredOidcProvidersForPublicLogin } from './oidc.ts';
-import { listConfiguredOidcProvidersForTenant } from './oidc_tenant_configs.ts';
-import { completePasswordLogin } from './password_login.ts';
-import { getTenantSsoSettings, resolveSsoProviderForEmail } from './sso_policy.ts';
-import { resolveTenantIdForHost } from './tenants.ts';
-import type { LoginErrorCode } from '../http/auth_feedback.ts';
+import { getSessionByToken } from "./auth_sessions.ts";
+import { parseEmailAddress } from "./email_address.ts";
+import { getMembershipRole } from "./memberships.ts";
+import type { OidcProviderOption } from "../oidc_provider.ts";
+import type { SsoLoginPolicy, SsoRouteProvider } from "../sso_policy.ts";
+import { listConfiguredOidcProvidersForPublicLogin } from "./oidc.ts";
+import { listConfiguredOidcProvidersForTenant } from "./oidc_tenant_configs.ts";
+import { completePasswordLogin } from "./password_login.ts";
+import { getTenantSsoSettings, resolveSsoProviderForEmail } from "./sso_policy.ts";
+import { resolveTenantIdForHost } from "./tenants.ts";
+import type { LoginErrorCode } from "../http/auth_feedback.ts";
 
 /** Supported browser login form actions after HTTP boundary parsing. */
-export type BrowserLoginAction = 'password' | 'sso';
+export type BrowserLoginAction = "password" | "sso";
 
 /** Existing browser-session evidence supplied by the login HTTP adapter. */
 export type BrowserLoginSession =
-  | { readonly kind: 'absent' }
-  | { readonly kind: 'malformed' }
-  | { readonly kind: 'present'; readonly token: string };
+  | { readonly kind: "absent" }
+  | { readonly kind: "malformed" }
+  | { readonly kind: "present"; readonly token: string };
 
 /** Complete view model rendered by the browser login page. */
 export type LoginPageData = {
   readonly error:
-    | 'credentials_invalid'
-    | 'email_invalid'
-    | 'too_many_attempts'
-    | 'workspace_unassigned'
-    | 'workspace_mismatch'
-    | 'workspace_address_required'
-    | 'password_disabled'
-    | 'sign_in_unavailable'
-    | 'account_creation_failed'
-    | 'account_workspace_mismatch'
-    | 'authorization_failed'
-    | 'email_required'
-    | 'identity_conflict'
-    | 'identity_verification_failed'
-    | 'login_state_expired'
-    | 'missing_authorization_response'
-    | 'provider_not_configured'
-    | 'token_exchange_failed'
+    | "credentials_invalid"
+    | "email_invalid"
+    | "too_many_attempts"
+    | "workspace_unassigned"
+    | "workspace_mismatch"
+    | "workspace_address_required"
+    | "password_disabled"
+    | "sign_in_unavailable"
+    | "account_creation_failed"
+    | "account_workspace_mismatch"
+    | "authorization_failed"
+    | "email_required"
+    | "identity_conflict"
+    | "identity_verification_failed"
+    | "login_state_expired"
+    | "missing_authorization_response"
+    | "provider_not_configured"
+    | "token_exchange_failed"
     | null;
-  readonly errorField: 'credentials' | 'email' | 'form' | null;
+  readonly errorField: "credentials" | "email" | "form" | null;
   readonly email: string;
   readonly next: string | null;
   readonly oidcProviders: ReadonlyArray<OidcProviderOption>;
@@ -52,17 +52,17 @@ export type LoginPageData = {
 /** Browser-neutral login decision projected to HTML, a redirect, or a session cookie by HTTP. */
 export type BrowserLoginResult =
   | {
-    readonly kind: 'page';
-    readonly data: LoginPageData;
-    readonly clearSession: boolean;
-  }
-  | { readonly kind: 'redirect'; readonly location: string }
+      readonly kind: "page";
+      readonly data: LoginPageData;
+      readonly clearSession: boolean;
+    }
+  | { readonly kind: "redirect"; readonly location: string }
   | {
-    readonly kind: 'authenticated_redirect';
-    readonly location: string;
-    readonly sessionToken: string;
-    readonly sessionExpiresAt: Date;
-  };
+      readonly kind: "authenticated_redirect";
+      readonly location: string;
+      readonly sessionToken: string;
+      readonly sessionExpiresAt: Date;
+    };
 
 /** Parsed browser login submission passed inward from the HTTP route. */
 export type BrowserLoginSubmission = {
@@ -83,8 +83,8 @@ type LoginPageContext = {
 };
 
 type LoginPageState = {
-  readonly error: LoginPageData['error'];
-  readonly errorField: LoginPageData['errorField'];
+  readonly error: LoginPageData["error"];
+  readonly errorField: LoginPageData["errorField"];
   readonly email: string;
   readonly next: string | null;
   readonly signInUnavailable: boolean;
@@ -92,7 +92,7 @@ type LoginPageState = {
 
 /** Parse the submitted login action into the only two supported browser behaviors. */
 export function parseBrowserLoginAction(value: FormDataEntryValue | null): BrowserLoginAction {
-  return value === 'sso' ? 'sso' : 'password';
+  return value === "sso" ? "sso" : "password";
 }
 
 /** Resolve an initial login-page request, including an existing authenticated session. */
@@ -102,8 +102,8 @@ export async function loadBrowserLogin(input: {
   readonly next: string | null;
   readonly session: BrowserLoginSession;
 }): Promise<BrowserLoginResult> {
-  let clearSession = input.session.kind === 'malformed';
-  if (input.session.kind === 'present') {
+  let clearSession = input.session.kind === "malformed";
+  if (input.session.kind === "present") {
     const session = await getSessionByToken(input.session.token);
     if (!session) {
       clearSession = true;
@@ -111,23 +111,25 @@ export async function loadBrowserLogin(input: {
       const role = await getMembershipRole(session.userId, session.tenantId);
       if (role) {
         return {
-          kind: 'redirect',
+          kind: "redirect",
           location: authenticatedLocation(session.mustChangePassword, input.next),
         };
       }
     }
   }
 
-  const context = await resolveLoginPageContext(
-    await resolveTenantIdForHost(input.hostname),
+  const context = await resolveLoginPageContext(await resolveTenantIdForHost(input.hostname));
+  return pageResult(
+    context,
+    {
+      error: input.error,
+      errorField: input.error ? "form" : null,
+      email: "",
+      next: input.next,
+      signInUnavailable: false,
+    },
+    clearSession,
   );
-  return pageResult(context, {
-    error: input.error,
-    errorField: input.error ? 'form' : null,
-    email: '',
-    next: input.next,
-    signInUnavailable: false,
-  }, clearSession);
 }
 
 /** Apply browser login policy and return one complete render or redirect decision. */
@@ -139,24 +141,12 @@ export async function submitBrowserLogin(
   const submittedEmail = input.email.trim();
   const email = parseEmailAddress(submittedEmail);
 
-  if (input.action === 'sso') {
-    return await submitSsoAction(
-      context,
-      hostTenantId,
-      submittedEmail,
-      email,
-      input.next,
-    );
+  if (input.action === "sso") {
+    return await submitSsoAction(context, hostTenantId, submittedEmail, email, input.next);
   }
 
-  if (context.loginPolicy === 'require_sso') {
-    return await submitRequiredSsoAction(
-      context,
-      hostTenantId,
-      submittedEmail,
-      email,
-      input.next,
-    );
+  if (context.loginPolicy === "require_sso") {
+    return await submitRequiredSsoAction(context, hostTenantId, submittedEmail, email, input.next);
   }
 
   return await submitPasswordAction(input, context, hostTenantId, submittedEmail, email);
@@ -165,17 +155,17 @@ export async function submitBrowserLogin(
 /** Build the single unavailable-state page returned after an unexpected login-route failure. */
 export function unavailableBrowserLogin(
   next: string | null,
-): Extract<BrowserLoginResult, { readonly kind: 'page' }> {
+): Extract<BrowserLoginResult, { readonly kind: "page" }> {
   return {
-    kind: 'page',
+    kind: "page",
     clearSession: false,
     data: {
-      error: 'sign_in_unavailable',
-      errorField: 'form',
-      email: '',
+      error: "sign_in_unavailable",
+      errorField: "form",
+      email: "",
       next,
       oidcProviders: [],
-      loginPolicy: 'allow_password',
+      loginPolicy: "allow_password",
       signInUnavailable: true,
     },
   };
@@ -189,23 +179,11 @@ async function submitSsoAction(
   next: string | null,
 ): Promise<BrowserLoginResult> {
   if (!email) {
-    return loginErrorPage(
-      context,
-      submittedEmail,
-      next,
-      'email_invalid',
-      'email',
-    );
+    return loginErrorPage(context, submittedEmail, next, "email_invalid", "email");
   }
   const location = await resolveSsoLocation(tenantId, email, next);
-  if (location) return { kind: 'redirect', location };
-  return loginErrorPage(
-    context,
-    submittedEmail,
-    next,
-    'provider_not_configured',
-    'email',
-  );
+  if (location) return { kind: "redirect", location };
+  return loginErrorPage(context, submittedEmail, next, "provider_not_configured", "email");
 }
 
 async function submitRequiredSsoAction(
@@ -216,17 +194,11 @@ async function submitRequiredSsoAction(
   next: string | null,
 ): Promise<BrowserLoginResult> {
   if (!email) {
-    return loginErrorPage(
-      context,
-      submittedEmail,
-      next,
-      'email_invalid',
-      'email',
-    );
+    return loginErrorPage(context, submittedEmail, next, "email_invalid", "email");
   }
   const location = await resolveSsoLocation(tenantId, email, next);
   return location
-    ? { kind: 'redirect', location }
+    ? { kind: "redirect", location }
     : passwordDisabledPage(context, submittedEmail, next);
 }
 
@@ -248,21 +220,21 @@ async function submitPasswordAction(
   });
   if (result.ok) {
     return {
-      kind: 'authenticated_redirect',
+      kind: "authenticated_redirect",
       location: authenticatedLocation(result.mustChangePassword, input.next),
       sessionToken: result.sessionToken,
       sessionExpiresAt: result.sessionExpiresAt,
     };
   }
 
-  if (result.code === 'sso_required') {
+  if (result.code === "sso_required") {
     const tenantContext: LoginPageContext = {
       oidcProviders: await listConfiguredOidcProvidersForTenant(result.tenantId),
-      loginPolicy: 'require_sso',
+      loginPolicy: "require_sso",
     };
     if (email) {
       const location = await resolveSsoLocation(result.tenantId, email, input.next);
-      if (location) return { kind: 'redirect', location };
+      if (location) return { kind: "redirect", location };
     }
     return passwordDisabledPage(tenantContext, submittedEmail, input.next);
   }
@@ -279,32 +251,32 @@ async function submitPasswordAction(
 
 function passwordFailurePresentation(
   code:
-    | 'invalid_email'
-    | 'invalid'
-    | 'locked'
-    | 'no_membership'
-    | 'tenant_mismatch'
-    | 'ambiguous_membership'
-    | 'unknown',
+    | "invalid_email"
+    | "invalid"
+    | "locked"
+    | "no_membership"
+    | "tenant_mismatch"
+    | "ambiguous_membership"
+    | "unknown",
 ): {
-  readonly error: LoginPageData['error'];
-  readonly errorField: NonNullable<LoginPageData['errorField']>;
+  readonly error: LoginPageData["error"];
+  readonly errorField: NonNullable<LoginPageData["errorField"]>;
 } {
   switch (code) {
-    case 'invalid_email':
-      return { error: 'email_invalid', errorField: 'email' };
-    case 'invalid':
-      return { error: 'credentials_invalid', errorField: 'credentials' };
-    case 'locked':
-      return { error: 'too_many_attempts', errorField: 'form' };
-    case 'no_membership':
-      return { error: 'workspace_unassigned', errorField: 'form' };
-    case 'tenant_mismatch':
-      return { error: 'workspace_mismatch', errorField: 'form' };
-    case 'ambiguous_membership':
-      return { error: 'workspace_address_required', errorField: 'form' };
-    case 'unknown':
-      return { error: 'credentials_invalid', errorField: 'form' };
+    case "invalid_email":
+      return { error: "email_invalid", errorField: "email" };
+    case "invalid":
+      return { error: "credentials_invalid", errorField: "credentials" };
+    case "locked":
+      return { error: "too_many_attempts", errorField: "form" };
+    case "no_membership":
+      return { error: "workspace_unassigned", errorField: "form" };
+    case "tenant_mismatch":
+      return { error: "workspace_mismatch", errorField: "form" };
+    case "ambiguous_membership":
+      return { error: "workspace_address_required", errorField: "form" };
+    case "unknown":
+      return { error: "credentials_invalid", errorField: "form" };
   }
 }
 
@@ -312,7 +284,7 @@ async function resolveLoginPageContext(tenantId: string | null): Promise<LoginPa
   if (!tenantId) {
     return {
       oidcProviders: await listConfiguredOidcProvidersForPublicLogin(),
-      loginPolicy: 'allow_password',
+      loginPolicy: "allow_password",
     };
   }
 
@@ -327,16 +299,20 @@ function loginErrorPage(
   context: LoginPageContext,
   email: string,
   next: string | null,
-  error: LoginPageData['error'],
-  errorField: NonNullable<LoginPageData['errorField']>,
+  error: LoginPageData["error"],
+  errorField: NonNullable<LoginPageData["errorField"]>,
 ): BrowserLoginResult {
-  return pageResult(context, {
-    error,
-    errorField,
-    email,
-    next,
-    signInUnavailable: false,
-  }, false);
+  return pageResult(
+    context,
+    {
+      error,
+      errorField,
+      email,
+      next,
+      signInUnavailable: false,
+    },
+    false,
+  );
 }
 
 function passwordDisabledPage(
@@ -344,22 +320,16 @@ function passwordDisabledPage(
   email: string,
   next: string | null,
 ): BrowserLoginResult {
-  return loginErrorPage(
-    context,
-    email,
-    next,
-    'password_disabled',
-    'form',
-  );
+  return loginErrorPage(context, email, next, "password_disabled", "form");
 }
 
 function pageResult(
   context: LoginPageContext,
   state: LoginPageState,
   clearSession: boolean,
-): Extract<BrowserLoginResult, { readonly kind: 'page' }> {
+): Extract<BrowserLoginResult, { readonly kind: "page" }> {
   return {
-    kind: 'page',
+    kind: "page",
     clearSession,
     data: {
       ...state,
@@ -380,10 +350,10 @@ async function resolveSsoLocation(
 }
 
 function ssoProviderLocation(provider: SsoRouteProvider, next: string | null): string {
-  const suffix = next ? `?next=${encodeURIComponent(next)}` : '';
+  const suffix = next ? `?next=${encodeURIComponent(next)}` : "";
   return `/auth/oidc/${provider}${suffix}`;
 }
 
 function authenticatedLocation(mustChangePassword: boolean, next: string | null): string {
-  return mustChangePassword ? '/settings/password?force=1' : next ?? '/assessments';
+  return mustChangePassword ? "/settings/password?force=1" : (next ?? "/assessments");
 }

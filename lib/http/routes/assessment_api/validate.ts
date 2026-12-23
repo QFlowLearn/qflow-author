@@ -1,31 +1,30 @@
-import { defineHttpRoute } from '../../route.ts';
-import { buildAssessmentPackage } from '../../../export/assessment_package.ts';
+import { defineHttpRoute } from "../../route.ts";
+import { buildAssessmentPackage } from "../../../export/assessment_package.ts";
 import {
   assessmentExportRequirementsFromSelection,
   parseAssessmentExportPreflightId,
   parseAssessmentExportRequirementSelection,
   unexpectedAssessmentExportResponse,
-} from '../../../export/assessment_export_http.ts';
-import { exportActorIdFromAuthenticatedUser } from '../../../export/assessment_export_requirements.ts';
-import { getAssessment } from '../../../services/assessment_records.ts';
-import { resolveStorage } from '../../../storage.ts';
-import { requireAuthContext } from '../../../tenants.ts';
+} from "../../../export/assessment_export_http.ts";
+import { exportActorIdFromAuthenticatedUser } from "../../../export/assessment_export_requirements.ts";
+import { getAssessment } from "../../../services/assessment_records.ts";
+import { resolveStorage } from "../../../storage.ts";
+import { requireAuthContext } from "../../../tenants.ts";
 
-export const validateApiRoute = defineHttpRoute('/api/assessments/:id/validate', {
-  '*': async (ctx) => {
+export const validateApiRoute = defineHttpRoute("/api/assessments/:id/validate", {
+  "*": async (ctx) => {
     const auth = requireAuthContext(ctx.state);
     const assessment = await getAssessment(auth, ctx.params.id);
     if (!assessment) {
-      return Response.json({ error: 'not_found', message: 'Not Found' }, { status: 404 });
+      return Response.json({ error: "not_found", message: "Not Found" }, { status: 404 });
     }
     const parsedSelection = parseAssessmentExportRequirementSelection(ctx.url.searchParams);
     if (!parsedSelection.ok) {
       return Response.json(parsedSelection.body, { status: 400 });
     }
-    const requestedPreflightId = ctx.url.searchParams.get('preflightId');
-    const parsedPreflightId = requestedPreflightId === null
-      ? null
-      : parseAssessmentExportPreflightId(requestedPreflightId);
+    const requestedPreflightId = ctx.url.searchParams.get("preflightId");
+    const parsedPreflightId =
+      requestedPreflightId === null ? null : parseAssessmentExportPreflightId(requestedPreflightId);
     if (parsedPreflightId && !parsedPreflightId.ok) {
       return Response.json(parsedPreflightId.body, { status: 400 });
     }
@@ -36,7 +35,7 @@ export const validateApiRoute = defineHttpRoute('/api/assessments/:id/validate',
         assessment,
         auth,
         readUploadBytes: (upload) => resolveStorage(ctx).readObject(upload.path),
-        targetId: ctx.url.searchParams.get('target'),
+        targetId: ctx.url.searchParams.get("target"),
         requirements: assessmentExportRequirementsFromSelection(
           parsedSelection.selection,
           exportActorIdFromAuthenticatedUser(auth.userId),
@@ -45,7 +44,7 @@ export const validateApiRoute = defineHttpRoute('/api/assessments/:id/validate',
     } catch (cause: unknown) {
       return unexpectedAssessmentExportResponse(cause, {
         assessmentId: ctx.params.id,
-        operation: 'validate',
+        operation: "validate",
       });
     }
     if (!result.ok) {
@@ -57,14 +56,11 @@ export const validateApiRoute = defineHttpRoute('/api/assessments/:id/validate',
       }
       return Response.json(result.body, { status: result.status });
     }
-    if (
-      parsedPreflightId?.ok &&
-      result.preflight.preflightId !== parsedPreflightId.preflightId
-    ) {
+    if (parsedPreflightId?.ok && result.preflight.preflightId !== parsedPreflightId.preflightId) {
       return Response.json(
         {
-          error: 'PreflightStale',
-          message: 'The assessment or export requirements changed after preflight.',
+          error: "PreflightStale",
+          message: "The assessment or export requirements changed after preflight.",
           preflightId: parsedPreflightId.preflightId,
         },
         { status: 409 },

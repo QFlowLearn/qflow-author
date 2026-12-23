@@ -1,16 +1,16 @@
-import { expect, test as testCase } from 'vitest';
+import { expect, test as testCase } from "vitest";
 
-import { assertQuestionOnlyAssessmentFixture } from './helpers/question_only_assessment.ts';
-import { saveAssessmentArrangementFixture } from './helpers/assessment_arrangement.ts';
-import { placementApiRoute as removeRouteEndpoint } from '../lib/http/routes/assessment_api/placement.ts';
-import { removalsApiRoute as listRouteEndpoint } from '../lib/http/routes/assessment_api/removals.ts';
-import { restoreApiRoute as restoreRouteEndpoint } from '../lib/http/routes/assessment_api/restore.ts';
-import { invokeHttpRoute, makeHttpRequest } from './helpers/http_route.ts';
-import { prepareQuestionPublication } from '../lib/services/publish.ts';
-import { saveQuestionRevisionInTransaction } from '../lib/services/questions.ts';
+import { assertQuestionOnlyAssessmentFixture } from "./helpers/question_only_assessment.ts";
+import { saveAssessmentArrangementFixture } from "./helpers/assessment_arrangement.ts";
+import { placementApiRoute as removeRouteEndpoint } from "../lib/http/routes/assessment_api/placement.ts";
+import { removalsApiRoute as listRouteEndpoint } from "../lib/http/routes/assessment_api/removals.ts";
+import { restoreApiRoute as restoreRouteEndpoint } from "../lib/http/routes/assessment_api/restore.ts";
+import { invokeHttpRoute, makeHttpRequest } from "./helpers/http_route.ts";
+import { prepareQuestionPublication } from "../lib/services/publish.ts";
+import { saveQuestionRevisionInTransaction } from "../lib/services/questions.ts";
 
-import { and, eq, sql } from 'drizzle-orm';
-import { db, shutdownDb } from '../lib/db.ts';
+import { and, eq, sql } from "drizzle-orm";
+import { db, shutdownDb } from "../lib/db.ts";
 import {
   assessmentParts,
   assessmentPlacementRemovals,
@@ -19,19 +19,19 @@ import {
   organizationMemberships,
   questionRevisions,
   questions,
-} from '../lib/db/schema.ts';
-import { parseAssessmentBlueprint } from '../lib/assessment_blueprint.ts';
+} from "../lib/db/schema.ts";
+import { parseAssessmentBlueprint } from "../lib/assessment_blueprint.ts";
 import {
   createAssessmentPlacementRemovalService,
   PLACEMENT_REMOVAL_WINDOW_MS,
-} from '../lib/services/assessment_placement_removal.ts';
-import { getAssessment } from '../lib/services/assessment_records.ts';
-import { createAssessmentDraft, deleteAssessment } from './assessment_fixture.ts';
-import { saveAssessmentQuestion } from '../lib/services/assessment_question_authoring.ts';
-import { setPlacementFollowLatest } from '../lib/services/assessment_structure.ts';
-import { withEnrichmentWorkspace } from './helpers/enrichment_workspace.ts';
-import { newAuthoringItemLanguage } from '../lib/types/item_language.ts';
-import type { RequestContext } from '../lib/tenants.ts';
+} from "../lib/services/assessment_placement_removal.ts";
+import { getAssessment } from "../lib/services/assessment_records.ts";
+import { createAssessmentDraft, deleteAssessment } from "./assessment_fixture.ts";
+import { saveAssessmentQuestion } from "../lib/services/assessment_question_authoring.ts";
+import { setPlacementFollowLatest } from "../lib/services/assessment_structure.ts";
+import { withEnrichmentWorkspace } from "./helpers/enrichment_workspace.ts";
+import { newAuthoringItemLanguage } from "../lib/types/item_language.ts";
+import type { RequestContext } from "../lib/tenants.ts";
 
 const removeRoute = removeRouteEndpoint.handle;
 const listRoute = listRouteEndpoint.handle;
@@ -39,69 +39,78 @@ const restoreRoute = restoreRouteEndpoint.handle;
 
 async function fixture(ctx: RequestContext) {
   const blueprint = parseAssessmentBlueprint({
-    _tag: 'Defined',
+    _tag: "Defined",
     version: 1,
-    outcomes: [{ id: 'cities', title: 'Identify cities', weight: 100 }],
-    targets: [{
-      id: 'target',
-      outcomeId: 'cities',
-      count: 3,
-      cognitiveDemand: 'remember',
-      difficulty: 'easy',
-      questionType: 'single_select',
-    }],
+    outcomes: [{ id: "cities", title: "Identify cities", weight: 100 }],
+    targets: [
+      {
+        id: "target",
+        outcomeId: "cities",
+        count: 3,
+        cognitiveDemand: "remember",
+        difficulty: "easy",
+        questionType: "single_select",
+      },
+    ],
   });
-  const assessment = await createAssessmentDraft(ctx, { title: 'Placement recovery', blueprint });
+  const assessment = await createAssessmentDraft(ctx, { title: "Placement recovery", blueprint });
   const initial = await getAssessment(ctx, assessment.id);
   assertQuestionOnlyAssessmentFixture(initial);
   const partId = initial.parts[0].id;
   const items = [];
-  for (const title of ['First', 'Middle', 'Last']) {
+  for (const title of ["First", "Middle", "Last"]) {
     const saved = await saveAssessmentQuestion(ctx, assessment.id, {
-      _tag: 'Create',
+      _tag: "Create",
       partId,
-      blueprintTargetId: 'target',
+      blueprintTargetId: "target",
       draft: {
-        type: 'single_select',
+        type: "single_select",
         itemLanguage: newAuthoringItemLanguage(),
         title,
-        bodyHtml: '<p>Which city is in France?</p>',
-        choices: [{ id: 'A', text: 'Paris' }, { id: 'B', text: 'Berlin' }],
-        correctId: 'A',
+        bodyHtml: "<p>Which city is in France?</p>",
+        choices: [
+          { id: "A", text: "Paris" },
+          { id: "B", text: "Berlin" },
+        ],
+        correctId: "A",
       },
     });
-    if (!(saved.ok)) expect.unreachable('Expected saved.ok');
+    if (!saved.ok) expect.unreachable("Expected saved.ok");
     items.push(saved.value);
   }
   return { assessmentId: assessment.id, partId, items };
 }
 
 async function placements(partId: string) {
-  return await db.select().from(assessmentPlacements).where(
-    eq(assessmentPlacements.assessmentPartId, partId),
-  ).orderBy(assessmentPlacements.position);
+  return await db
+    .select()
+    .from(assessmentPlacements)
+    .where(eq(assessmentPlacements.assessmentPartId, partId))
+    .orderBy(assessmentPlacements.position);
 }
 
 testCase(
-  'saved removal reloads and restores exact placement, revision policy, alignment and immutable publications with safe retries',
+  "saved removal reloads and restores exact placement, revision policy, alignment and immutable publications with safe retries",
   async () => {
     try {
       await withEnrichmentWorkspace(async (ctx) => {
         const f = await fixture(ctx);
         try {
-          let instant = new Date('2026-10-06T12:00:00.000Z');
+          let instant = new Date("2026-10-06T12:00:00.000Z");
           const service = createAssessmentPlacementRemovalService({
             database: db,
             now: () => instant,
           });
           const middle = f.items[1];
           const original = await placements(f.partId);
-          const revisions = await db.select().from(questionRevisions).where(
-            eq(questionRevisions.tenantId, ctx.tenantId),
-          );
+          const revisions = await db
+            .select()
+            .from(questionRevisions)
+            .where(eq(questionRevisions.tenantId, ctx.tenantId));
           const [revision] = revisions.filter((row) => row.questionId === middle.itemId);
-          if (!revision) expect.unreachable('Expected revision');
-          const versionId = crypto.randomUUID(), linkId = crypto.randomUUID();
+          if (!revision) expect.unreachable("Expected revision");
+          const versionId = crypto.randomUUID(),
+            linkId = crypto.randomUUID();
           await db.execute(
             sql`INSERT INTO assessment_versions (id, assessment_id, version, label, published_at, published_by) VALUES (${versionId}, ${f.assessmentId}, 1, 'Immutable QA edition', now(), ${ctx.userId})`,
           );
@@ -113,16 +122,17 @@ testCase(
           );
           const command = { removalId: crypto.randomUUID(), expectedRevision: 1 };
           const removed = await service.remove(ctx, f.assessmentId, middle.placementId, command);
-          if (!(removed.ok)) expect.unreachable('Expected removed.ok');
+          if (!removed.ok) expect.unreachable("Expected removed.ok");
           expect(removed.value.snapshotRev).toStrictEqual(1);
-          expect(removed.value.blueprintTargetId).toStrictEqual('target');
+          expect(removed.value.blueprintTargetId).toStrictEqual("target");
           expect((await placements(f.partId)).map((row) => row.id)).toStrictEqual([
             f.items[0].placementId,
             f.items[2].placementId,
           ]);
           expect((await getAssessment(ctx, f.assessmentId))?.targetCount).toStrictEqual(2);
-          expect(await service.remove(ctx, f.assessmentId, middle.placementId, command))
-            .toStrictEqual(removed);
+          expect(
+            await service.remove(ctx, f.assessmentId, middle.placementId, command),
+          ).toStrictEqual(removed);
           const reloaded = createAssessmentPlacementRemovalService({
             database: db,
             now: () => instant,
@@ -136,7 +146,7 @@ testCase(
             service.restore(ctx, f.assessmentId, command.removalId),
           ]);
           if (!(restored[0].ok && restored[1].ok)) {
-            expect.unreachable('Expected restored[0].ok && restored[1].ok');
+            expect.unreachable("Expected restored[0].ok && restored[1].ok");
           }
           expect(restored[0].value.beforePlacementId).toStrictEqual(f.items[2].placementId);
           expect(await service.list(ctx, f.assessmentId)).toStrictEqual({ ok: true, value: [] });
@@ -144,9 +154,10 @@ testCase(
           expect(await placements(f.partId)).toStrictEqual(original);
           expect((await getAssessment(ctx, f.assessmentId))?.targetCount).toStrictEqual(3);
           expect(
-            await db.select().from(questionRevisions).where(
-              eq(questionRevisions.tenantId, ctx.tenantId),
-            ),
+            await db
+              .select()
+              .from(questionRevisions)
+              .where(eq(questionRevisions.tenantId, ctx.tenantId)),
           ).toStrictEqual(revisions);
           expect(
             await db.execute(
@@ -154,9 +165,9 @@ testCase(
             ),
           ).toStrictEqual(published);
           instant = new Date(instant.getTime() + PLACEMENT_REMOVAL_WINDOW_MS + 1);
-          if (!((await service.restore(ctx, f.assessmentId, command.removalId)).ok)) {
+          if (!(await service.restore(ctx, f.assessmentId, command.removalId)).ok) {
             expect.unreachable(
-              'Expected (await service.restore(ctx, f.assessmentId, command.removalId)).ok',
+              "Expected (await service.restore(ctx, f.assessmentId, command.removalId)).ok",
             );
           }
           expect(await placements(f.partId)).toStrictEqual(original);
@@ -168,23 +179,23 @@ testCase(
           });
           if (!(latestRemoved.ok && latestRemoved.value.snapshotRev === null)) {
             expect.unreachable(
-              'Expected latestRemoved.ok && latestRemoved.value.snapshotRev === null',
+              "Expected latestRemoved.ok && latestRemoved.value.snapshotRev === null",
             );
           }
           const publication = await prepareQuestionPublication(ctx, {
             ...restored[0].value.draft,
             itemId: middle.itemId,
-            title: 'Later bank revision',
+            title: "Later bank revision",
           });
-          if (!(publication.ok)) expect.unreachable('Expected publication.ok');
+          if (!publication.ok) expect.unreachable("Expected publication.ok");
           await db.transaction((tx) =>
-            saveQuestionRevisionInTransaction(tx, ctx, publication.prepared.saveInput)
+            saveQuestionRevisionInTransaction(tx, ctx, publication.prepared.saveInput),
           );
           const follow = await service.restore(ctx, f.assessmentId, latestRemoved.value.id);
-          if (!(follow.ok)) expect.unreachable('Expected follow.ok');
+          if (!follow.ok) expect.unreachable("Expected follow.ok");
           expect(follow.value.placement.snapshotRev).toStrictEqual(null);
           expect(follow.value.revision).toStrictEqual(2);
-          expect(follow.value.draft.title).toStrictEqual('Later bank revision');
+          expect(follow.value.draft.title).toStrictEqual("Later bank revision");
           expect((await placements(f.partId))[1].pinnedRevision).toStrictEqual(null);
           expect((await getAssessment(ctx, f.assessmentId))?.targetCount).toStrictEqual(3);
         } finally {
@@ -198,7 +209,7 @@ testCase(
 );
 
 testCase(
-  'saved recovery handles chronological removals and rejects changed part order without overwriting questions',
+  "saved recovery handles chronological removals and rejects changed part order without overwriting questions",
   async () => {
     try {
       await withEnrichmentWorkspace(async (ctx) => {
@@ -206,7 +217,7 @@ testCase(
         try {
           const service = createAssessmentPlacementRemovalService({
             database: db,
-            now: () => new Date('2026-10-06T12:00:00.000Z'),
+            now: () => new Date("2026-10-06T12:00:00.000Z"),
           });
           const a = await service.remove(ctx, f.assessmentId, f.items[0].placementId, {
             removalId: crypto.randomUUID(),
@@ -216,23 +227,23 @@ testCase(
             removalId: crypto.randomUUID(),
             expectedRevision: 1,
           });
-          if (!(a.ok && b.ok)) expect.unreachable('Expected a.ok && b.ok');
+          if (!(a.ok && b.ok)) expect.unreachable("Expected a.ok && b.ok");
           const history = await service.list(ctx, f.assessmentId);
-          if (!(history.ok)) expect.unreachable('Expected history.ok');
+          if (!history.ok) expect.unreachable("Expected history.ok");
           expect(history.value.map((row) => row.id)).toStrictEqual([b.value.id, a.value.id]);
           expect(await service.restore(ctx, f.assessmentId, a.value.id)).toStrictEqual({
             ok: false,
-            code: 'conflict',
+            code: "conflict",
           });
           expect((await getAssessment(ctx, f.assessmentId))?.targetCount).toStrictEqual(1);
-          if (!((await service.restore(ctx, f.assessmentId, b.value.id)).ok)) {
+          if (!(await service.restore(ctx, f.assessmentId, b.value.id)).ok) {
             expect.unreachable(
-              'Expected (await service.restore(ctx, f.assessmentId, b.value.id)).ok',
+              "Expected (await service.restore(ctx, f.assessmentId, b.value.id)).ok",
             );
           }
-          if (!((await service.restore(ctx, f.assessmentId, a.value.id)).ok)) {
+          if (!(await service.restore(ctx, f.assessmentId, a.value.id)).ok) {
             expect.unreachable(
-              'Expected (await service.restore(ctx, f.assessmentId, a.value.id)).ok',
+              "Expected (await service.restore(ctx, f.assessmentId, a.value.id)).ok",
             );
           }
           expect((await placements(f.partId)).map((row) => row.id)).toStrictEqual(
@@ -242,7 +253,7 @@ testCase(
             removalId: crypto.randomUUID(),
             expectedRevision: 1,
           });
-          if (!(removed.ok)) expect.unreachable('Expected removed.ok');
+          if (!removed.ok) expect.unreachable("Expected removed.ok");
           const current = await getAssessment(ctx, f.assessmentId);
           assertQuestionOnlyAssessmentFixture(current);
           await saveAssessmentArrangementFixture(
@@ -253,7 +264,7 @@ testCase(
           const before = await placements(f.partId);
           expect(await service.restore(ctx, f.assessmentId, removed.value.id)).toStrictEqual({
             ok: false,
-            code: 'conflict',
+            code: "conflict",
           });
           expect(await placements(f.partId)).toStrictEqual(before);
           expect((await getAssessment(ctx, f.assessmentId))?.targetCount).toStrictEqual(2);
@@ -268,79 +279,87 @@ testCase(
 );
 
 testCase(
-  'saved recovery rechecks actor, workspace authority, revision, expiry and missing parts',
+  "saved recovery rechecks actor, workspace authority, revision, expiry and missing parts",
   async () => {
     try {
       await withEnrichmentWorkspace(async (ctx) => {
         const f = await fixture(ctx);
         try {
-          let instant = new Date('2026-10-06T12:00:00.000Z');
+          let instant = new Date("2026-10-06T12:00:00.000Z");
           const service = createAssessmentPlacementRemovalService({
             database: db,
             now: () => instant,
           });
           const command = { removalId: crypto.randomUUID(), expectedRevision: 2 };
-          expect(await service.remove(ctx, f.assessmentId, f.items[1].placementId, command))
-            .toStrictEqual({
-              ok: false,
-              code: 'conflict',
-            });
+          expect(
+            await service.remove(ctx, f.assessmentId, f.items[1].placementId, command),
+          ).toStrictEqual({
+            ok: false,
+            code: "conflict",
+          });
           expect((await getAssessment(ctx, f.assessmentId))?.targetCount).toStrictEqual(3);
           const removed = await service.remove(ctx, f.assessmentId, f.items[1].placementId, {
             ...command,
             expectedRevision: 1,
           });
-          if (!(removed.ok)) expect.unreachable('Expected removed.ok');
+          if (!removed.ok) expect.unreachable("Expected removed.ok");
           await withEnrichmentWorkspace(async (other) => {
             expect(await service.restore(other, f.assessmentId, removed.value.id)).toStrictEqual({
               ok: false,
-              code: 'not_found',
+              code: "not_found",
             });
             await db.insert(organizationMemberships).values({
               id: crypto.randomUUID(),
               tenantId: ctx.tenantId,
               userId: other.userId,
-              role: 'instructor',
+              role: "instructor",
             });
-            const anotherAuthor = { ...other, tenantId: ctx.tenantId, role: 'instructor' as const };
+            const anotherAuthor = { ...other, tenantId: ctx.tenantId, role: "instructor" as const };
             expect(await service.list(anotherAuthor, f.assessmentId)).toStrictEqual({
               ok: true,
               value: [],
             });
-            expect(await service.restore(anotherAuthor, f.assessmentId, removed.value.id))
-              .toStrictEqual({
-                ok: false,
-                code: 'not_found',
-              });
+            expect(
+              await service.restore(anotherAuthor, f.assessmentId, removed.value.id),
+            ).toStrictEqual({
+              ok: false,
+              code: "not_found",
+            });
           });
-          await db.update(organizationMemberships).set({ role: 'teaching_assistant' }).where(
-            and(
-              eq(organizationMemberships.tenantId, ctx.tenantId),
-              eq(organizationMemberships.userId, ctx.userId),
-            ),
-          );
+          await db
+            .update(organizationMemberships)
+            .set({ role: "teaching_assistant" })
+            .where(
+              and(
+                eq(organizationMemberships.tenantId, ctx.tenantId),
+                eq(organizationMemberships.userId, ctx.userId),
+              ),
+            );
           expect(await service.restore(ctx, f.assessmentId, removed.value.id)).toStrictEqual({
             ok: false,
-            code: 'forbidden',
+            code: "forbidden",
           });
-          await db.update(organizationMemberships).set({ role: 'owner' }).where(
-            and(
-              eq(organizationMemberships.tenantId, ctx.tenantId),
-              eq(organizationMemberships.userId, ctx.userId),
-            ),
-          );
+          await db
+            .update(organizationMemberships)
+            .set({ role: "owner" })
+            .where(
+              and(
+                eq(organizationMemberships.tenantId, ctx.tenantId),
+                eq(organizationMemberships.userId, ctx.userId),
+              ),
+            );
           instant = new Date(instant.getTime() + PLACEMENT_REMOVAL_WINDOW_MS);
           expect(await service.restore(ctx, f.assessmentId, removed.value.id)).toStrictEqual({
             ok: false,
-            code: 'expired',
+            code: "expired",
           });
           expect(await service.list(ctx, f.assessmentId)).toStrictEqual({ ok: true, value: [] });
           expect((await getAssessment(ctx, f.assessmentId))?.targetCount).toStrictEqual(2);
-          instant = new Date('2026-10-06T12:00:00.000Z');
+          instant = new Date("2026-10-06T12:00:00.000Z");
           await db.delete(assessmentParts).where(eq(assessmentParts.id, f.partId));
           expect(await service.restore(ctx, f.assessmentId, removed.value.id)).toStrictEqual({
             ok: false,
-            code: 'unavailable',
+            code: "unavailable",
           });
           expect(
             (await db.select().from(questions).where(eq(questions.tenantId, ctx.tenantId))).length,
@@ -356,7 +375,7 @@ testCase(
 );
 
 testCase(
-  'saved removal and recovery roll back their receipt, placement and count together on store failure',
+  "saved removal and recovery roll back their receipt, placement and count together on store failure",
   async () => {
     try {
       await withEnrichmentWorkspace(async (ctx) => {
@@ -366,36 +385,38 @@ testCase(
             transaction: <T>(operation: Parameters<typeof db.transaction<T>>[0]) =>
               db.transaction(async (tx) => {
                 await operation(tx);
-                throw new Error('QA rollback before commit');
+                throw new Error("QA rollback before commit");
               }),
           };
           const service = createAssessmentPlacementRemovalService({
             database,
-            now: () => new Date('2026-10-06T12:00:00.000Z'),
+            now: () => new Date("2026-10-06T12:00:00.000Z"),
           });
           const normal = createAssessmentPlacementRemovalService({
             database: db,
-            now: () => new Date('2026-10-06T12:00:00.000Z'),
+            now: () => new Date("2026-10-06T12:00:00.000Z"),
           });
           const original = await placements(f.partId);
           const command = { removalId: crypto.randomUUID(), expectedRevision: 1 };
-          expect(await service.remove(ctx, f.assessmentId, f.items[1].placementId, command))
-            .toStrictEqual({
-              ok: false,
-              code: 'storage_failed',
-            });
+          expect(
+            await service.remove(ctx, f.assessmentId, f.items[1].placementId, command),
+          ).toStrictEqual({
+            ok: false,
+            code: "storage_failed",
+          });
           expect(await placements(f.partId)).toStrictEqual(original);
           expect((await getAssessment(ctx, f.assessmentId))?.targetCount).toStrictEqual(3);
           expect(
-            await db.select().from(assessmentPlacementRemovals).where(
-              eq(assessmentPlacementRemovals.assessmentId, f.assessmentId),
-            ),
+            await db
+              .select()
+              .from(assessmentPlacementRemovals)
+              .where(eq(assessmentPlacementRemovals.assessmentId, f.assessmentId)),
           ).toStrictEqual([]);
           const removed = await normal.remove(ctx, f.assessmentId, f.items[1].placementId, command);
-          if (!(removed.ok)) expect.unreachable('Expected removed.ok');
+          if (!removed.ok) expect.unreachable("Expected removed.ok");
           expect(await service.restore(ctx, f.assessmentId, command.removalId)).toStrictEqual({
             ok: false,
-            code: 'storage_failed',
+            code: "storage_failed",
           });
           expect((await placements(f.partId)).length).toStrictEqual(2);
           expect((await getAssessment(ctx, f.assessmentId))?.targetCount).toStrictEqual(2);
@@ -414,16 +435,18 @@ testCase(
 );
 
 testCase(
-  'saved removal routes parse commands before mutation and expose reload/retry recovery',
+  "saved removal routes parse commands before mutation and expose reload/retry recovery",
   async () => {
     try {
       await withEnrichmentWorkspace(async (ctx) => {
         const f = await fixture(ctx);
         try {
-          const pid = f.items[1].placementId, id = f.assessmentId, removalId = crypto.randomUUID();
+          const pid = f.items[1].placementId,
+            id = f.assessmentId,
+            removalId = crypto.randomUUID();
           const request = (
             handler: typeof removeRoute,
-            method: 'GET' | 'POST' | 'DELETE',
+            method: "GET" | "POST" | "DELETE",
             params: Record<string, string>,
             body?: unknown,
           ) =>
@@ -432,53 +455,52 @@ testCase(
               makeHttpRequest(
                 new Request(`http://localhost/api/assessments/${id}/placements/${pid}`, {
                   method,
-                  ...(body === undefined ? {} : {
-                    headers: { 'content-type': 'application/json' },
-                    body: JSON.stringify(body),
-                  }),
+                  ...(body === undefined
+                    ? {}
+                    : {
+                        headers: { "content-type": "application/json" },
+                        body: JSON.stringify(body),
+                      }),
                 }),
                 { auth: ctx, params },
               ),
             );
-          for (
-            const body of [
-              undefined,
-              {},
-              { removalId, expectedRevision: 1, extra: true },
-              { removalId: 'bad', expectedRevision: 1 },
-            ]
-          ) {
-            expect((await request(removeRoute, 'DELETE', { id, pid }, body)).status).toStrictEqual(
+          for (const body of [
+            undefined,
+            {},
+            { removalId, expectedRevision: 1, extra: true },
+            { removalId: "bad", expectedRevision: 1 },
+          ]) {
+            expect((await request(removeRoute, "DELETE", { id, pid }, body)).status).toStrictEqual(
               400,
             );
           }
           expect((await getAssessment(ctx, id))?.targetCount).toStrictEqual(3);
           const removed = await request(
             removeRoute,
-            'DELETE',
+            "DELETE",
             { id, pid },
             { removalId, expectedRevision: 1 },
           );
           expect(removed.status).toStrictEqual(200);
           const receipt: unknown = await removed.json();
           expect(
-            await (await request(
-              removeRoute,
-              'DELETE',
-              { id, pid },
-              { removalId, expectedRevision: 1 },
-            )).json(),
+            await (
+              await request(removeRoute, "DELETE", { id, pid }, { removalId, expectedRevision: 1 })
+            ).json(),
           ).toStrictEqual(receipt);
-          const listed = await request(listRoute, 'GET', { id });
+          const listed = await request(listRoute, "GET", { id });
           expect(listed.status).toStrictEqual(200);
-          expect(listed.headers.get('cache-control')).toStrictEqual('no-store');
-          expect((await request(restoreRoute, 'POST', { id, rid: 'bad' })).status).toStrictEqual(
+          expect(listed.headers.get("cache-control")).toStrictEqual("no-store");
+          expect((await request(restoreRoute, "POST", { id, rid: "bad" })).status).toStrictEqual(
             400,
           );
-          expect((await request(restoreRoute, 'POST', { id, rid: removalId })).status)
-            .toStrictEqual(200);
-          expect((await request(restoreRoute, 'POST', { id, rid: removalId })).status)
-            .toStrictEqual(200);
+          expect(
+            (await request(restoreRoute, "POST", { id, rid: removalId })).status,
+          ).toStrictEqual(200);
+          expect(
+            (await request(restoreRoute, "POST", { id, rid: removalId })).status,
+          ).toStrictEqual(200);
           expect((await getAssessment(ctx, id))?.targetCount).toStrictEqual(3);
           expect((await placements(f.partId)).map((row) => row.id)).toStrictEqual(
             f.items.map((item) => item.placementId),
@@ -494,74 +516,80 @@ testCase(
 );
 
 testCase(
-  'recovery preserves the pinned title and rejects unavailable content, changed alignment and reused placement identities',
+  "recovery preserves the pinned title and rejects unavailable content, changed alignment and reused placement identities",
   async () => {
     try {
       await withEnrichmentWorkspace(async (ctx) => {
         const f = await fixture(ctx);
-        const other = await createAssessmentDraft(ctx, { title: 'Other assessment' });
+        const other = await createAssessmentDraft(ctx, { title: "Other assessment" });
         try {
           const service = createAssessmentPlacementRemovalService({
             database: db,
-            now: () => new Date('2026-10-06T12:00:00.000Z'),
+            now: () => new Date("2026-10-06T12:00:00.000Z"),
           });
           const original = (await placements(f.partId))[1];
           if (!(original.questionId !== null)) {
-            expect.unreachable('Expected original.questionId !== null');
+            expect.unreachable("Expected original.questionId !== null");
           }
           const first = await service.remove(ctx, f.assessmentId, original.id, {
             removalId: crypto.randomUUID(),
             expectedRevision: 1,
           });
-          if (!(first.ok)) expect.unreachable('Expected first.ok');
+          if (!first.ok) expect.unreachable("Expected first.ok");
           const restored = await service.restore(ctx, f.assessmentId, first.value.id);
-          if (!(restored.ok)) expect.unreachable('Expected restored.ok');
+          if (!restored.ok) expect.unreachable("Expected restored.ok");
           const publication = await prepareQuestionPublication(ctx, {
             ...restored.value.draft,
             itemId: original.questionId,
-            title: 'New bank title',
+            title: "New bank title",
           });
-          if (!(publication.ok)) expect.unreachable('Expected publication.ok');
+          if (!publication.ok) expect.unreachable("Expected publication.ok");
           await db.transaction((tx) =>
-            saveQuestionRevisionInTransaction(tx, ctx, publication.prepared.saveInput)
+            saveQuestionRevisionInTransaction(tx, ctx, publication.prepared.saveInput),
           );
           const removed = await service.remove(ctx, f.assessmentId, original.id, {
             removalId: crypto.randomUUID(),
             expectedRevision: 1,
           });
-          if (!(removed.ok)) expect.unreachable('Expected removed.ok');
-          expect(removed.value.title).toStrictEqual('Middle');
-          await db.update(questions).set({
-            lifecycleState: 'archived',
-            archivedAt: new Date(),
-            archivedBy: ctx.userId,
-          }).where(
-            eq(questions.id, original.questionId),
-          );
+          if (!removed.ok) expect.unreachable("Expected removed.ok");
+          expect(removed.value.title).toStrictEqual("Middle");
+          await db
+            .update(questions)
+            .set({
+              lifecycleState: "archived",
+              archivedAt: new Date(),
+              archivedBy: ctx.userId,
+            })
+            .where(eq(questions.id, original.questionId));
           expect(await service.restore(ctx, f.assessmentId, removed.value.id)).toStrictEqual({
             ok: false,
-            code: 'unavailable',
+            code: "unavailable",
           });
-          await db.update(questions).set({
-            lifecycleState: 'active',
-            archivedAt: null,
-            archivedBy: null,
-          }).where(
-            eq(questions.id, original.questionId),
-          );
+          await db
+            .update(questions)
+            .set({
+              lifecycleState: "active",
+              archivedAt: null,
+              archivedBy: null,
+            })
+            .where(eq(questions.id, original.questionId));
           const assessment = await getAssessment(ctx, f.assessmentId);
           assertQuestionOnlyAssessmentFixture(assessment);
           // Simulate a concurrent persisted blueprint replacement after the placement was removed.
-          await db.update(assessments).set({
-            blueprint: parseAssessmentBlueprint({ _tag: 'Unspecified', version: 1 }),
-          }).where(eq(assessments.id, f.assessmentId));
+          await db
+            .update(assessments)
+            .set({
+              blueprint: parseAssessmentBlueprint({ _tag: "Unspecified", version: 1 }),
+            })
+            .where(eq(assessments.id, f.assessmentId));
           expect(await service.restore(ctx, f.assessmentId, removed.value.id)).toStrictEqual({
             ok: false,
-            code: 'conflict',
+            code: "conflict",
           });
-          await db.update(assessments).set({ blueprint: assessment.blueprint }).where(
-            eq(assessments.id, f.assessmentId),
-          );
+          await db
+            .update(assessments)
+            .set({ blueprint: assessment.blueprint })
+            .where(eq(assessments.id, f.assessmentId));
           const otherAssessment = await getAssessment(ctx, other.id);
           assertQuestionOnlyAssessmentFixture(otherAssessment);
           await db.insert(assessmentPlacements).values({
@@ -570,7 +598,7 @@ testCase(
           });
           expect(await service.restore(ctx, f.assessmentId, removed.value.id)).toStrictEqual({
             ok: false,
-            code: 'conflict',
+            code: "conflict",
           });
           expect((await getAssessment(ctx, f.assessmentId))?.targetCount).toStrictEqual(2);
           expect((await placements(otherAssessment.parts[0].id))[0].id).toStrictEqual(original.id);

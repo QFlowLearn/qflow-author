@@ -17,25 +17,25 @@ export async function awaitWithAbortSignal<T>(
   if (!signal) return await operation;
 
   const observed = operation.then(
-    (value) => ({ _tag: 'Resolved' as const, value }),
-    (cause: unknown) => ({ _tag: 'Rejected' as const, cause }),
+    (value) => ({ _tag: "Resolved" as const, value }),
+    (cause: unknown) => ({ _tag: "Rejected" as const, cause }),
   );
   if (signal.aborted) {
-    throw signal.reason ?? new DOMException('Operation aborted.', 'AbortError');
+    throw signal.reason ?? new DOMException("Operation aborted.", "AbortError");
   }
 
   let stop: (() => void) | undefined;
-  const aborted = new Promise<{ readonly _tag: 'Aborted' }>((resolve) => {
-    stop = () => resolve({ _tag: 'Aborted' });
-    signal.addEventListener('abort', stop, { once: true });
+  const aborted = new Promise<{ readonly _tag: "Aborted" }>((resolve) => {
+    stop = () => resolve({ _tag: "Aborted" });
+    signal.addEventListener("abort", stop, { once: true });
   });
   try {
     const outcome = await Promise.race([observed, aborted]);
-    if (outcome._tag === 'Resolved') return outcome.value;
-    if (outcome._tag === 'Rejected') throw outcome.cause;
-    throw signal.reason ?? new DOMException('Operation aborted.', 'AbortError');
+    if (outcome._tag === "Resolved") return outcome.value;
+    if (outcome._tag === "Rejected") throw outcome.cause;
+    throw signal.reason ?? new DOMException("Operation aborted.", "AbortError");
   } finally {
-    if (stop) signal.removeEventListener('abort', stop);
+    if (stop) signal.removeEventListener("abort", stop);
   }
 }
 
@@ -45,28 +45,28 @@ export async function sleepWithSignal(
   options: CancellableOptions = {},
 ): Promise<void> {
   if (!Number.isFinite(delayMs) || delayMs < 0) {
-    throw new Error('Sleep delay must be a non-negative finite number.');
+    throw new Error("Sleep delay must be a non-negative finite number.");
   }
   await new Promise<void>((resolve, reject) => {
-    const finish = (outcome: 'elapsed' | 'aborted') => {
+    const finish = (outcome: "elapsed" | "aborted") => {
       clearTimeout(timeoutId);
-      options.signal?.removeEventListener('abort', stop);
-      if (outcome === 'elapsed') {
+      options.signal?.removeEventListener("abort", stop);
+      if (outcome === "elapsed") {
         resolve();
         return;
       }
       reject(
         options.signal?.reason instanceof Error
           ? options.signal?.reason
-          : new DOMException('Sleep aborted.', 'AbortError'),
+          : new DOMException("Sleep aborted.", "AbortError"),
       );
     };
-    const stop = () => finish('aborted');
-    const timeoutId = setTimeout(() => finish('elapsed'), delayMs);
+    const stop = () => finish("aborted");
+    const timeoutId = setTimeout(() => finish("elapsed"), delayMs);
     if (options.signal?.aborted) {
       stop();
       return;
     }
-    options.signal?.addEventListener('abort', stop, { once: true });
+    options.signal?.addEventListener("abort", stop, { once: true });
   });
 }

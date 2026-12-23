@@ -1,17 +1,17 @@
-import { expect, test as testCase } from 'vitest';
+import { expect, test as testCase } from "vitest";
 
-import { parseQtiXml } from '@longsightgroup/qti3-core';
+import { parseQtiXml } from "@longsightgroup/qti3-core";
 
-import { DEMO_COMPATIBILITY } from '../lib/demo_compatibility.ts';
+import { DEMO_COMPATIBILITY } from "../lib/demo_compatibility.ts";
 import {
   createDemoPresidentRevisionContent,
   DEMO_PRESIDENT_PARTS,
   DEMO_PRESIDENT_SOURCES,
   projectDemoCompatibilityFixture,
-} from '../lib/demo_presidents_catalog.ts';
-import { parseValidPersistedDraft } from '../lib/persisted_draft.ts';
+} from "../lib/demo_presidents_catalog.ts";
+import { parseValidPersistedDraft } from "../lib/persisted_draft.ts";
 
-testCase('demo catalog has unique stable keys and known parts', () => {
+testCase("demo catalog has unique stable keys and known parts", () => {
   const stableKeys = DEMO_PRESIDENT_SOURCES.map((source) => source.stableKey);
   expect(new Set(stableKeys).size).toStrictEqual(stableKeys.length);
 
@@ -21,11 +21,11 @@ testCase('demo catalog has unique stable keys and known parts', () => {
   );
 });
 
-testCase('generated demo compatibility matches every canonical demo question', async () => {
+testCase("generated demo compatibility matches every canonical demo question", async () => {
   expect(await projectDemoCompatibilityFixture()).toStrictEqual(DEMO_COMPATIBILITY);
 });
 
-testCase('every demo question exports parseable QTI 3 item XML', () => {
+testCase("every demo question exports parseable QTI 3 item XML", () => {
   for (const source of DEMO_PRESIDENT_SOURCES) {
     const content = createDemoPresidentRevisionContent(source);
     const parsed = parseQtiXml(content.qtiXml);
@@ -36,7 +36,7 @@ testCase('every demo question exports parseable QTI 3 item XML', () => {
   }
 });
 
-testCase('every demo question crosses the production persistence boundary', () => {
+testCase("every demo question crosses the production persistence boundary", () => {
   const parsedQuestions = DEMO_PRESIDENT_SOURCES.map((source) => {
     const content = createDemoPresidentRevisionContent(source);
     const draft = parseValidPersistedDraft(content.body);
@@ -47,9 +47,11 @@ testCase('every demo question crosses the production persistence boundary', () =
     };
   });
 
-  expect(parsedQuestions).toStrictEqual(DEMO_PRESIDENT_SOURCES.map((source) => ({
-    stableKey: source.stableKey,
-    title: source.draft.title,
-    type: source.type,
-  })));
+  expect(parsedQuestions).toStrictEqual(
+    DEMO_PRESIDENT_SOURCES.map((source) => ({
+      stableKey: source.stableKey,
+      title: source.draft.title,
+      type: source.type,
+    })),
+  );
 });

@@ -1,33 +1,33 @@
-import { QUESTION_TYPE_IDS, type QuestionTypeId } from './question_type_id.ts';
-export { isQuestionTypeId, QUESTION_TYPE_IDS, type QuestionTypeId } from './question_type_id.ts';
-import type { Draft } from './draft.ts';
-import { hydrateDraftFromDefaults } from './draft_hydrate.ts';
-import type { Qti3AuthoringItem } from './qti3_writer_adapter.ts';
-import type { QtiInteractionVocabulary } from '../shared_vocabulary.ts';
-import type { ItemLanguage } from './item_language.ts';
-import { singleSelectDriver } from './drivers/single_select.ts';
-import { multiSelectDriver } from './drivers/multi_select.ts';
-import { textEntryDriver } from './drivers/text_entry.ts';
-import { orderDriver } from './drivers/order.ts';
-import { matchDriver } from './drivers/match.ts';
-import { associateDriver } from './drivers/associate.ts';
-import { inlineChoiceDriver } from './drivers/inline_choice.ts';
-import { extendedTextDriver } from './drivers/extended_text.ts';
-import { gapMatchDriver } from './drivers/gap_match.ts';
-import { graphicGapMatchDriver } from './drivers/graphic_gap_match.ts';
-import { graphicAssociateDriver } from './drivers/graphic_associate.ts';
-import { graphicOrderDriver } from './drivers/graphic_order.ts';
-import { mediaDriver } from './drivers/media.ts';
-import { portableCustomDriver } from './drivers/portable_custom.ts';
-import { positionObjectDriver } from './drivers/position_object.ts';
-import { selectPointDriver } from './drivers/select_point.ts';
-import { sliderDriver } from './drivers/slider.ts';
-import { uploadDriver } from './drivers/upload.ts';
-import { hotspotDriver } from './drivers/hotspot.ts';
-import { hottextDriver } from './drivers/hottext.ts';
-import { customInteractionDriver } from './drivers/custom_interaction.ts';
-import { drawingDriver } from './drivers/drawing.ts';
-import { endAttemptDriver } from './drivers/end_attempt.ts';
+import { QUESTION_TYPE_IDS, type QuestionTypeId } from "./question_type_id.ts";
+export { isQuestionTypeId, QUESTION_TYPE_IDS, type QuestionTypeId } from "./question_type_id.ts";
+import type { Draft } from "./draft.ts";
+import { hydrateDraftFromDefaults } from "./draft_hydrate.ts";
+import type { Qti3AuthoringItem } from "./qti3_writer_adapter.ts";
+import type { QtiInteractionVocabulary } from "../shared_vocabulary.ts";
+import type { ItemLanguage } from "./item_language.ts";
+import { singleSelectDriver } from "./drivers/single_select.ts";
+import { multiSelectDriver } from "./drivers/multi_select.ts";
+import { textEntryDriver } from "./drivers/text_entry.ts";
+import { orderDriver } from "./drivers/order.ts";
+import { matchDriver } from "./drivers/match.ts";
+import { associateDriver } from "./drivers/associate.ts";
+import { inlineChoiceDriver } from "./drivers/inline_choice.ts";
+import { extendedTextDriver } from "./drivers/extended_text.ts";
+import { gapMatchDriver } from "./drivers/gap_match.ts";
+import { graphicGapMatchDriver } from "./drivers/graphic_gap_match.ts";
+import { graphicAssociateDriver } from "./drivers/graphic_associate.ts";
+import { graphicOrderDriver } from "./drivers/graphic_order.ts";
+import { mediaDriver } from "./drivers/media.ts";
+import { portableCustomDriver } from "./drivers/portable_custom.ts";
+import { positionObjectDriver } from "./drivers/position_object.ts";
+import { selectPointDriver } from "./drivers/select_point.ts";
+import { sliderDriver } from "./drivers/slider.ts";
+import { uploadDriver } from "./drivers/upload.ts";
+import { hotspotDriver } from "./drivers/hotspot.ts";
+import { hottextDriver } from "./drivers/hottext.ts";
+import { customInteractionDriver } from "./drivers/custom_interaction.ts";
+import { drawingDriver } from "./drivers/drawing.ts";
+import { endAttemptDriver } from "./drivers/end_attempt.ts";
 
 const DRIVER_MAP = {
   single_select: singleSelectDriver,
@@ -59,10 +59,8 @@ type DriverMap = typeof DRIVER_MAP;
 
 /** Hydrated draft contract selected by each registered question driver. */
 export type DriverDraftByType = {
-  readonly [K in QuestionTypeId]:
-    & ReturnType<DriverMap[K]['defaults']>
-    & Pick<Draft, 'itemLanguage'>
-    & {
+  readonly [K in QuestionTypeId]: ReturnType<DriverMap[K]["defaults"]> &
+    Pick<Draft, "itemLanguage"> & {
       readonly type: K;
     };
 };
@@ -74,7 +72,7 @@ export type DriverDraft<K extends QuestionTypeId> = DriverDraftByType[K];
 /** Public QTI build options; item language is always sourced from the Draft. */
 export type PublicBuildOpts = {
   identifier?: string;
-  scoring?: 'match_correct' | 'map_response';
+  scoring?: "match_correct" | "map_response";
   minChoices?: number;
   maxChoices?: number;
   required?: boolean;
@@ -86,14 +84,15 @@ export type PublicBuildOpts = {
 type InternalBuildOpts = PublicBuildOpts & { lang: ItemLanguage };
 
 export type TypeDriver<D = unknown> = TypeDriverCore<D>;
-export type NormalizedTypeDriver<D = unknown> =
-  & Omit<TypeDriver<D>, 'validate' | 'toQti3AuthoringItem' | 'serialize' | 'hydrate'>
-  & {
-    hydrate: (draft: Draft) => D;
-    serialize: (draft: Draft) => Draft;
-    validate: (draft: Draft) => string[];
-    toQti3AuthoringItem: (draft: Draft, opts?: PublicBuildOpts) => Qti3AuthoringItem;
-  };
+export type NormalizedTypeDriver<D = unknown> = Omit<
+  TypeDriver<D>,
+  "validate" | "toQti3AuthoringItem" | "serialize" | "hydrate"
+> & {
+  hydrate: (draft: Draft) => D;
+  serialize: (draft: Draft) => Draft;
+  validate: (draft: Draft) => string[];
+  toQti3AuthoringItem: (draft: Draft, opts?: PublicBuildOpts) => Qti3AuthoringItem;
+};
 
 type TypeDriverCore<D> = {
   id: QuestionTypeId;
@@ -114,7 +113,8 @@ type TypeDriverCore<D> = {
 };
 
 function withDriverDefaults<D>(driver: TypeDriver<D>): NormalizedTypeDriver<D> {
-  const hydrateImpl = driver.hydrate ??
+  const hydrateImpl =
+    driver.hydrate ??
     ((draft: Draft) =>
       hydrateDraftFromDefaults(
         driver.id,
@@ -126,9 +126,10 @@ function withDriverDefaults<D>(driver: TypeDriver<D>): NormalizedTypeDriver<D> {
     ...driver,
     hydrate: hydrateImpl,
     serialize: (draft: Draft) => serializeImpl(draft as unknown as D),
-    validate: (
-      draft: Draft,
-    ) => [...questionPointsErrors(draft), ...driver.validate(draft as unknown as D)],
+    validate: (draft: Draft) => [
+      ...questionPointsErrors(draft),
+      ...driver.validate(draft as unknown as D),
+    ],
     toQti3AuthoringItem: (draft: Draft, opts?: PublicBuildOpts) =>
       driver.toQti3AuthoringItem(draft as unknown as D, {
         ...opts,
@@ -167,16 +168,16 @@ export const TYPE_DRIVERS = {
 export function questionPointsErrors(draft: Draft): string[] {
   if (draft.maximumScore === undefined) return [];
   if (!draft.type || !TYPE_DRIVERS[draft.type].capabilities?.points) {
-    return ['This question type does not support explicit points.'];
+    return ["This question type does not support explicit points."];
   }
   if (!Number.isFinite(draft.maximumScore) || draft.maximumScore < 0) {
-    return ['Points must be a finite non-negative number.'];
+    return ["Points must be a finite non-negative number."];
   }
-  if (draft.responseMode === 'custom' || draft.customResponseProcessingXml) {
-    return ['Explicit points cannot replace custom scoring.'];
+  if (draft.responseMode === "custom" || draft.customResponseProcessingXml) {
+    return ["Explicit points cannot replace custom scoring."];
   }
-  if (draft.type === 'inline_choice' && draft.responseMode === 'partial') {
-    return ['Explicit dropdown points require all-or-nothing scoring.'];
+  if (draft.type === "inline_choice" && draft.responseMode === "partial") {
+    return ["Explicit dropdown points require all-or-nothing scoring."];
   }
   return [];
 }
@@ -204,7 +205,7 @@ export const QUESTION_TYPES = QUESTION_TYPE_IDS.map((id) => {
 });
 
 export function labelForTypeId(id: string | undefined | null): string {
-  if (!id) return 'Question';
+  if (!id) return "Question";
   const found = QUESTION_TYPES.find((t) => t.id === id);
-  return found?.label ?? 'Question';
+  return found?.label ?? "Question";
 }

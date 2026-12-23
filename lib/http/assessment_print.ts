@@ -1,32 +1,32 @@
-import { and, desc, eq } from 'drizzle-orm';
-import { getDb } from '../db.ts';
-import { assessmentPrintPacks } from '../db/schema.ts';
-import { resolveStorage } from '../storage.ts';
-import { requireAuthContext } from '../tenants.ts';
-import { isCanonicalUuid } from '../uuid.ts';
-import { parsePrintConfiguration, type PrintFailureCode } from '../print/print_contract.ts';
-import { printPackView } from '../print/print_view.ts';
-import { parsePrintPack } from '../print/print_pack.ts';
+import { and, desc, eq } from "drizzle-orm";
+import { getDb } from "../db.ts";
+import { assessmentPrintPacks } from "../db/schema.ts";
+import { resolveStorage } from "../storage.ts";
+import { requireAuthContext } from "../tenants.ts";
+import { isCanonicalUuid } from "../uuid.ts";
+import { parsePrintConfiguration, type PrintFailureCode } from "../print/print_contract.ts";
+import { printPackView } from "../print/print_view.ts";
+import { parsePrintPack } from "../print/print_pack.ts";
 import {
   createPrintPreview,
   getPrintPreview,
   inspectPrint,
   type PrintServices,
-} from '../services/assessment_print_previews.ts';
+} from "../services/assessment_print_previews.ts";
 import {
   confirmPrintPack,
   parsePrintConfirmation,
-} from '../services/assessment_print_confirmation.ts';
-import { downloadPrintFile } from '../services/assessment_print_delivery.ts';
-import { hasWorkspaceCapability } from '../services/workspace_authorization.ts';
+} from "../services/assessment_print_confirmation.ts";
+import { downloadPrintFile } from "../services/assessment_print_delivery.ts";
+import { hasWorkspaceCapability } from "../services/workspace_authorization.ts";
 import {
   dispatchPendingWorkflowJobs,
   requireWorkflowBindings,
-} from '../workflows/workflow_dispatch.ts';
-import type { HttpRequest } from './route.ts';
-import { attachmentContentDisposition } from './attachment_content_disposition.ts';
+} from "../workflows/workflow_dispatch.ts";
+import type { HttpRequest } from "./route.ts";
+import { attachmentContentDisposition } from "./attachment_content_disposition.ts";
 
-const headers = { 'cache-control': 'private, no-store' };
+const headers = { "cache-control": "private, no-store" };
 const services = (ctx: HttpRequest): PrintServices => ({
   database: getDb(ctx),
   storage: resolveStorage(ctx),
@@ -34,8 +34,9 @@ const services = (ctx: HttpRequest): PrintServices => ({
   newId: () => crypto.randomUUID(),
 });
 const valid = (ctx: HttpRequest) =>
-  isCanonicalUuid(ctx.params.id) && (!ctx.params.packId || isCanonicalUuid(ctx.params.packId)) &&
-  ctx.url.search === '';
+  isCanonicalUuid(ctx.params.id) &&
+  (!ctx.params.packId || isCanonicalUuid(ctx.params.packId)) &&
+  ctx.url.search === "";
 function failure(code: PrintFailureCode) {
   const statuses = {
     invalid_input: 400,
@@ -53,10 +54,11 @@ function failure(code: PrintFailureCode) {
   return Response.json({ error: code }, { status: statuses[code], headers });
 }
 async function body(ctx: HttpRequest): Promise<Record<string, unknown> | null> {
-  if (Number(ctx.req.headers.get('content-length') ?? 0) > 32000) return null;
+  if (Number(ctx.req.headers.get("content-length") ?? 0) > 32000) return null;
   try {
     if (!ctx.req.body) return null;
-    const reader = ctx.req.body.getReader(), chunks: Uint8Array[] = [];
+    const reader = ctx.req.body.getReader(),
+      chunks: Uint8Array[] = [];
     let count = 0;
     try {
       while (true) {
@@ -78,9 +80,9 @@ async function body(ctx: HttpRequest): Promise<Record<string, unknown> | null> {
       bytes.set(chunk, offset);
       offset += chunk.length;
     }
-    const text = new TextDecoder('utf-8', { fatal: true }).decode(bytes);
+    const text = new TextDecoder("utf-8", { fatal: true }).decode(bytes);
     const value: unknown = JSON.parse(text);
-    return value && typeof value === 'object' && !Array.isArray(value)
+    return value && typeof value === "object" && !Array.isArray(value)
       ? Object.fromEntries(Object.entries(value))
       : null;
   } catch {
@@ -89,11 +91,11 @@ async function body(ctx: HttpRequest): Promise<Record<string, unknown> | null> {
 }
 /** Current draft preflight; assets are read only after tenant ownership is established. */
 export async function printPreflightHttp(ctx: HttpRequest): Promise<Response> {
-  if (!valid(ctx)) return failure('invalid_input');
+  if (!valid(ctx)) return failure("invalid_input");
   const input = await body(ctx),
-    configuration = input && Object.keys(input).length === 1 &&
-      parsePrintConfiguration(input.configuration);
-  if (!configuration) return failure('invalid_input');
+    configuration =
+      input && Object.keys(input).length === 1 && parsePrintConfiguration(input.configuration);
+  if (!configuration) return failure("invalid_input");
   const result = await inspectPrint(
     requireAuthContext(ctx.state),
     ctx.params.id,
@@ -104,13 +106,16 @@ export async function printPreflightHttp(ctx: HttpRequest): Promise<Response> {
 }
 /** Persist the reservation and outbox before nudging the existing durable dispatcher. */
 export async function printCreateHttp(ctx: HttpRequest): Promise<Response> {
-  if (!valid(ctx)) return failure('invalid_input');
+  if (!valid(ctx)) return failure("invalid_input");
   const input = await body(ctx),
-    configuration = input && Object.keys(input).length === 2 &&
-      parsePrintConfiguration(input.configuration);
+    configuration =
+      input && Object.keys(input).length === 2 && parsePrintConfiguration(input.configuration);
   if (
-    !configuration || typeof input?.operationId !== 'string' || !isCanonicalUuid(input.operationId)
-  ) return failure('invalid_input');
+    !configuration ||
+    typeof input?.operationId !== "string" ||
+    !isCanonicalUuid(input.operationId)
+  )
+    return failure("invalid_input");
   requireWorkflowBindings(ctx);
   const auth = requireAuthContext(ctx.state);
   const result = await createPrintPreview(
@@ -121,7 +126,7 @@ export async function printCreateHttp(ctx: HttpRequest): Promise<Response> {
     services(ctx),
   );
   if (!result.ok) return failure(result.code);
-  if (result.value.pack?.state === 'queued') {
+  if (result.value.pack?.state === "queued") {
     await dispatchPendingWorkflowJobs(ctx, {
       jobIds: [result.value.pack.id],
       tenantId: auth.tenantId,
@@ -137,23 +142,29 @@ export async function printCreateHttp(ctx: HttpRequest): Promise<Response> {
 }
 /** Restore retained history after navigation without exposing sealed source or keys. */
 export async function printListHttp(ctx: HttpRequest): Promise<Response> {
-  if (!valid(ctx)) return failure('invalid_input');
-  const auth = requireAuthContext(ctx.state), deps = services(ctx);
-  if (!await hasWorkspaceCapability(auth, 'manage_content', deps.database)) {
-    return failure('forbidden');
+  if (!valid(ctx)) return failure("invalid_input");
+  const auth = requireAuthContext(ctx.state),
+    deps = services(ctx);
+  if (!(await hasWorkspaceCapability(auth, "manage_content", deps.database))) {
+    return failure("forbidden");
   }
-  const rows = await deps.database.select().from(assessmentPrintPacks).where(
-    and(
-      eq(assessmentPrintPacks.tenantId, auth.tenantId),
-      eq(assessmentPrintPacks.assessmentId, ctx.params.id),
-    ),
-  ).orderBy(desc(assessmentPrintPacks.createdAt)).limit(20);
+  const rows = await deps.database
+    .select()
+    .from(assessmentPrintPacks)
+    .where(
+      and(
+        eq(assessmentPrintPacks.tenantId, auth.tenantId),
+        eq(assessmentPrintPacks.assessmentId, ctx.params.id),
+      ),
+    )
+    .orderBy(desc(assessmentPrintPacks.createdAt))
+    .limit(20);
   const packs = rows.map(parsePrintPack);
-  if (packs.some((pack) => pack === null)) return failure('snapshot_corrupt');
+  if (packs.some((pack) => pack === null)) return failure("snapshot_corrupt");
   return Response.json(packs.filter((pack) => pack !== null).map(printPackView), { headers });
 }
 export async function printStatusHttp(ctx: HttpRequest): Promise<Response> {
-  if (!valid(ctx)) return failure('invalid_input');
+  if (!valid(ctx)) return failure("invalid_input");
   const result = await getPrintPreview(
     requireAuthContext(ctx.state),
     ctx.params.id,
@@ -163,9 +174,9 @@ export async function printStatusHttp(ctx: HttpRequest): Promise<Response> {
   return result.ok ? Response.json(printPackView(result.value), { headers }) : failure(result.code);
 }
 export async function printConfirmHttp(ctx: HttpRequest): Promise<Response> {
-  if (!valid(ctx)) return failure('invalid_input');
+  if (!valid(ctx)) return failure("invalid_input");
   const confirmation = parsePrintConfirmation(await body(ctx));
-  if (!confirmation) return failure('invalid_input');
+  if (!confirmation) return failure("invalid_input");
   const result = await confirmPrintPack(
     requireAuthContext(ctx.state),
     ctx.params.id,
@@ -176,9 +187,9 @@ export async function printConfirmHttp(ctx: HttpRequest): Promise<Response> {
   return result.ok ? Response.json(printPackView(result.value), { headers }) : failure(result.code);
 }
 /** Kind is fixed in the route definition, never inferred from request data or an object key. */
-export function printDownloadHttp(kind: 'student' | 'marking' | 'manifest', preview: boolean) {
+export function printDownloadHttp(kind: "student" | "marking" | "manifest", preview: boolean) {
   return async (ctx: HttpRequest): Promise<Response> => {
-    if (!valid(ctx)) return failure('invalid_input');
+    if (!valid(ctx)) return failure("invalid_input");
     const result = await downloadPrintFile(
       requireAuthContext(ctx.state),
       ctx.params.id,
@@ -191,11 +202,11 @@ export function printDownloadHttp(kind: 'student' | 'marking' | 'manifest', prev
     return new Response(new Uint8Array(result.value.bytes), {
       headers: {
         ...headers,
-        'content-type': result.value.contentType,
-        'content-disposition': attachmentContentDisposition(result.value.filename),
-        'content-length': String(result.value.bytes.length),
-        'x-content-type-options': 'nosniff',
-        'x-qflow-sha256': result.value.sha256,
+        "content-type": result.value.contentType,
+        "content-disposition": attachmentContentDisposition(result.value.filename),
+        "content-length": String(result.value.bytes.length),
+        "x-content-type-options": "nosniff",
+        "x-qflow-sha256": result.value.sha256,
       },
     });
   };

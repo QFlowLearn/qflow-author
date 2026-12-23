@@ -1,12 +1,12 @@
-import { and, eq } from 'drizzle-orm';
+import { and, eq } from "drizzle-orm";
 
-import type { DbReadConnection } from '../db.ts';
-import { assessmentCanvasPublishAttempts } from '../db/schema.ts';
-import { parseAssessmentExportFinalReceiptId } from '../export/assessment_export_http.ts';
-import { isSafeHttpsUrl, parseHttpsOrigin } from '../http_url.ts';
-import type { RequestContext } from '../tenants.ts';
-import { parseCanonicalUuid } from '../uuid.ts';
-import { parseCanvasConnectionId } from './canvas_connection_types.ts';
+import type { DbReadConnection } from "../db.ts";
+import { assessmentCanvasPublishAttempts } from "../db/schema.ts";
+import { parseAssessmentExportFinalReceiptId } from "../export/assessment_export_http.ts";
+import { isSafeHttpsUrl, parseHttpsOrigin } from "../http_url.ts";
+import type { RequestContext } from "../tenants.ts";
+import { parseCanonicalUuid } from "../uuid.ts";
+import { parseCanvasConnectionId } from "./canvas_connection_types.ts";
 import {
   type CanvasPublishAttempt,
   type CanvasPublishFailure,
@@ -18,8 +18,8 @@ import {
   type CanvasRemoteIdentityResolution,
   parseCanvasPublishId,
   parseCanvasPublishReceipt,
-} from './canvas_publish_contract.ts';
-import { parseStoredCanvasPublishDestination } from './canvas_publish_destination_storage.ts';
+} from "./canvas_publish_contract.ts";
+import { parseStoredCanvasPublishDestination } from "./canvas_publish_destination_storage.ts";
 
 /** Storage representation of one Canvas publish attempt before domain reconstruction. */
 export type CanvasPublishRow = typeof assessmentCanvasPublishAttempts.$inferSelect;
@@ -31,11 +31,17 @@ export async function selectCanvasPublishRow(
   assessmentId: string,
   publishId: CanvasPublishId,
 ): Promise<CanvasPublishRow | null> {
-  const rows = await db.select().from(assessmentCanvasPublishAttempts).where(and(
-    eq(assessmentCanvasPublishAttempts.id, publishId),
-    eq(assessmentCanvasPublishAttempts.tenantId, auth.tenantId),
-    eq(assessmentCanvasPublishAttempts.assessmentId, assessmentId),
-  )).limit(1);
+  const rows = await db
+    .select()
+    .from(assessmentCanvasPublishAttempts)
+    .where(
+      and(
+        eq(assessmentCanvasPublishAttempts.id, publishId),
+        eq(assessmentCanvasPublishAttempts.tenantId, auth.tenantId),
+        eq(assessmentCanvasPublishAttempts.assessmentId, assessmentId),
+      ),
+    )
+    .limit(1);
   return rows[0] ?? null;
 }
 
@@ -53,7 +59,7 @@ export function parseCanvasPublishRow(row: CanvasPublishRow): CanvasPublishAttem
     !exportReceipt.ok ||
     row.connectionName.length === 0 ||
     !baseUrl ||
-    (row.targetId !== 'canvas-classic' && row.targetId !== 'canvas-new-quizzes') ||
+    (row.targetId !== "canvas-classic" && row.targetId !== "canvas-new-quizzes") ||
     !destination ||
     !state ||
     !/^[0-9a-f]{64}$/.test(row.requestFingerprint) ||
@@ -65,11 +71,12 @@ export function parseCanvasPublishRow(row: CanvasPublishRow): CanvasPublishAttem
     row.artifactByteLength < 0 ||
     !Number.isSafeInteger(row.attemptCount) ||
     row.attemptCount < 0 ||
-    (state._tag === 'Prepared' ? row.attemptCount !== 0 : row.attemptCount < 1) ||
+    (state._tag === "Prepared" ? row.attemptCount !== 0 : row.attemptCount < 1) ||
     !isDate(row.createdAt) ||
     !isDate(row.updatedAt) ||
-    (row.targetId === 'canvas-new-quizzes' && destination._tag === 'QuestionBank')
-  ) throw new Error('Persisted Canvas publish attempt is invalid.');
+    (row.targetId === "canvas-new-quizzes" && destination._tag === "QuestionBank")
+  )
+    throw new Error("Persisted Canvas publish attempt is invalid.");
 
   const attempt: CanvasPublishAttempt = {
     id,
@@ -93,8 +100,8 @@ export function parseCanvasPublishRow(row: CanvasPublishRow): CanvasPublishAttem
     createdAt: row.createdAt,
     updatedAt: row.updatedAt,
   };
-  if (state._tag === 'Published' && !receiptMatchesAttempt(state.receipt, attempt)) {
-    throw new Error('Persisted Canvas publish receipt is inconsistent.');
+  if (state._tag === "Published" && !receiptMatchesAttempt(state.receipt, attempt)) {
+    throw new Error("Persisted Canvas publish receipt is inconsistent.");
   }
   return attempt;
 }
@@ -114,60 +121,61 @@ function parseCanvasPublishState(row: CanvasPublishRow): CanvasPublishState | nu
     (startedAt !== null && !isDate(startedAt)) ||
     (publishedAt !== null && !isDate(publishedAt)) ||
     resolution === undefined
-  ) return null;
+  )
+    return null;
 
   switch (row.phase) {
-    case 'prepared':
+    case "prepared":
       return noStateEvidence(lease, remote, failure, resolution, startedAt, receipt, publishedAt)
-        ? { _tag: 'Prepared' }
+        ? { _tag: "Prepared" }
         : null;
-    case 'claiming-create':
+    case "claiming-create":
       return lease && !remote && !failure && !resolution && !startedAt && !receipt && !publishedAt
-        ? { _tag: 'ClaimingCreate', lease }
+        ? { _tag: "ClaimingCreate", lease }
         : null;
-    case 'creating':
+    case "creating":
       return lease && !remote && !failure && !resolution && startedAt && !receipt && !publishedAt
-        ? { _tag: 'Creating', lease, startedAt }
+        ? { _tag: "Creating", lease, startedAt }
         : null;
-    case 'uploading':
+    case "uploading":
       return lease && remote && !failure && !resolution && startedAt && !receipt && !publishedAt
-        ? { _tag: 'Uploading', lease, remote }
+        ? { _tag: "Uploading", lease, remote }
         : null;
-    case 'observing':
+    case "observing":
       return lease && remote && !failure && !resolution && startedAt && !receipt && !publishedAt
-        ? { _tag: 'Observing', lease, remote }
+        ? { _tag: "Observing", lease, remote }
         : null;
-    case 'processing':
+    case "processing":
       return !lease && remote && !failure && !resolution && startedAt && !receipt && !publishedAt
-        ? { _tag: 'Processing', remote }
+        ? { _tag: "Processing", remote }
         : null;
-    case 'retry-create':
+    case "retry-create":
       return !lease && !remote && failure && !resolution && !startedAt && !receipt && !publishedAt
-        ? { _tag: 'RetryCreate', failure }
+        ? { _tag: "RetryCreate", failure }
         : null;
-    case 'retry-upload':
+    case "retry-upload":
       return !lease && remote && failure && !resolution && startedAt && !receipt && !publishedAt
-        ? { _tag: 'RetryUpload', failure, remote }
+        ? { _tag: "RetryUpload", failure, remote }
         : null;
-    case 'retry-observe':
+    case "retry-observe":
       return !lease && remote && failure && !resolution && startedAt && !receipt && !publishedAt
-        ? { _tag: 'RetryObserve', failure, remote }
+        ? { _tag: "RetryObserve", failure, remote }
         : null;
-    case 'remote-identity-unknown':
+    case "remote-identity-unknown":
       return !lease && !remote && failure && !resolution && startedAt && !receipt && !publishedAt
-        ? { _tag: 'RemoteIdentityUnknown', failure, startedAt }
+        ? { _tag: "RemoteIdentityUnknown", failure, startedAt }
         : null;
-    case 'remote-identity-resolved':
+    case "remote-identity-resolved":
       return !lease && !remote && failure && resolution && startedAt && !receipt && !publishedAt
-        ? { _tag: 'RemoteIdentityResolved', failure, startedAt, resolution }
+        ? { _tag: "RemoteIdentityResolved", failure, startedAt, resolution }
         : null;
-    case 'failed':
+    case "failed":
       return !lease && failure && !resolution && !receipt && !publishedAt
-        ? { _tag: 'Failed', failure, remote, remoteCreationStartedAt: startedAt }
+        ? { _tag: "Failed", failure, remote, remoteCreationStartedAt: startedAt }
         : null;
-    case 'published':
+    case "published":
       return !lease && remote && !failure && !resolution && startedAt && receipt && publishedAt
-        ? { _tag: 'Published', remote, receipt, publishedAt }
+        ? { _tag: "Published", remote, receipt, publishedAt }
         : null;
     default:
       return null;
@@ -187,7 +195,8 @@ function parseRemote(row: CanvasPublishRow): CanvasPublishRemote | null | undefi
     row.remoteMigrationId.length === 0 ||
     row.remoteProgressUrl === null ||
     !isSafeHttpsUrl(row.remoteProgressUrl)
-  ) return undefined;
+  )
+    return undefined;
   return {
     contentMigrationId: row.remoteMigrationId,
     progressUrl: row.remoteProgressUrl,
@@ -202,7 +211,8 @@ function parseFailure(row: CanvasPublishRow): CanvasPublishFailure | null | unde
     row.failureCode.length === 0 ||
     row.failureMessage === null ||
     row.failureMessage.length === 0
-  ) return undefined;
+  )
+    return undefined;
   return { code: row.failureCode, message: row.failureMessage };
 }
 
@@ -210,15 +220,19 @@ function parseRemoteIdentityResolution(
   row: CanvasPublishRow,
 ): CanvasRemoteIdentityResolution | null | undefined {
   if (
-    row.remoteIdentityResolution === null && row.remoteIdentityResolvedBy === null &&
+    row.remoteIdentityResolution === null &&
+    row.remoteIdentityResolvedBy === null &&
     row.remoteIdentityResolvedAt === null
-  ) return null;
+  )
+    return null;
   const resolvedBy = parseCanonicalUuid(row.remoteIdentityResolvedBy);
   if (
-    (row.remoteIdentityResolution !== 'import-found' &&
-      row.remoteIdentityResolution !== 'import-not-found') ||
-    !resolvedBy || !isDate(row.remoteIdentityResolvedAt)
-  ) return undefined;
+    (row.remoteIdentityResolution !== "import-found" &&
+      row.remoteIdentityResolution !== "import-not-found") ||
+    !resolvedBy ||
+    !isDate(row.remoteIdentityResolvedAt)
+  )
+    return undefined;
   return {
     outcome: row.remoteIdentityResolution,
     resolvedBy,
@@ -250,8 +264,9 @@ function receiptMatchesAttempt(
   receipt: CanvasPublishReceipt,
   attempt: CanvasPublishAttempt,
 ): boolean {
-  if (attempt.state._tag !== 'Published') return false;
-  return receipt.publishId === attempt.id &&
+  if (attempt.state._tag !== "Published") return false;
+  return (
+    receipt.publishId === attempt.id &&
     receipt.exportReceiptId === attempt.exportReceiptId &&
     receipt.assessmentId === attempt.assessmentId &&
     receipt.publishedBy === attempt.createdBy &&
@@ -260,15 +275,17 @@ function receiptMatchesAttempt(
     receipt.connection.baseUrl === attempt.connection.baseUrl &&
     receipt.targetId === attempt.targetId &&
     JSON.stringify(receipt.destination) === JSON.stringify(attempt.destination) &&
-    JSON.stringify(receipt.artifact) === JSON.stringify({
-      filename: attempt.artifact.filename,
-      mediaType: attempt.artifact.mediaType,
-      sha256: attempt.artifact.sha256,
-      byteLength: attempt.artifact.byteLength,
-    }) &&
+    JSON.stringify(receipt.artifact) ===
+      JSON.stringify({
+        filename: attempt.artifact.filename,
+        mediaType: attempt.artifact.mediaType,
+        sha256: attempt.artifact.sha256,
+        byteLength: attempt.artifact.byteLength,
+      }) &&
     receipt.attemptCount === attempt.attemptCount &&
     receipt.remote.contentMigrationId === attempt.state.remote.contentMigrationId &&
-    receipt.publishedAt === attempt.state.publishedAt.toISOString();
+    receipt.publishedAt === attempt.state.publishedAt.toISOString()
+  );
 }
 
 function isDate(input: unknown): input is Date {

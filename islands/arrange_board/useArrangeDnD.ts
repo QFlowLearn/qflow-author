@@ -1,15 +1,13 @@
-import type { Part } from './types.ts';
+import type { Part } from "./types.ts";
 
 export type ArrangeDragState =
-  | { kind: 'part'; partIdx: number; idx?: undefined }
-  | { kind: 'item'; partIdx: number; idx: number }
+  | { kind: "part"; partIdx: number; idx?: undefined }
+  | { kind: "item"; partIdx: number; idx: number }
   | null;
 
 export type ArrangeSelection = { partIdx: number; idx?: number } | null;
 
-export function createArrangeMutations(
-  setParts: (updater: (prev: Part[]) => Part[]) => void,
-) {
+export function createArrangeMutations(setParts: (updater: (prev: Part[]) => Part[]) => void) {
   const movePart = (i: number, dir: -1 | 1) => {
     setParts((prev) => {
       const arr = [...prev];
@@ -37,8 +35,8 @@ export function createArrangeMutations(
   const removeItem = (partIdx: number, idx: number) => {
     setParts((prev) =>
       prev.map((p, i) =>
-        i === partIdx ? { ...p, placements: p.placements.filter((_, j) => j !== idx) } : p
-      )
+        i === partIdx ? { ...p, placements: p.placements.filter((_, j) => j !== idx) } : p,
+      ),
     );
   };
 
@@ -57,7 +55,7 @@ export function createArrangeMutations(
   };
 
   const dropPart = (drag: ArrangeDragState, targetIdx: number) => {
-    if (!drag || drag.kind !== 'part') return;
+    if (!drag || drag.kind !== "part") return;
     setParts((prev) => {
       const arr = [...prev];
       const [x] = arr.splice(drag.partIdx, 1);
@@ -67,7 +65,7 @@ export function createArrangeMutations(
   };
 
   const dropItem = (drag: ArrangeDragState, partIdx: number, idx?: number) => {
-    if (!drag || drag.kind !== 'item') return;
+    if (!drag || drag.kind !== "item") return;
     const sourceIdx = drag.idx;
     setParts((prev) => {
       const arr = [...prev];
@@ -97,28 +95,28 @@ export function createArrangeDnDHandlers(options: {
 
   return {
     onPartDragStart: (e: DragEvent, i: number) => {
-      e.dataTransfer?.setData('text/plain', 'part');
-      setDrag({ kind: 'part', partIdx: i });
+      e.dataTransfer?.setData("text/plain", "part");
+      setDrag({ kind: "part", partIdx: i });
     },
     onPartDragOver: (e: Event) => {
-      if (!drag || drag.kind !== 'part') return;
+      if (!drag || drag.kind !== "part") return;
       e.preventDefault();
     },
     onPartDrop: (i: number) => {
-      if (!drag || drag.kind !== 'part') return;
+      if (!drag || drag.kind !== "part") return;
       dropPart(i);
       setDrag(null);
     },
     onItemDragStart: (e: DragEvent, pi: number, idx: number) => {
-      e.dataTransfer?.setData('text/plain', 'item');
-      setDrag({ kind: 'item', partIdx: pi, idx });
+      e.dataTransfer?.setData("text/plain", "item");
+      setDrag({ kind: "item", partIdx: pi, idx });
     },
     onItemDragOver: (e: Event) => {
-      if (!drag || drag.kind !== 'item') return;
+      if (!drag || drag.kind !== "item") return;
       e.preventDefault();
     },
     onItemDrop: (pi: number, idx?: number) => {
-      if (!drag || drag.kind !== 'item') return;
+      if (!drag || drag.kind !== "item") return;
       dropItem(pi, idx);
       setDrag(null);
     },

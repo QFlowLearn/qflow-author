@@ -1,10 +1,10 @@
-import { assessmentQuestionAnchor } from '../../lib/assessment_content.ts';
-import type { ComponentChildren } from 'preact';
-import { useLayoutEffect, useRef } from 'preact/hooks';
-import type { ItemActionBusy } from './types.ts';
-import { EDITOR_CARD } from './ui_constants.ts';
-import { ItemActions, SettingsButton } from './AssessmentCanvasControls.tsx';
-import type { QuestionTypeId } from '../../lib/types/registry.ts';
+import { assessmentQuestionAnchor } from "../../lib/assessment_content.ts";
+import type { ComponentChildren } from "preact";
+import { useLayoutEffect, useRef } from "preact/hooks";
+import type { ItemActionBusy } from "./types.ts";
+import { EDITOR_CARD } from "./ui_constants.ts";
+import { ItemActions, SettingsButton } from "./AssessmentCanvasControls.tsx";
+import type { QuestionTypeId } from "../../lib/types/registry.ts";
 
 export function ActiveQuestionCard({
   itemNumber,
@@ -46,7 +46,7 @@ export function ActiveQuestionCard({
   useLayoutEffect(() => {
     if (!itemId) return;
     const frame = requestAnimationFrame(() => {
-      cardRef.current?.scrollIntoView({ block: 'start', inline: 'nearest' });
+      cardRef.current?.scrollIntoView({ block: "start", inline: "nearest" });
     });
     return () => cancelAnimationFrame(frame);
   }, [itemId]);
@@ -58,24 +58,24 @@ export function ActiveQuestionCard({
       tabIndex={-1}
       data-authoring-card={itemId}
       class={`${EDITOR_CARD} ring-2 ring-primary/15`}
-      style={{ scrollMarginTop: '5rem' }}
+      style={{ scrollMarginTop: "5rem" }}
     >
-      <div class='flex flex-wrap items-start justify-between gap-3 border-b border-base-200 pb-4'>
-        <div class='flex min-w-0 items-center gap-3'>
+      <div class="flex flex-wrap items-start justify-between gap-3 border-b border-base-200 pb-4">
+        <div class="flex min-w-0 items-center gap-3">
           {moveTools}
-          <span class='grid size-8 shrink-0 place-items-center rounded-md bg-primary text-xs font-semibold text-primary-content'>
+          <span class="grid size-8 shrink-0 place-items-center rounded-md bg-primary text-xs font-semibold text-primary-content">
             {itemNumber}
           </span>
-          <div class='min-w-0'>
-            <h3 class='truncate text-xs font-normal text-base-content/70' title={headerText}>
+          <div class="min-w-0">
+            <h3 class="truncate text-xs font-normal text-base-content/70" title={headerText}>
               {headerText}
             </h3>
-            {questionType !== 'single_select' && questionType !== 'inline_choice' && (
-              <div class='mt-1 text-xs text-base-content/70'>{headerType}</div>
+            {questionType !== "single_select" && questionType !== "inline_choice" && (
+              <div class="mt-1 text-xs text-base-content/70">{headerType}</div>
             )}
           </div>
         </div>
-        <div class='flex min-w-0 max-w-full flex-wrap items-center gap-1'>
+        <div class="flex min-w-0 max-w-full flex-wrap items-center gap-1">
           <SettingsButton open={inspectorOpen} onOpen={onOpenInspector} />
           {itemId && (
             <ItemActions

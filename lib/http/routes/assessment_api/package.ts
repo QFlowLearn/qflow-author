@@ -1,13 +1,13 @@
-import { defineHttpRoute } from '../../route.ts';
+import { defineHttpRoute } from "../../route.ts";
 
 import {
   type MaterializedAssessmentExportArtifact,
   streamMaterializedAssessmentExportArtifact,
-} from '../../../export/assessment_export_artifact.ts';
+} from "../../../export/assessment_export_artifact.ts";
 import {
   createMaterializedAssessmentExport,
   type CreateMaterializedAssessmentExportResult,
-} from '../../../export/authorized_assessment_export_service.ts';
+} from "../../../export/authorized_assessment_export_service.ts";
 import {
   type AssessmentExportRequirementSelection,
   assessmentExportRequirementsFromSelection,
@@ -17,27 +17,27 @@ import {
   parseAssessmentExportPreflightId,
   parseAssessmentExportRequirementSelection,
   unexpectedAssessmentExportResponse,
-} from '../../../export/assessment_export_http.ts';
+} from "../../../export/assessment_export_http.ts";
 import {
   type AssessmentExportRunnerAuthorization,
   findAssessmentExportRunnerAuthorization,
   persistMaterializedAssessmentExport,
-} from '../../../export/assessment_export_receipt_store.ts';
+} from "../../../export/assessment_export_receipt_store.ts";
 import type {
   AssessmentExportAcknowledgementToken,
   AssessmentExportPreflightId,
-} from '../../../export/assessment_export_preflight.ts';
+} from "../../../export/assessment_export_preflight.ts";
 import {
   type ExportActorId,
   exportActorIdFromAuthenticatedUser,
-} from '../../../export/assessment_export_requirements.ts';
-import { attachmentContentDisposition } from '../../attachment_content_disposition.ts';
-import { getAssessment } from '../../../services/assessment_records.ts';
-import { resolveStorage } from '../../../storage.ts';
-import { type RequestContext, requireAuthContext, SYSTEM_USER_ID } from '../../../tenants.ts';
+} from "../../../export/assessment_export_requirements.ts";
+import { attachmentContentDisposition } from "../../attachment_content_disposition.ts";
+import { getAssessment } from "../../../services/assessment_records.ts";
+import { resolveStorage } from "../../../storage.ts";
+import { type RequestContext, requireAuthContext, SYSTEM_USER_ID } from "../../../tenants.ts";
 
 type InteractivePackageRequest = {
-  readonly _tag: 'Interactive';
+  readonly _tag: "Interactive";
   readonly actorId: ExportActorId;
   readonly targetId: string | null;
   readonly selection: AssessmentExportRequirementSelection;
@@ -46,12 +46,12 @@ type InteractivePackageRequest = {
 };
 
 type RunnerPackageRequest = {
-  readonly _tag: 'Runner';
+  readonly _tag: "Runner";
   readonly authorization: AssessmentExportRunnerAuthorization;
 };
 
-export const packageApiRoute = defineHttpRoute('/api/assessments/:id/package', {
-  '*': async (ctx) => {
+export const packageApiRoute = defineHttpRoute("/api/assessments/:id/package", {
+  "*": async (ctx) => {
     const auth = requireAuthContext(ctx.state);
     if (auth.userId === SYSTEM_USER_ID) {
       const runnerRequest = await parseRunnerPackageRequest(auth, ctx.url, ctx.params.id);
@@ -72,7 +72,7 @@ export const packageApiRoute = defineHttpRoute('/api/assessments/:id/package', {
     }
 
     const assessment = await getAssessment(auth, ctx.params.id);
-    if (!assessment) return new Response('Not Found', { status: 404 });
+    if (!assessment) return new Response("Not Found", { status: 404 });
     const parsedRequest = parseInteractivePackageRequest(auth, ctx.url);
     if (parsedRequest instanceof Response) return parsedRequest;
     const storage = resolveStorage(ctx);
@@ -93,7 +93,7 @@ export const packageApiRoute = defineHttpRoute('/api/assessments/:id/package', {
         acknowledgementToken: parsedRequest.acknowledgementToken,
         createdAt: new Date(),
       });
-      if (!exported.ok && exported._tag === 'BuildFailed') {
+      if (!exported.ok && exported._tag === "BuildFailed") {
         return Response.json(
           {
             ...exported.failure.body,
@@ -102,7 +102,7 @@ export const packageApiRoute = defineHttpRoute('/api/assessments/:id/package', {
           { status: exported.failure.status },
         );
       }
-      if (!exported.ok && exported._tag === 'ArtifactFailed') {
+      if (!exported.ok && exported._tag === "ArtifactFailed") {
         return artifactFailureResponse(assessment.id, exported.error);
       }
       if (!exported.ok) return authorizationFailureResponse(exported.decision);
@@ -118,7 +118,7 @@ export const packageApiRoute = defineHttpRoute('/api/assessments/:id/package', {
     } catch (cause: unknown) {
       return unexpectedAssessmentExportResponse(cause, {
         assessmentId: ctx.params.id,
-        operation: 'package',
+        operation: "package",
       });
     }
   },
@@ -129,16 +129,16 @@ async function parseRunnerPackageRequest(
   url: URL,
   assessmentId: string,
 ): Promise<RunnerPackageRequest | Response> {
-  if ([...url.searchParams.keys()].some((key) => key !== 'receiptId')) {
+  if ([...url.searchParams.keys()].some((key) => key !== "receiptId")) {
     return Response.json(
       {
-        error: 'RunnerPackageRequestInvalid',
-        message: 'Delivery package requests must use only their server-issued receipt ID.',
+        error: "RunnerPackageRequestInvalid",
+        message: "Delivery package requests must use only their server-issued receipt ID.",
       },
       { status: 400 },
     );
   }
-  const parsedReceiptId = parseAssessmentExportFinalReceiptId(url.searchParams.get('receiptId'));
+  const parsedReceiptId = parseAssessmentExportFinalReceiptId(url.searchParams.get("receiptId"));
   if (!parsedReceiptId.ok) return Response.json(parsedReceiptId.body, { status: 400 });
   const found = await findAssessmentExportRunnerAuthorization(
     auth,
@@ -146,55 +146,57 @@ async function parseRunnerPackageRequest(
     parsedReceiptId.receiptId,
   );
   if (!found.ok) {
-    if (found.error._tag === 'AuthorizationNotFound') {
+    if (found.error._tag === "AuthorizationNotFound") {
       return Response.json(
         {
-          error: 'RunnerAuthorizationNotFound',
-          message: 'The delivery package authorization was not found.',
+          error: "RunnerAuthorizationNotFound",
+          message: "The delivery package authorization was not found.",
         },
         { status: 404 },
       );
     }
-    console.error(JSON.stringify({
-      event: 'assessment_export_runner_authorization_lookup_failed',
-      assessmentId,
-      errorTag: found.error._tag,
-    }));
+    console.error(
+      JSON.stringify({
+        event: "assessment_export_runner_authorization_lookup_failed",
+        assessmentId,
+        errorTag: found.error._tag,
+      }),
+    );
     return Response.json(
       { error: found.error._tag, message: found.error.message },
       { status: 503 },
     );
   }
-  return { _tag: 'Runner', authorization: found.authorization };
+  return { _tag: "Runner", authorization: found.authorization };
 }
 
 function parseInteractivePackageRequest(
   auth: RequestContext,
   url: URL,
 ): InteractivePackageRequest | Response {
-  if (url.searchParams.has('receiptId')) {
+  if (url.searchParams.has("receiptId")) {
     return Response.json(
       {
-        error: 'ReceiptAuthorizationNotAllowed',
-        message: 'Interactive package requests use the authenticated author.',
+        error: "ReceiptAuthorizationNotAllowed",
+        message: "Interactive package requests use the authenticated author.",
       },
       { status: 400 },
     );
   }
   const parsedSelection = parseAssessmentExportRequirementSelection(url.searchParams);
   if (!parsedSelection.ok) return Response.json(parsedSelection.body, { status: 400 });
-  const parsedPreflightId = parseAssessmentExportPreflightId(url.searchParams.get('preflightId'));
+  const parsedPreflightId = parseAssessmentExportPreflightId(url.searchParams.get("preflightId"));
   if (!parsedPreflightId.ok) return Response.json(parsedPreflightId.body, { status: 400 });
   const parsedAcknowledgement = parseAssessmentExportAcknowledgementToken(
-    url.searchParams.get('acknowledgement'),
+    url.searchParams.get("acknowledgement"),
   );
   if (!parsedAcknowledgement.ok) {
     return Response.json(parsedAcknowledgement.body, { status: 400 });
   }
   return {
-    _tag: 'Interactive',
+    _tag: "Interactive",
     actorId: exportActorIdFromAuthenticatedUser(auth.userId),
-    targetId: url.searchParams.get('target'),
+    targetId: url.searchParams.get("target"),
     selection: parsedSelection.selection,
     preflightId: parsedPreflightId.preflightId,
     acknowledgementToken: parsedAcknowledgement.acknowledgementToken,
@@ -204,43 +206,40 @@ function parseInteractivePackageRequest(
 function authorizationFailureResponse(
   decision: Extract<
     CreateMaterializedAssessmentExportResult,
-    { readonly _tag: 'AuthorizationFailed' }
-  >['decision'],
+    { readonly _tag: "AuthorizationFailed" }
+  >["decision"],
 ): Response {
   switch (decision._tag) {
-    case 'PreflightStale':
+    case "PreflightStale":
       return Response.json(
         {
-          error: 'PreflightStale',
-          message: 'The assessment or export requirements changed after preflight.',
+          error: "PreflightStale",
+          message: "The assessment or export requirements changed after preflight.",
           preflight: decision.preflight,
         },
         { status: 409 },
       );
-    case 'PreflightBlocked':
+    case "PreflightBlocked":
       return Response.json(
         {
-          error: 'PreflightBlocked',
+          error: "PreflightBlocked",
           message:
-            'Resolve or explicitly accept the listed export consequences before downloading.',
+            "Resolve or explicitly accept the listed export consequences before downloading.",
           preflight: decision.preflight,
         },
         { status: 422 },
       );
-    case 'WarningsNotAcknowledged':
+    case "WarningsNotAcknowledged":
       return Response.json(
         {
-          error: 'WarningsNotAcknowledged',
-          message: 'Acknowledge the current export warnings before downloading.',
+          error: "WarningsNotAcknowledged",
+          message: "Acknowledge the current export warnings before downloading.",
           preflight: decision.preflight,
         },
         { status: 409 },
       );
-    case 'EvidenceMismatch':
-      return Response.json(
-        { error: decision._tag, message: decision.message },
-        { status: 500 },
-      );
+    case "EvidenceMismatch":
+      return Response.json({ error: decision._tag, message: decision.message }, { status: 500 });
   }
 }
 
@@ -251,11 +250,13 @@ function exportPersistenceFailure(
     { readonly ok: true }
   >,
 ): Response {
-  console.error(JSON.stringify({
-    event: 'assessment_export_persistence_failed',
-    assessmentId,
-    errorTag: result.error._tag,
-  }));
+  console.error(
+    JSON.stringify({
+      event: "assessment_export_persistence_failed",
+      assessmentId,
+      errorTag: result.error._tag,
+    }),
+  );
   return Response.json(
     { error: result.error._tag, message: result.error.message },
     { status: 503 },
@@ -268,8 +269,8 @@ async function packageResponse(
   storage: ReturnType<typeof resolveStorage>,
   artifact: MaterializedAssessmentExportArtifact,
   evidence: {
-    readonly receiptId: AssessmentExportRunnerAuthorization['receiptId'];
-    readonly preflightId: AssessmentExportRunnerAuthorization['preflightId'];
+    readonly receiptId: AssessmentExportRunnerAuthorization["receiptId"];
+    readonly preflightId: AssessmentExportRunnerAuthorization["preflightId"];
     readonly targetContractId: string;
     readonly warningCodes: readonly string[];
   },
@@ -279,19 +280,19 @@ async function packageResponse(
   const receiptUrl = buildAssessmentExportReceiptUrl(packageUrl, evidence.receiptId);
   return new Response(streamed.value.body, {
     headers: {
-      'content-type': artifact.mediaType,
-      'content-length': String(artifact.byteLength),
-      'content-disposition': attachmentContentDisposition(artifact.filename),
-      'link': `<${receiptUrl.toString()}>; rel="describedby"; type="application/json"`,
-      'x-qflow-export-receipt-id': evidence.receiptId,
-      'x-qflow-export-preflight-id': evidence.preflightId,
-      'x-qflow-export-target-contract': evidence.targetContractId,
-      'x-qflow-artifact-sha256': artifact.sha256,
+      "content-type": artifact.mediaType,
+      "content-length": String(artifact.byteLength),
+      "content-disposition": attachmentContentDisposition(artifact.filename),
+      link: `<${receiptUrl.toString()}>; rel="describedby"; type="application/json"`,
+      "x-qflow-export-receipt-id": evidence.receiptId,
+      "x-qflow-export-preflight-id": evidence.preflightId,
+      "x-qflow-export-target-contract": evidence.targetContractId,
+      "x-qflow-artifact-sha256": artifact.sha256,
       ...(evidence.warningCodes.length
         ? {
-          'x-qflow-export-warning-count': String(evidence.warningCodes.length),
-          'x-qflow-export-warning-codes': evidence.warningCodes.join(','),
-        }
+            "x-qflow-export-warning-count": String(evidence.warningCodes.length),
+            "x-qflow-export-warning-codes": evidence.warningCodes.join(","),
+          }
         : {}),
     },
   });
@@ -301,10 +302,12 @@ function artifactFailureResponse(
   assessmentId: string,
   error: { readonly _tag: string; readonly message: string },
 ): Response {
-  console.error(JSON.stringify({
-    event: 'assessment_export_artifact_unavailable',
-    assessmentId,
-    errorTag: error._tag,
-  }));
+  console.error(
+    JSON.stringify({
+      event: "assessment_export_artifact_unavailable",
+      assessmentId,
+      errorTag: error._tag,
+    }),
+  );
   return Response.json({ error: error._tag, message: error.message }, { status: 503 });
 }

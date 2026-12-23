@@ -1,5 +1,5 @@
-import type { OidcProviderId } from '../oidc_provider.ts';
-import type { OidcTenantConfig } from '../services/oidc_tenant_configs.ts';
+import type { OidcProviderId } from "../oidc_provider.ts";
+import type { OidcTenantConfig } from "../services/oidc_tenant_configs.ts";
 
 /** Secret-free JSON representation of one tenant OIDC provider. */
 export type OidcProviderSettingsResponse = {
@@ -20,23 +20,23 @@ export type OidcSettingsResponse = {
 };
 
 const OIDC_PROVIDER_RESPONSE_FIELDS = new Set([
-  'tenantId',
-  'provider',
-  'enabled',
-  'clientId',
-  'clientSecretConfigured',
-  'microsoftTenant',
-  'createdAt',
-  'updatedAt',
+  "tenantId",
+  "provider",
+  "enabled",
+  "clientId",
+  "clientSecretConfigured",
+  "microsoftTenant",
+  "createdAt",
+  "updatedAt",
 ]);
 
 /** Projects Date-bearing service values into the explicit JSON administration contract. */
 export function projectOidcSettingsResponse(
   configs: readonly OidcTenantConfig[],
 ): OidcSettingsResponse {
-  const google = configs.find((config) => config.provider === 'google');
-  const microsoft = configs.find((config) => config.provider === 'microsoft');
-  if (!google || !microsoft) throw new Error('OIDC provider read model is incomplete.');
+  const google = configs.find((config) => config.provider === "google");
+  const microsoft = configs.find((config) => config.provider === "microsoft");
+  if (!google || !microsoft) throw new Error("OIDC provider read model is incomplete.");
   return {
     google: projectProvider(google),
     microsoft: projectProvider(microsoft),
@@ -47,10 +47,11 @@ export function projectOidcSettingsResponse(
 export function parseOidcSettingsResponse(payload: unknown): OidcSettingsResponse | null {
   if (
     !isRecord(payload) ||
-    Object.keys(payload).some((key) => key !== 'google' && key !== 'microsoft')
-  ) return null;
-  const google = parseProvider(payload.google, 'google');
-  const microsoft = parseProvider(payload.microsoft, 'microsoft');
+    Object.keys(payload).some((key) => key !== "google" && key !== "microsoft")
+  )
+    return null;
+  const google = parseProvider(payload.google, "google");
+  const microsoft = parseProvider(payload.microsoft, "microsoft");
   return google && microsoft ? { google, microsoft } : null;
 }
 
@@ -74,15 +75,16 @@ function parseProvider(
   if (
     !isRecord(value) ||
     Object.keys(value).some((key) => !OIDC_PROVIDER_RESPONSE_FIELDS.has(key)) ||
-    typeof value.tenantId !== 'string' ||
+    typeof value.tenantId !== "string" ||
     value.provider !== expectedProvider ||
-    typeof value.enabled !== 'boolean' ||
+    typeof value.enabled !== "boolean" ||
     !isNullableString(value.clientId) ||
-    typeof value.clientSecretConfigured !== 'boolean' ||
+    typeof value.clientSecretConfigured !== "boolean" ||
     !isNullableString(value.microsoftTenant) ||
     !isNullableIsoTimestamp(value.createdAt) ||
     !isNullableIsoTimestamp(value.updatedAt)
-  ) return null;
+  )
+    return null;
   return {
     tenantId: value.tenantId,
     provider: expectedProvider,
@@ -96,12 +98,12 @@ function parseProvider(
 }
 
 function isNullableString(value: unknown): value is string | null {
-  return value === null || typeof value === 'string';
+  return value === null || typeof value === "string";
 }
 
 function isNullableIsoTimestamp(value: unknown): value is string | null {
   if (value === null) return true;
-  if (typeof value !== 'string' || !/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}\.\d{3}Z$/.test(value)) {
+  if (typeof value !== "string" || !/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}\.\d{3}Z$/.test(value)) {
     return false;
   }
   const parsed = new Date(value);
@@ -109,5 +111,5 @@ function isNullableIsoTimestamp(value: unknown): value is string | null {
 }
 
 function isRecord(value: unknown): value is Record<string, unknown> {
-  return Boolean(value && typeof value === 'object' && !Array.isArray(value));
+  return Boolean(value && typeof value === "object" && !Array.isArray(value));
 }

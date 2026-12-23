@@ -1,49 +1,52 @@
-import { uiEvent } from '../../lib/client/ui_event.ts';
-import { useDomId } from '../../lib/rendering/island_context.tsx';
-import { useCallback, useLayoutEffect, useRef, useState } from 'preact/hooks';
-import Button from '../../components/ui/Button.tsx';
-import Checkbox from '../../components/ui/Checkbox.tsx';
-import Input from '../../components/ui/Input.tsx';
-import Textarea from '../../components/ui/Textarea.tsx';
-import { ImageIcon } from '../../components/icons/RichTextIcons.tsx';
-import type { Editor } from '@prosekit/core';
-import { uploadFile } from '../../lib/client/upload_file.ts';
-import type { RichTextExtension } from './editor_types.ts';
-import { sliceFromHtml } from './slice_from_html.ts';
-import { ToolbarButton } from './toolbar.tsx';
-import { useI18n } from '../../lib/i18n/context.tsx';
-import EditorToolPanel from '../../components/ui/EditorToolPanel.tsx';
+import { uiEvent } from "../../lib/client/ui_event.ts";
+import { useDomId } from "../../lib/rendering/island_context.tsx";
+import { useCallback, useLayoutEffect, useRef, useState } from "preact/hooks";
+import Button from "../../components/ui/Button.tsx";
+import Checkbox from "../../components/ui/Checkbox.tsx";
+import Input from "../../components/ui/Input.tsx";
+import Textarea from "../../components/ui/Textarea.tsx";
+import { ImageIcon } from "../../components/icons/RichTextIcons.tsx";
+import type { Editor } from "@prosekit/core";
+import { uploadFile } from "../../lib/client/upload_file.ts";
+import type { RichTextExtension } from "./editor_types.ts";
+import { sliceFromHtml } from "./slice_from_html.ts";
+import { ToolbarButton } from "./toolbar.tsx";
+import { useI18n } from "../../lib/i18n/context.tsx";
+import EditorToolPanel from "../../components/ui/EditorToolPanel.tsx";
 
 type ImagePopoverProps = {
   editor: Editor<RichTextExtension>;
   disabled: boolean;
-  contentScope: 'inline' | 'body';
+  contentScope: "inline" | "body";
   sanitize: (html: string) => string;
 };
 
-export function ImageInsertPopover(
-  { editor, disabled, contentScope, sanitize }: ImagePopoverProps,
-) {
+export function ImageInsertPopover({
+  editor,
+  disabled,
+  contentScope,
+  sanitize,
+}: ImagePopoverProps) {
   const i18n = useI18n();
   const instanceId = useDomId();
   const popoverId = `rte-image-popover-${instanceId}`;
   const titleId = `rte-image-title-${instanceId}`;
   const urlId = `rte-image-url-${instanceId}`;
   const [open, setOpen] = useState(false);
-  const [url, setUrl] = useState('');
+  const [url, setUrl] = useState("");
   const [file, setFile] = useState<File | null>(null);
-  const [alt, setAlt] = useState('');
-  const [longDescription, setLongDescription] = useState('');
+  const [alt, setAlt] = useState("");
+  const [longDescription, setLongDescription] = useState("");
   const [decorative, setDecorative] = useState(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const containerRef = useRef<HTMLDivElement | null>(null);
 
   const resetState = useCallback(() => {
-    setUrl('');
+    setUrl("");
     setFile(null);
-    setAlt('');
-    setLongDescription('');
+    setAlt("");
+    setLongDescription("");
     setDecorative(false);
     setBusy(false);
     setError(null);
@@ -61,13 +64,13 @@ export function ImageInsertPopover(
       if (!containerRef.current?.contains(event.target as Node)) close();
     }
     function handleKey(event: KeyboardEvent) {
-      if (event.key === 'Escape') close();
+      if (event.key === "Escape") close();
     }
-    document.addEventListener('mousedown', handleClick);
-    document.addEventListener('keydown', handleKey);
+    document.addEventListener("mousedown", handleClick);
+    document.addEventListener("keydown", handleKey);
     return () => {
-      document.removeEventListener('mousedown', handleClick);
-      document.removeEventListener('keydown', handleKey);
+      document.removeEventListener("mousedown", handleClick);
+      document.removeEventListener("keydown", handleKey);
     };
   }, [close, open]);
 
@@ -76,26 +79,26 @@ export function ImageInsertPopover(
     const selected = node.files?.[0] ?? null;
     setFile(selected);
     if (selected) {
-      setUrl('');
+      setUrl("");
       setError(null);
     }
   }, []);
 
   const insertImageMarkup = useCallback(
     (src: string, altText: string, descText: string, isDecorative: boolean) => {
-      const safeAlt = isDecorative ? '' : altText.trim();
-      const safeDesc = isDecorative ? '' : descText.trim();
-      const descId = safeDesc ? `qti-longdesc-${crypto.randomUUID()}` : '';
-      const descTag = contentScope === 'inline' ? 'span' : 'div';
+      const safeAlt = isDecorative ? "" : altText.trim();
+      const safeDesc = isDecorative ? "" : descText.trim();
+      const descId = safeDesc ? `qti-longdesc-${crypto.randomUUID()}` : "";
+      const descTag = contentScope === "inline" ? "span" : "div";
       const descBlock = safeDesc
         ? `<${descTag} id="${descId}" class="qti-visually-hidden" data-qti-a11y-content-role="long-description">${safeDesc}</${descTag}>`
-        : '';
-      const ariaDesc = descId ? ` aria-describedby="${descId}"` : '';
+        : "";
+      const ariaDesc = descId ? ` aria-describedby="${descId}"` : "";
       const markup = `<img src="${src}" alt="${safeAlt}"${ariaDesc}/>${
-        descBlock ? ` ${descBlock}` : ''
+        descBlock ? ` ${descBlock}` : ""
       }`;
       const clean = sanitize(markup);
-      const slice = sliceFromHtml(clean, editor.schema, contentScope === 'inline');
+      const slice = sliceFromHtml(clean, editor.schema, contentScope === "inline");
       if (!slice) return;
       const view = editor.view;
       if (!view) return;
@@ -110,7 +113,7 @@ export function ImageInsertPopover(
     setError(null);
     const trimmedAlt = alt.trim();
     if (!decorative && !trimmedAlt) {
-      setError(i18n.t('editor.imageAltRequired'));
+      setError(i18n.t("editor.imageAltRequired"));
       return;
     }
     const trimmedUrl = url.trim();
@@ -126,31 +129,21 @@ export function ImageInsertPopover(
         insertImageMarkup(uploaded.url, trimmedAlt, longDescription, decorative);
         close();
       } catch {
-        setError(i18n.t('editor.imageUploadFailed'));
+        setError(i18n.t("editor.imageUploadFailed"));
       } finally {
         setBusy(false);
       }
     }
-  }, [
-    alt,
-    busy,
-    close,
-    decorative,
-    file,
-    insertImageMarkup,
-    longDescription,
-    url,
-    i18n,
-  ]);
+  }, [alt, busy, close, decorative, file, insertImageMarkup, longDescription, url, i18n]);
 
   const canSubmit = (url.trim().length > 0 || Boolean(file)) && !busy;
 
   return (
-    <div class='relative' ref={containerRef}>
+    <div class="relative" ref={containerRef}>
       <ToolbarButton
         label={<ImageIcon />}
-        tooltip={i18n.t('editor.imageOpen')}
-        ariaLabel={i18n.t('editor.imageOpen')}
+        tooltip={i18n.t("editor.imageOpen")}
+        ariaLabel={i18n.t("editor.imageOpen")}
         expanded={open}
         controls={popoverId}
         active={open}
@@ -161,16 +154,18 @@ export function ImageInsertPopover(
         <EditorToolPanel
           id={popoverId}
           labelledBy={titleId}
-          trigger={containerRef.current?.querySelector('button') ?? null}
+          trigger={containerRef.current?.querySelector("button") ?? null}
         >
-          <div class='flex flex-col gap-3'>
-            <h2 id={titleId} class='font-semibold'>{i18n.t('editor.imageTitle')}</h2>
-            <label class='flex flex-col' htmlFor={urlId}>
-              <span>{i18n.t('editor.imageUrl')}</span>
+          <div class="flex flex-col gap-3">
+            <h2 id={titleId} class="font-semibold">
+              {i18n.t("editor.imageTitle")}
+            </h2>
+            <label class="flex flex-col" htmlFor={urlId}>
+              <span>{i18n.t("editor.imageUrl")}</span>
               <Input
                 id={urlId}
-                type='url'
-                placeholder='https://example.com/image.png'
+                type="url"
+                placeholder="https://example.com/image.png"
                 value={url}
                 onInput={(event) => {
                   const value = (event.target as HTMLInputElement).value;
@@ -182,19 +177,15 @@ export function ImageInsertPopover(
                 }}
               />
             </label>
-            <div class='text-center text-xs text-base-content/60 dark:text-base-content/60'>
-              {i18n.t('editor.imageOrUpload')}
+            <div class="text-center text-xs text-base-content/60 dark:text-base-content/60">
+              {i18n.t("editor.imageOrUpload")}
             </div>
-            <label class='flex flex-col'>
-              <span>{i18n.t('editor.imageSelectFile')}</span>
-              <Input
-                type='file'
-                accept='image/*'
-                onChange={handleFileChange}
-              />
+            <label class="flex flex-col">
+              <span>{i18n.t("editor.imageSelectFile")}</span>
+              <Input type="file" accept="image/*" onChange={handleFileChange} />
             </label>
-            <label class='flex flex-col'>
-              <span>{i18n.t('editor.imageAlt')}</span>
+            <label class="flex flex-col">
+              <span>{i18n.t("editor.imageAlt")}</span>
               <Input
                 value={alt}
                 onInput={(event) => {
@@ -202,50 +193,50 @@ export function ImageInsertPopover(
                   setDecorative(false);
                   if (error) setError(null);
                 }}
-                placeholder={i18n.t('editor.imageAltPlaceholder')}
+                placeholder={i18n.t("editor.imageAltPlaceholder")}
                 disabled={decorative}
               />
             </label>
-            <label class='flex items-center gap-2 text-xs text-base-content/70 dark:text-base-content/70'>
+            <label class="flex items-center gap-2 text-xs text-base-content/70 dark:text-base-content/70">
               <Checkbox
                 checked={decorative}
                 onChange={(event) => {
                   const checked = (event.target as HTMLInputElement).checked;
                   setDecorative(checked);
                   if (checked) {
-                    setAlt('');
-                    setLongDescription('');
+                    setAlt("");
+                    setLongDescription("");
                   }
                 }}
               />
-              <span>{i18n.t('editor.imageDecorative')}</span>
+              <span>{i18n.t("editor.imageDecorative")}</span>
             </label>
-            <label class='flex flex-col'>
-              <span>{i18n.t('editor.imageLongDescription')}</span>
+            <label class="flex flex-col">
+              <span>{i18n.t("editor.imageLongDescription")}</span>
               <Textarea
                 value={longDescription}
                 onInput={(event) => setLongDescription((event.target as HTMLTextAreaElement).value)}
-                placeholder={i18n.t('editor.imageLongDescriptionPlaceholder')}
+                placeholder={i18n.t("editor.imageLongDescriptionPlaceholder")}
                 disabled={decorative}
               />
             </label>
             {error && (
-              <p role='alert' aria-live='polite' class='text-xs text-error dark:text-error'>
+              <p role="alert" aria-live="polite" class="text-xs text-error dark:text-error">
                 {error}
               </p>
             )}
-            <div class='flex justify-end gap-2 pt-1'>
-              <Button type='button' variant='ghost' size='sm' onClick={close}>
-                {i18n.t('editor.cancel')}
+            <div class="flex justify-end gap-2 pt-1">
+              <Button type="button" variant="ghost" size="sm" onClick={close}>
+                {i18n.t("editor.cancel")}
               </Button>
               <Button
-                type='button'
-                variant='primary'
-                size='sm'
+                type="button"
+                variant="primary"
+                size="sm"
                 disabled={!canSubmit || disabled}
                 onClick={uiEvent(handleSubmit)}
               >
-                {busy ? i18n.t('editor.imageUploading') : i18n.t('editor.insert')}
+                {busy ? i18n.t("editor.imageUploading") : i18n.t("editor.insert")}
               </Button>
             </div>
           </div>

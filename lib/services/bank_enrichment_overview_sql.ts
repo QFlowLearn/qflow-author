@@ -1,13 +1,13 @@
-import type { EnrichmentOverviewBucket } from './bank_enrichment_browse_contract.ts';
-import { sql } from 'drizzle-orm';
-import type { QflowDatabaseTransaction } from '../db.ts';
-import type { RequestContext } from '../tenants.ts';
-import { isCanonicalUuid } from '../uuid.ts';
-import type { EnrichmentDimension } from './bank_enrichment_contract.ts';
-import { enrichmentBrowseScope } from './bank_enrichment_browse_sql.ts';
-import { bankEnrichmentParticipationSql } from './bank_enrichment_query_sql.ts';
-import type { BankEnrichmentValueFilter } from './bank_enrichment_query.ts';
-import type { QuestionBankQuery } from './question_bank_query.ts';
+import type { EnrichmentOverviewBucket } from "./bank_enrichment_browse_contract.ts";
+import { sql } from "drizzle-orm";
+import type { QflowDatabaseTransaction } from "../db.ts";
+import type { RequestContext } from "../tenants.ts";
+import { isCanonicalUuid } from "../uuid.ts";
+import type { EnrichmentDimension } from "./bank_enrichment_contract.ts";
+import { enrichmentBrowseScope } from "./bank_enrichment_browse_sql.ts";
+import { bankEnrichmentParticipationSql } from "./bank_enrichment_query_sql.ts";
+import type { BankEnrichmentValueFilter } from "./bank_enrichment_query.ts";
+import type { QuestionBankQuery } from "./question_bank_query.ts";
 
 /** Parsed persistence projection; group identities are independent of URL serialization. */
 export type EnrichmentOverviewGroup = {
@@ -63,27 +63,30 @@ export function parseOverviewIdentity(
   versionId: unknown,
   valueId: unknown,
 ): BankEnrichmentValueFilter {
-  if (state === 'assigned') {
+  if (state === "assigned") {
     if (
-      typeof versionId !== 'string' || !isCanonicalUuid(versionId) ||
-      typeof valueId !== 'string' || !/^[a-z][a-z0-9_-]{0,63}$/.test(valueId)
+      typeof versionId !== "string" ||
+      !isCanonicalUuid(versionId) ||
+      typeof valueId !== "string" ||
+      !/^[a-z][a-z0-9_-]{0,63}$/.test(valueId)
     ) {
-      throw new Error('Invalid overview category identity.');
+      throw new Error("Invalid overview category identity.");
     }
-    return { kind: 'value', versionId, valueId, freshness: 'any' };
+    return { kind: "value", versionId, valueId, freshness: "any" };
   }
   if (
-    versionId !== null || valueId !== null ||
-    (state !== 'unassigned' && state !== 'pending' && state !== 'outside')
+    versionId !== null ||
+    valueId !== null ||
+    (state !== "unassigned" && state !== "pending" && state !== "outside")
   ) {
-    throw new Error('Invalid overview missing state.');
+    throw new Error("Invalid overview missing state.");
   }
-  return { kind: state, freshness: 'any' };
+  return { kind: state, freshness: "any" };
 }
 
 export function parseOverviewCount(value: unknown): number {
-  if (typeof value !== 'number' || !Number.isSafeInteger(value) || value < 0) {
-    throw new Error('Invalid overview count.');
+  if (typeof value !== "number" || !Number.isSafeInteger(value) || value < 0) {
+    throw new Error("Invalid overview count.");
   }
   return value;
 }
@@ -119,28 +122,35 @@ export function enrichmentOverviewClassificationSql(
   };
   return sql`
     WITH bank AS (${enrichmentBrowseScope(tx, ctx, query)})
-    SELECT bank.id, ${columns('subject')}, ${columns('difficulty')}, ${columns('topic')},
+    SELECT bank.id, ${columns("subject")}, ${columns("difficulty")}, ${columns("topic")},
       topic_change.value -> 'valueIds' AS "topicValues"
-    FROM bank ${join('subject')} ${join('difficulty')} ${join('topic')}
+    FROM bank ${join("subject")} ${join("difficulty")} ${join("topic")}
   `;
 }
 
 /** Parse a producing version and its category label into an exact drill-down bucket. */
 export function parseOverviewCategory(row: Record<string, unknown>): EnrichmentOverviewBucket {
   if (
-    !isCanonicalUuid(row.versionId) || typeof row.version !== 'number' ||
-    !Number.isSafeInteger(row.version) || row.version < 1 ||
-    typeof row.id !== 'string' || !/^[a-z][a-z0-9_-]{0,63}$/.test(row.id) ||
-    typeof row.label !== 'string' || !row.label.trim() || row.label.length > 80 ||
-    typeof row.audience !== 'string' || !row.audience.trim() || row.audience.length > 1000
+    !isCanonicalUuid(row.versionId) ||
+    typeof row.version !== "number" ||
+    !Number.isSafeInteger(row.version) ||
+    row.version < 1 ||
+    typeof row.id !== "string" ||
+    !/^[a-z][a-z0-9_-]{0,63}$/.test(row.id) ||
+    typeof row.label !== "string" ||
+    !row.label.trim() ||
+    row.label.length > 80 ||
+    typeof row.audience !== "string" ||
+    !row.audience.trim() ||
+    row.audience.length > 1000
   ) {
-    throw new Error('Invalid enrichment overview category.');
+    throw new Error("Invalid enrichment overview category.");
   }
   const filter = {
-    kind: 'value',
+    kind: "value",
     versionId: row.versionId,
     valueId: row.id,
-    freshness: 'any',
+    freshness: "any",
   } as const;
   return {
     key: overviewBucketKey(filter),
@@ -151,5 +161,5 @@ export function parseOverviewCategory(row: Record<string, unknown>): EnrichmentO
 
 /** Stable internal category identity, independent of URL encoding. */
 export function overviewBucketKey(filter: BankEnrichmentValueFilter): string {
-  return filter.kind === 'value' ? JSON.stringify([filter.versionId, filter.valueId]) : filter.kind;
+  return filter.kind === "value" ? JSON.stringify([filter.versionId, filter.valueId]) : filter.kind;
 }

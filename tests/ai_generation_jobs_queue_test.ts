@@ -1,7 +1,7 @@
-import { expect, test as testCase } from 'vitest';
+import { expect, test as testCase } from "vitest";
 
-import { and, desc, eq } from 'drizzle-orm';
-import { db, shutdownDb } from '../lib/db.ts';
+import { and, desc, eq } from "drizzle-orm";
+import { db, shutdownDb } from "../lib/db.ts";
 import {
   aiGenerationJobsTable,
   migrationBatches,
@@ -9,35 +9,35 @@ import {
   tenants,
   users,
   workflowDispatches,
-} from '../lib/db/schema.ts';
-import { parseAIGenerationJobInput } from '../lib/ai_generation_job.ts';
+} from "../lib/db/schema.ts";
+import { parseAIGenerationJobInput } from "../lib/ai_generation_job.ts";
 import {
   claimAIGenerationJob,
   enqueueAIGenerationJob,
   markAIGenerationJobProgress,
   markAIGenerationJobRetry,
   storeAIGenerationProviderCheckpoint,
-} from '../lib/services/ai_generation_job_store.ts';
-import { AIGenerationLeaseLostError } from '../lib/conversion/generation_checkpoint.ts';
-import type { RequestContext } from '../lib/tenants.ts';
-import { projectJsonPersistenceObject } from '../lib/canonical_json.ts';
-import { UNSPECIFIED_ASSESSMENT_BLUEPRINT } from '../lib/assessment_blueprint.ts';
-import { testAssessmentBlueprint } from './assessment_blueprint_fixture.ts';
-import { updateMigrationRunBlueprint } from '../lib/import/migration_run_review.ts';
-import { generationImportRoute as generateHandlerEndpoint } from '../lib/http/routes/import_api/generation.ts';
-import { invokeHttpRoute, makeHttpRequest } from './helpers/http_route.ts';
+} from "../lib/services/ai_generation_job_store.ts";
+import { AIGenerationLeaseLostError } from "../lib/conversion/generation_checkpoint.ts";
+import type { RequestContext } from "../lib/tenants.ts";
+import { projectJsonPersistenceObject } from "../lib/canonical_json.ts";
+import { UNSPECIFIED_ASSESSMENT_BLUEPRINT } from "../lib/assessment_blueprint.ts";
+import { testAssessmentBlueprint } from "./assessment_blueprint_fixture.ts";
+import { updateMigrationRunBlueprint } from "../lib/import/migration_run_review.ts";
+import { generationImportRoute as generateHandlerEndpoint } from "../lib/http/routes/import_api/generation.ts";
+import { invokeHttpRoute, makeHttpRequest } from "./helpers/http_route.ts";
 
 const generateHandler = generateHandlerEndpoint.handle;
 
 const DEFAULT_INPUT = parseAIGenerationJobInput({
-  mode: 'fast',
+  mode: "fast",
   blueprint: testAssessmentBlueprint([
-    { id: 'choice-target', questionType: 'single_select', count: 2 },
-    { id: 'entry-target', questionType: 'text_entry', count: 1 },
+    { id: "choice-target", questionType: "single_select", count: 2 },
+    { id: "entry-target", questionType: "text_entry", count: 1 },
   ]),
 });
 
-testCase('AI generation claims the exact job assigned to its Workflow instance', async () => {
+testCase("AI generation claims the exact job assigned to its Workflow instance", async () => {
   const tenantId = crypto.randomUUID();
   const userId = crypto.randomUUID();
   const assessmentA = crypto.randomUUID();
@@ -48,15 +48,15 @@ testCase('AI generation claims the exact job assigned to its Workflow instance',
       tenantId,
       userId,
       assessmentId: assessmentA,
-      assessmentSlug: 'queue-a',
+      assessmentSlug: "queue-a",
     });
     await seedMigrationRun({
       tenantId,
       userId,
       assessmentId: assessmentB,
-      assessmentSlug: 'queue-b',
+      assessmentSlug: "queue-b",
     });
-    const ctx: RequestContext = { tenantId, userId, role: 'owner' };
+    const ctx: RequestContext = { tenantId, userId, role: "owner" };
 
     const first = await enqueueAIGenerationJob(ctx, assessmentA, DEFAULT_INPUT);
     await expect(
@@ -65,12 +65,13 @@ testCase('AI generation claims the exact job assigned to its Workflow instance',
           ctx,
           assessmentA,
           testAssessmentBlueprint([
-            { id: 'replacement-target', questionType: 'single_select', count: 1 },
+            { id: "replacement-target", questionType: "single_select", count: 1 },
           ]),
-        )
+        ),
       ),
-    ).rejects.toSatisfy((caught: unknown) =>
-      caught instanceof Error && caught.message.includes('active AI generation job')
+    ).rejects.toSatisfy(
+      (caught: unknown) =>
+        caught instanceof Error && caught.message.includes("active AI generation job"),
     );
     const replay = await enqueueAIGenerationJob(ctx, assessmentA, DEFAULT_INPUT);
     expect(replay.id).toStrictEqual(first.id);
@@ -80,17 +81,19 @@ testCase('AI generation claims the exact job assigned to its Workflow instance',
           ctx,
           assessmentA,
           parseAIGenerationJobInput({
-            mode: 'fast',
+            mode: "fast",
             blueprint: testAssessmentBlueprint([
-              { id: 'different-target', questionType: 'single_select', count: 1 },
+              { id: "different-target", questionType: "single_select", count: 1 },
             ]),
           }),
-        )
+        ),
       ),
-    ).rejects.toSatisfy((caught: unknown) =>
-      caught instanceof Error && caught.message.includes('different generation command')
+    ).rejects.toSatisfy(
+      (caught: unknown) =>
+        caught instanceof Error && caught.message.includes("different generation command"),
     );
-    const savedBlueprint = await db.select({ blueprint: migrationRuns.blueprint })
+    const savedBlueprint = await db
+      .select({ blueprint: migrationRuns.blueprint })
       .from(migrationRuns)
       .where(eq(migrationRuns.id, assessmentA))
       .limit(1);
@@ -99,9 +102,9 @@ testCase('AI generation claims the exact job assigned to its Workflow instance',
 
     const firstExecutionId = await workflowExecutionId(first.id);
     const claimedFirst = await claimAIGenerationJob(first.id, firstExecutionId);
-    if (!claimedFirst) expect.unreachable('expected the assigned job to be claimed');
+    if (!claimedFirst) expect.unreachable("expected the assigned job to be claimed");
     expect(claimedFirst.id).toStrictEqual(first.id);
-    expect(claimedFirst.status).toStrictEqual('running');
+    expect(claimedFirst.status).toStrictEqual("running");
     expect(claimedFirst.attempts).toStrictEqual(1);
     const replayedFirst = await claimAIGenerationJob(first.id, firstExecutionId);
     expect(replayedFirst?.leaseToken).toStrictEqual(claimedFirst.leaseToken);
@@ -113,7 +116,7 @@ testCase('AI generation claims the exact job assigned to its Workflow instance',
       await workflowExecutionId(second.id),
     );
     if (!claimedSecond) {
-      expect.unreachable('expected the second assigned job to be claimed independently');
+      expect.unreachable("expected the second assigned job to be claimed independently");
     }
     expect(claimedSecond.id).toStrictEqual(second.id);
   } finally {
@@ -123,7 +126,7 @@ testCase('AI generation claims the exact job assigned to its Workflow instance',
 });
 
 testCase(
-  'generation jobs preserve checkpoints across retries and fence expired leases',
+  "generation jobs preserve checkpoints across retries and fence expired leases",
   async () => {
     const tenantId = crypto.randomUUID();
     const userId = crypto.randomUUID();
@@ -134,20 +137,20 @@ testCase(
         tenantId,
         userId,
         assessmentId,
-        assessmentSlug: 'queue-checkpoint',
+        assessmentSlug: "queue-checkpoint",
       });
-      const ctx: RequestContext = { tenantId, userId, role: 'owner' };
+      const ctx: RequestContext = { tenantId, userId, role: "owner" };
       const queued = await enqueueAIGenerationJob(ctx, assessmentId, DEFAULT_INPUT);
       const executionId = await workflowExecutionId(queued.id);
       const firstAttempt = await claimAIGenerationJob(queued.id, executionId);
-      if (!(firstAttempt?.leaseToken)) expect.unreachable('expected first attempt lease');
+      if (!firstAttempt?.leaseToken) expect.unreachable("expected first attempt lease");
       const checkpoint = {
-        _tag: 'provider_result' as const,
+        _tag: "provider_result" as const,
         generation: {
-          provider: 'openrouter_chat_completions' as const,
-          mode: 'fast' as const,
-          model: 'test/model',
-          promptVersion: 'qflow.assessment-generation.v1',
+          provider: "openrouter_chat_completions" as const,
+          mode: "fast" as const,
+          model: "test/model",
+          promptVersion: "qflow.assessment-generation.v1",
         },
         content: '[{"type":"single_select"}]',
         usage: { promptTokens: 10, completionTokens: 5, totalTokens: 15 },
@@ -159,11 +162,11 @@ testCase(
           fileBacked: false,
         },
         allowance: {
-          plan: 'free' as const,
+          plan: "free" as const,
           limit: 10,
           used: 0,
           remaining: 10,
-          resetDate: '2026-02-01T00:00:00.000Z',
+          resetDate: "2026-02-01T00:00:00.000Z",
           allowThorough: false,
           maxQuestionsPerGeneration: 5,
         },
@@ -177,22 +180,22 @@ testCase(
         firstAttempt.id,
         firstAttempt.leaseToken,
         executionId,
-        'provider_request_retryable',
+        "provider_request_retryable",
       );
       await markAIGenerationJobRetry(
         firstAttempt.id,
         firstAttempt.leaseToken,
         executionId,
-        'provider_request_retryable',
+        "provider_request_retryable",
       );
 
       const secondAttempt = await claimAIGenerationJob(queued.id, executionId);
-      if (!(secondAttempt?.leaseToken)) expect.unreachable('expected second attempt lease');
+      if (!secondAttempt?.leaseToken) expect.unreachable("expected second attempt lease");
       expect(secondAttempt.id).toStrictEqual(firstAttempt.id);
       expect(secondAttempt.output).toStrictEqual(checkpoint);
       await expect(
         Promise.resolve().then(() =>
-          markAIGenerationJobProgress(firstAttempt.id, firstAttempt.leaseToken!, 80)
+          markAIGenerationJobProgress(firstAttempt.id, firstAttempt.leaseToken!, 80),
         ),
       ).rejects.toBeInstanceOf(AIGenerationLeaseLostError);
     } finally {
@@ -203,7 +206,7 @@ testCase(
 );
 
 testCase(
-  'AI generation remains accepted when immediate Workflow dispatch is unavailable',
+  "AI generation remains accepted when immediate Workflow dispatch is unavailable",
   async () => {
     const tenantId = crypto.randomUUID();
     const userId = crypto.randomUUID();
@@ -213,12 +216,12 @@ testCase(
         tenantId,
         userId,
         assessmentId: runId,
-        assessmentSlug: 'deferred-ai-dispatch',
+        assessmentSlug: "deferred-ai-dispatch",
       });
       const workflow = {
-        createBatch: () => Promise.reject(new Error('Workflow dispatch unavailable.')),
+        createBatch: () => Promise.reject(new Error("Workflow dispatch unavailable.")),
         get: () => {
-          throw new Error('Workflow instance not found.');
+          throw new Error("Workflow instance not found.");
         },
       };
       const bindings = {
@@ -234,24 +237,24 @@ testCase(
         generateHandler,
         makeHttpRequest(
           new Request(`http://local/api/imports/${runId}/generate`, {
-            ...{ duplex: 'half' },
-            method: 'POST',
+            ...{ duplex: "half" },
+            method: "POST",
             body: JSON.stringify(DEFAULT_INPUT),
           }),
           {
             params: { id: runId },
-            auth: { tenantId, userId, role: 'owner' },
+            auth: { tenantId, userId, role: "owner" },
             state: {
               runtime: {
                 bindings: {
                   ...bindings,
-                  QFLOW_AI_PROVIDER: 'openrouter',
-                  OPENROUTER_API_KEY: 'test-key',
-                  OPENROUTER_BASE_URL: 'https://openrouter.ai/api/v1',
-                  OPENROUTER_SITE_URL: 'https://qflow.test',
-                  OPENROUTER_APP_NAME: 'QFlow Test',
-                  OPENROUTER_MODEL_FAST: 'openrouter/fast',
-                  OPENROUTER_MODEL_THOROUGH: 'openrouter/thorough',
+                  QFLOW_AI_PROVIDER: "openrouter",
+                  OPENROUTER_API_KEY: "test-key",
+                  OPENROUTER_BASE_URL: "https://openrouter.ai/api/v1",
+                  OPENROUTER_SITE_URL: "https://qflow.test",
+                  OPENROUTER_APP_NAME: "QFlow Test",
+                  OPENROUTER_MODEL_FAST: "openrouter/fast",
+                  OPENROUTER_MODEL_THOROUGH: "openrouter/thorough",
                 },
               },
             },
@@ -260,14 +263,17 @@ testCase(
       );
       const payload = await response.json();
       expect(response.status).toStrictEqual(202);
-      expect(typeof payload.jobId).toStrictEqual('string');
-      expect(payload.status).toStrictEqual('queued');
+      expect(typeof payload.jobId).toStrictEqual("string");
+      expect(payload.status).toStrictEqual("queued");
       expect(
-        await db.select({
-          state: workflowDispatches.state,
-          lastErrorCode: workflowDispatches.lastErrorCode,
-        }).from(workflowDispatches).where(eq(workflowDispatches.jobId, payload.jobId)),
-      ).toStrictEqual([{ state: 'pending', lastErrorCode: 'workflow_dispatch_failed' }]);
+        await db
+          .select({
+            state: workflowDispatches.state,
+            lastErrorCode: workflowDispatches.lastErrorCode,
+          })
+          .from(workflowDispatches)
+          .where(eq(workflowDispatches.jobId, payload.jobId)),
+      ).toStrictEqual([{ state: "pending", lastErrorCode: "workflow_dispatch_failed" }]);
     } finally {
       await cleanupJobQueueFixtures({ tenantId, userId });
       await shutdownDb().catch(() => {});
@@ -284,15 +290,15 @@ async function seedJobQueueFixtures(input: {
   await db.insert(tenants).values({
     id: input.tenantId,
     slug: `t-${input.tenantId.slice(0, 8)}`,
-    name: 'Queue Test Tenant',
+    name: "Queue Test Tenant",
   });
 
   await db.insert(users).values({
     id: input.userId,
     email: `queue-${input.userId.slice(0, 8)}@example.com`,
     emailNormalized: `queue-${input.userId.slice(0, 8)}@example.com`,
-    displayName: 'Queue Test User',
-    authProvider: 'local',
+    displayName: "Queue Test User",
+    authProvider: "local",
     authProviderId: `queue-${input.userId.slice(0, 8)}`,
   });
 
@@ -300,10 +306,12 @@ async function seedJobQueueFixtures(input: {
 }
 
 async function workflowExecutionId(jobId: string): Promise<string> {
-  const rows = await db.select({ id: workflowDispatches.id }).from(workflowDispatches).where(and(
-    eq(workflowDispatches.kind, 'ai_generation'),
-    eq(workflowDispatches.jobId, jobId),
-  )).orderBy(desc(workflowDispatches.createdAt)).limit(1);
+  const rows = await db
+    .select({ id: workflowDispatches.id })
+    .from(workflowDispatches)
+    .where(and(eq(workflowDispatches.kind, "ai_generation"), eq(workflowDispatches.jobId, jobId)))
+    .orderBy(desc(workflowDispatches.createdAt))
+    .limit(1);
   if (!rows[0]) throw new Error(`Workflow execution not found for job ${jobId}.`);
   return rows[0].id;
 }
@@ -322,30 +330,30 @@ async function seedMigrationRun(input: {
     createdBySnapshot: projectJsonPersistenceObject({
       id: input.userId,
       email: `queue-${input.userId.slice(0, 8)}@example.com`,
-      displayName: 'Queue Test User',
+      displayName: "Queue Test User",
     }),
-    purpose: 'generate_new',
+    purpose: "generate_new",
     idempotencyKey: crypto.randomUUID(),
-    requestFingerprint: 'a'.repeat(64),
+    requestFingerprint: "a".repeat(64),
     sourceCount: 1,
   });
   await db.insert(migrationRuns).values({
-    destination: 'Assessment',
+    destination: "Assessment",
     id: input.assessmentId,
     batchId,
     batchPosition: 1,
     tenantId: input.tenantId,
     sourceFilename: `${input.assessmentSlug}.txt`,
-    sourceMime: 'text/plain',
+    sourceMime: "text/plain",
     sourceSize: 10,
-    adapterId: 'text-source',
-    adapterLabel: 'Text source',
-    adapterVersion: '1',
+    adapterId: "text-source",
+    adapterLabel: "Text source",
+    adapterVersion: "1",
     blueprint: UNSPECIFIED_ASSESSMENT_BLUEPRINT,
-    status: 'analyzed',
+    status: "analyzed",
     attempts: 0,
     maxAttempts: 3,
-    approvalStatus: 'draft',
+    approvalStatus: "draft",
     completedAt: new Date(),
     parts: [],
     summary: {
@@ -367,12 +375,10 @@ async function seedMigrationRun(input: {
 
 async function cleanupJobQueueFixtures(input: { tenantId: string; userId: string }) {
   try {
-    await db.delete(workflowDispatches).where(
-      eq(workflowDispatches.tenantId, input.tenantId),
-    );
-    await db.delete(aiGenerationJobsTable).where(
-      eq(aiGenerationJobsTable.tenantId, input.tenantId),
-    );
+    await db.delete(workflowDispatches).where(eq(workflowDispatches.tenantId, input.tenantId));
+    await db
+      .delete(aiGenerationJobsTable)
+      .where(eq(aiGenerationJobsTable.tenantId, input.tenantId));
     await db.delete(migrationRuns).where(eq(migrationRuns.tenantId, input.tenantId));
     await db.delete(migrationBatches).where(eq(migrationBatches.tenantId, input.tenantId));
   } catch {

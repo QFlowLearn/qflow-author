@@ -1,16 +1,16 @@
-import { assertValidQtiIdentifier } from '../qti_identifiers.ts';
-import type { ItemLanguage } from './item_language.ts';
-import { sanitizeInlineHtml } from '../sanitize.ts';
+import { assertValidQtiIdentifier } from "../qti_identifiers.ts";
+import type { ItemLanguage } from "./item_language.ts";
+import { sanitizeInlineHtml } from "../sanitize.ts";
 import {
   type QtiInteractionVocabulary,
   qtiStateFromInteractionVocabulary,
-} from '../shared_vocabulary.ts';
+} from "../shared_vocabulary.ts";
 import {
   type Qti3OrderAuthoringItem,
   sanitizedQti3BodyFragment,
   sanitizedQti3InlineFragment,
   trustedQti3Fragment,
-} from './qti3_writer_adapter.ts';
+} from "./qti3_writer_adapter.ts";
 
 export type OrderChoice = { id: string; text?: string; html?: string };
 export type OrderDraft = {
@@ -24,7 +24,7 @@ export type OrderDraft = {
   shuffle?: boolean;
   minChoicesMessage?: string;
   maxChoicesMessage?: string;
-  choiceVisibility?: 'visible' | 'hide';
+  choiceVisibility?: "visible" | "hide";
   sharedVocabulary?: QtiInteractionVocabulary;
 };
 
@@ -36,18 +36,19 @@ export function toQti3OrderAuthoringItem(
 ): Qti3OrderAuthoringItem {
   const identifier = opts.identifier ?? `item-${crypto.randomUUID()}`;
   return {
-    interactionType: 'order',
+    interactionType: "order",
     identifier,
-    title: draft.title || 'Untitled',
+    title: draft.title || "Untitled",
     lang: opts.lang,
     bodyHtml: sanitizedQti3BodyFragment(draft.bodyHtml),
     promptHtml: sanitizedQti3InlineFragment(draft.promptHtml),
     choices: (draft.choices || []).map((choice) => ({
-      identifier: assertValidQtiIdentifier(choice.id, 'Order choice identifier'),
+      identifier: assertValidQtiIdentifier(choice.id, "Order choice identifier"),
       text: choice.text,
-      contentHtml: choice.html && choice.html.trim() !== ''
-        ? trustedQti3Fragment(sanitizeInlineHtml(choice.html))
-        : undefined,
+      contentHtml:
+        choice.html && choice.html.trim() !== ""
+          ? trustedQti3Fragment(sanitizeInlineHtml(choice.html))
+          : undefined,
     })),
     correctOrder: draft.correctOrder,
     minChoices: draft.minChoices,
@@ -64,35 +65,39 @@ export function toQti3OrderAuthoringItem(
 
 export function defaultsOrder(): OrderDraft {
   return {
-    title: 'Ordering',
-    promptHtml: 'Reorder the items.',
-    bodyHtml: '<p>Arrange these items.</p>',
-    choices: [{ id: 'A', text: 'First' }, { id: 'B', text: 'Second' }, { id: 'C', text: 'Third' }],
+    title: "Ordering",
+    promptHtml: "Reorder the items.",
+    bodyHtml: "<p>Arrange these items.</p>",
+    choices: [
+      { id: "A", text: "First" },
+      { id: "B", text: "Second" },
+      { id: "C", text: "Third" },
+    ],
   };
 }
 
 export function validateOrder(d: OrderDraft): string[] {
   const errs: string[] = [];
-  const bodyText = (d.bodyHtml ?? '').replace(/<[^>]*>/g, '').trim();
-  if (!d.title?.trim()) errs.push('Title is required.');
-  if (!bodyText) errs.push('Body is required.');
+  const bodyText = (d.bodyHtml ?? "").replace(/<[^>]*>/g, "").trim();
+  if (!d.title?.trim()) errs.push("Title is required.");
+  if (!bodyText) errs.push("Body is required.");
   if (!Array.isArray(d.choices) || d.choices.length < 2) {
-    errs.push('At least two choices required.');
+    errs.push("At least two choices required.");
   }
   const emptyChoices = (d.choices ?? [])
-    .filter((c) => !(c.html ?? c.text ?? '').trim())
+    .filter((c) => !(c.html ?? c.text ?? "").trim())
     .map((c) => c.id);
   if (emptyChoices.length) {
-    errs.push(`Choices must not be empty: ${emptyChoices.join(', ')}.`);
+    errs.push(`Choices must not be empty: ${emptyChoices.join(", ")}.`);
   }
   if (d.correctOrder && d.correctOrder.some((id) => !(d.choices || []).some((c) => c.id === id))) {
-    errs.push('Correct order references unknown choice.');
+    errs.push("Correct order references unknown choice.");
   }
   if (d.minChoices != null && (!Number.isFinite(d.minChoices) || d.minChoices < 0)) {
-    errs.push('Minimum choices must be 0 or greater.');
+    errs.push("Minimum choices must be 0 or greater.");
   }
   if (d.maxChoices != null && (!Number.isFinite(d.maxChoices) || d.maxChoices < 0)) {
-    errs.push('Maximum choices must be 0 or greater.');
+    errs.push("Maximum choices must be 0 or greater.");
   }
   if (
     d.minChoices != null &&
@@ -100,13 +105,13 @@ export function validateOrder(d: OrderDraft): string[] {
     d.maxChoices > 0 &&
     d.minChoices > d.maxChoices
   ) {
-    errs.push('Minimum choices must be less than or equal to maximum choices.');
+    errs.push("Minimum choices must be less than or equal to maximum choices.");
   }
   if (
     d.sharedVocabulary?.orientation &&
-    !['horizontal', 'vertical'].includes(d.sharedVocabulary.orientation)
+    !["horizontal", "vertical"].includes(d.sharedVocabulary.orientation)
   ) {
-    errs.push('Orientation must be horizontal or vertical.');
+    errs.push("Orientation must be horizontal or vertical.");
   }
   return errs;
 }

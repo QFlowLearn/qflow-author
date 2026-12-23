@@ -1,24 +1,24 @@
 import {
   type AIGenerationParserInput,
   mapOpenRouterChatCompletionToParserInput,
-} from './generation.ts';
+} from "./generation.ts";
 import {
   type CloudflareWorkersAiBinding,
   convertCloudflareFileToMarkdown,
   createCloudflareWorkersAiClient,
-} from './cloudflare_workers.ts';
+} from "./cloudflare_workers.ts";
 import {
   createOpenRouterClientFromEnv,
   type OpenRouterChatCompletionsRequest,
   type OpenRouterChatContentPart,
   type OpenRouterMode,
   postChatCompletionsWithRetry,
-} from './openrouter.ts';
-import { encodeBase64 } from '../base64.ts';
-import { awaitWithAbortSignal } from '../cancellation.ts';
-import { getEnv } from '../config.ts';
-import { getRuntimeBinding, type RuntimeSource } from '../runtime.ts';
-import type { AIGenerationReference } from './generation_reference.ts';
+} from "./openrouter.ts";
+import { encodeBase64 } from "../base64.ts";
+import { awaitWithAbortSignal } from "../cancellation.ts";
+import { getEnv } from "../config.ts";
+import { getRuntimeBinding, type RuntimeSource } from "../runtime.ts";
+import type { AIGenerationReference } from "./generation_reference.ts";
 
 /** Source file made available to an assessment-generation provider. */
 export type AssessmentGenerationSourceFile = {
@@ -45,7 +45,7 @@ export type AssessmentGenerationOperation = {
 
 /** Service-facing assessment-generation capability implemented by one configured provider. */
 export type AssessmentGenerationProvider = {
-  readonly generationProvider: AIGenerationReference['provider'];
+  readonly generationProvider: AIGenerationReference["provider"];
   prepareSourceMaterial(
     sourceText: string,
     sourceFile: AssessmentGenerationSourceFile | undefined,
@@ -60,11 +60,11 @@ export type AssessmentGenerationProvider = {
 
 /** Signals invalid or missing AI provider configuration at a composition boundary. */
 export class AIGenerationProviderConfigError extends Error {
-  readonly _tag = 'AIGenerationProviderConfigError' as const;
+  readonly _tag = "AIGenerationProviderConfigError" as const;
 
   constructor(message: string) {
     super(message);
-    this.name = 'AIGenerationProviderConfigError';
+    this.name = "AIGenerationProviderConfigError";
   }
 }
 
@@ -72,9 +72,9 @@ export class AIGenerationProviderConfigError extends Error {
 export function createAssessmentGenerationProvider(
   runtime: RuntimeSource,
 ): AssessmentGenerationProvider {
-  const configured = getEnv('QFLOW_AI_PROVIDER', runtime)?.trim().toLowerCase();
-  if (configured === 'cloudflare') return createCloudflareProvider(runtime);
-  if (configured === 'openrouter') return createOpenRouterProvider(runtime);
+  const configured = getEnv("QFLOW_AI_PROVIDER", runtime)?.trim().toLowerCase();
+  if (configured === "cloudflare") return createCloudflareProvider(runtime);
+  if (configured === "openrouter") return createOpenRouterProvider(runtime);
   if (!configured) {
     throw new AIGenerationProviderConfigError(
       'Missing QFLOW_AI_PROVIDER. Expected "cloudflare" or "openrouter".',
@@ -86,15 +86,15 @@ export function createAssessmentGenerationProvider(
 }
 
 function createCloudflareProvider(runtime: RuntimeSource): AssessmentGenerationProvider {
-  const binding = parseCloudflareAiBinding(getRuntimeBinding(runtime, 'AI'));
+  const binding = parseCloudflareAiBinding(getRuntimeBinding(runtime, "AI"));
   if (!binding) {
     throw new AIGenerationProviderConfigError(
-      'QFLOW_AI_PROVIDER=cloudflare requires the AI binding.',
+      "QFLOW_AI_PROVIDER=cloudflare requires the AI binding.",
     );
   }
   const client = createCloudflareWorkersAiClient(binding, (key) => getEnv(key, runtime));
   return {
-    generationProvider: 'cloudflare_workers_ai',
+    generationProvider: "cloudflare_workers_ai",
     async prepareSourceMaterial(sourceText, sourceFile, options = {}) {
       if (!sourceFile) return sourceText;
       const markdown = await awaitWithAbortSignal(
@@ -106,11 +106,10 @@ function createCloudflareProvider(runtime: RuntimeSource): AssessmentGenerationP
         }),
         options,
       );
-      return [
-        sourceText,
-        `Attached source file: ${sourceFile.filename}`,
-        markdown,
-      ].filter((part) => part.length > 0).join('\n\n').trim();
+      return [sourceText, `Attached source file: ${sourceFile.filename}`, markdown]
+        .filter((part) => part.length > 0)
+        .join("\n\n")
+        .trim();
     },
     generate(request, _operation, options = {}) {
       return awaitWithAbortSignal(
@@ -124,7 +123,7 @@ function createCloudflareProvider(runtime: RuntimeSource): AssessmentGenerationP
 function createOpenRouterProvider(runtime: RuntimeSource): AssessmentGenerationProvider {
   const client = createOpenRouterClientFromEnv((key) => getEnv(key, runtime));
   return {
-    generationProvider: 'openrouter_chat_completions',
+    generationProvider: "openrouter_chat_completions",
     prepareSourceMaterial(sourceText, sourceFile) {
       return Promise.resolve(
         sourceFile
@@ -139,16 +138,18 @@ function createOpenRouterProvider(runtime: RuntimeSource): AssessmentGenerationP
       );
       const response = await postChatCompletionsWithRetry(client, payload, {
         onAttemptFailure(failure) {
-          console.error(JSON.stringify({
-            event: 'openrouter_chat_completion_failure',
-            tenantId: operation.tenantId,
-            conversionRunId: operation.conversionRunId,
-            mode: payload.mode,
-            attempt: failure.attempt,
-            failureClass: failure.failureClass,
-            status: failure.status,
-            retryable: failure.retryable,
-          }));
+          console.error(
+            JSON.stringify({
+              event: "openrouter_chat_completion_failure",
+              tenantId: operation.tenantId,
+              conversionRunId: operation.conversionRunId,
+              mode: payload.mode,
+              attempt: failure.attempt,
+              failureClass: failure.failureClass,
+              status: failure.status,
+              retryable: failure.retryable,
+            }),
+          );
         },
         signal: options.signal,
       });
@@ -166,12 +167,13 @@ function buildChatPayload(
     max_tokens: request.maxTokens,
     temperature: request.temperature,
     messages: [
-      { role: 'system', content: request.systemPrompt },
-      { role: 'user', content: userContent },
+      { role: "system", content: request.systemPrompt },
+      { role: "user", content: userContent },
     ],
-    plugins: request.sourceFile && Array.isArray(userContent)
-      ? [{ id: 'file-parser', pdf: { engine: 'cloudflare-ai' } }]
-      : undefined,
+    plugins:
+      request.sourceFile && Array.isArray(userContent)
+        ? [{ id: "file-parser", pdf: { engine: "cloudflare-ai" } }]
+        : undefined,
   };
 }
 
@@ -181,9 +183,9 @@ function buildOpenRouterUserContent(
 ): string | OpenRouterChatContentPart[] {
   if (!sourceFile) return prompt;
   return [
-    { type: 'text', text: prompt },
+    { type: "text", text: prompt },
     {
-      type: 'file',
+      type: "file",
       file: {
         filename: sourceFile.filename,
         file_data: `data:${sourceFile.mimeType};base64,${encodeBase64(sourceFile.bytes)}`,
@@ -193,8 +195,8 @@ function buildOpenRouterUserContent(
 }
 
 function parseCloudflareAiBinding(input: unknown): CloudflareWorkersAiBinding | null {
-  if (!input || typeof input !== 'object') return null;
-  if (typeof (input as { readonly run?: unknown }).run !== 'function') return null;
+  if (!input || typeof input !== "object") return null;
+  if (typeof (input as { readonly run?: unknown }).run !== "function") return null;
   // SAFETY: the composition boundary established the exact binding operation used by the adapter.
   return input as CloudflareWorkersAiBinding;
 }

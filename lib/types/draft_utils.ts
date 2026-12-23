@@ -1,18 +1,19 @@
-import type { Draft } from './draft.ts';
+import type { Draft } from "./draft.ts";
 import {
   type DriverDraft,
   hydrateDriverDraft,
   type NormalizedTypeDriver,
   type QuestionTypeId,
   TYPE_DRIVERS,
-} from './registry.ts';
+} from "./registry.ts";
 
-export function resolveDriver(
-  draft: Draft,
-): { typeId: QuestionTypeId; driver: NormalizedTypeDriver } {
+export function resolveDriver(draft: Draft): {
+  typeId: QuestionTypeId;
+  driver: NormalizedTypeDriver;
+} {
   const typeId = draft.type;
   if (!typeId) {
-    throw new Error('Draft is missing required field: type');
+    throw new Error("Draft is missing required field: type");
   }
   const driver = TYPE_DRIVERS[typeId];
   if (!driver) {
@@ -29,7 +30,7 @@ export function normalizeDraftForDriver<K extends QuestionTypeId>(
 }
 
 /** Authoring UI fields that must not be stored on question revision bodies. */
-export const RAIL_ONLY_DRAFT_FIELDS = ['allowPins', 'textEntryShowIdentifiers'] as const;
+export const RAIL_ONLY_DRAFT_FIELDS = ["allowPins", "textEntryShowIdentifiers"] as const;
 
 type RailOnlyDraftField = (typeof RAIL_ONLY_DRAFT_FIELDS)[number];
 

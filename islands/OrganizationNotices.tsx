@@ -1,16 +1,16 @@
-import { uiEvent } from '../lib/client/ui_event.ts';
-import { useEffect, useRef, useState } from 'preact/hooks';
-import Button from '../components/ui/Button.tsx';
-import { NoticeLabel, NoticePanel, NoticeRow } from '../components/ui/NoticePanel.tsx';
-import { createI18n } from '../lib/i18n/messages.ts';
-import type { I18nPayload } from '../lib/i18n/payload.ts';
+import { uiEvent } from "../lib/client/ui_event.ts";
+import { useEffect, useRef, useState } from "preact/hooks";
+import Button from "../components/ui/Button.tsx";
+import { NoticeLabel, NoticePanel, NoticeRow } from "../components/ui/NoticePanel.tsx";
+import { createI18n } from "../lib/i18n/messages.ts";
+import type { I18nPayload } from "../lib/i18n/payload.ts";
 import {
   type OrganizationNotice,
   type OrganizationNoticeSnapshot,
   parseOrganizationNoticeSnapshot,
-} from '../lib/organization_notices.ts';
+} from "../lib/organization_notices.ts";
 
-const endpoint = '/api/items/organization-notices';
+const endpoint = "/api/items/organization-notices";
 
 /** Poll only visible home surfaces, without overlapping requests or stealing focus. */
 export default function OrganizationNotices({ payload }: { readonly payload: I18nPayload }) {
@@ -37,11 +37,11 @@ export default function OrganizationNotices({ payload }: { readonly payload: I18
       try {
         const response = await fetch(endpoint, {
           signal: AbortSignal.any([controller.signal, AbortSignal.timeout(15_000)]),
-          cache: 'no-store',
+          cache: "no-store",
         });
-        if (!response.ok) throw new Error('Notice request failed');
+        if (!response.ok) throw new Error("Notice request failed");
         const value = parseOrganizationNoticeSnapshot(await response.json());
-        if (!value) throw new Error('Invalid notice response');
+        if (!value) throw new Error("Invalid notice response");
         if (controller.signal.aborted) return;
         if (value.total > 0) seen.current = true;
         setSnapshot(value);
@@ -57,11 +57,11 @@ export default function OrganizationNotices({ payload }: { readonly payload: I18
     }
     const refreshNotices = uiEvent(read);
     refreshNotices();
-    document.addEventListener('visibilitychange', refreshNotices);
+    document.addEventListener("visibilitychange", refreshNotices);
     return () => {
       controller.abort();
       clearTimeout(timer);
-      document.removeEventListener('visibilitychange', refreshNotices);
+      document.removeEventListener("visibilitychange", refreshNotices);
     };
   }, [busy, refresh]);
 
@@ -73,21 +73,22 @@ export default function OrganizationNotices({ payload }: { readonly payload: I18
     setActionError(false);
     try {
       const response = await fetch(endpoint, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ runId: notice.runId, executionId: notice.executionId }),
         signal: AbortSignal.any([controller.signal, AbortSignal.timeout(15_000)]),
       });
-      if (response.status !== 204) throw new Error('Notice acknowledgement failed');
+      if (response.status !== 204) throw new Error("Notice acknowledgement failed");
       if (controller.signal.aborted) return;
       if (open) {
         globalThis.location.assign(`/items/organize/${notice.runId}?kind=organization`);
       } else {
-        setSnapshot((current) =>
-          current && ({
-            total: Math.max(0, current.total - 1),
-            notices: current.notices.filter((n) => n.executionId !== notice.executionId),
-          })
+        setSnapshot(
+          (current) =>
+            current && {
+              total: Math.max(0, current.total - 1),
+              notices: current.notices.filter((n) => n.executionId !== notice.executionId),
+            },
         );
         summary.current?.focus();
       }
@@ -102,31 +103,33 @@ export default function OrganizationNotices({ payload }: { readonly payload: I18
   if (!seen.current && !error) return null;
   return (
     <NoticePanel
-      summary={snapshot
-        ? t('core.organizationNotices.title', { count: snapshot.total })
-        : t('core.organizationNotices.unavailable')}
+      summary={
+        snapshot
+          ? t("core.organizationNotices.title", { count: snapshot.total })
+          : t("core.organizationNotices.unavailable")
+      }
       summaryRef={summary}
     >
       {(error || actionError) && (
-        <p role='alert'>
-          {t('core.organizationNotices.error')}{' '}
+        <p role="alert">
+          {t("core.organizationNotices.error")}{" "}
           <Button
-            size='sm'
+            size="sm"
             disabled={busy}
             onClick={() => {
               setActionError(false);
               setRefresh((value) => value + 1);
             }}
           >
-            {t('core.organizationNotices.retry')}
+            {t("core.organizationNotices.retry")}
           </Button>
         </p>
       )}
       {snapshot?.total === 0 && !error && !actionError && (
-        <p>{t('core.organizationNotices.empty')}</p>
+        <p>{t("core.organizationNotices.empty")}</p>
       )}
       {snapshot && snapshot.total > snapshot.notices.length && (
-        <p>{t('core.organizationNotices.more')}</p>
+        <p>{t("core.organizationNotices.more")}</p>
       )}
       <ul>
         {snapshot?.notices.map((notice) => (
@@ -134,16 +137,16 @@ export default function OrganizationNotices({ payload }: { readonly payload: I18
             <NoticeLabel>
               <strong>{notice.collection}</strong> — {t(`core.organizationNotices.${notice.state}`)}
             </NoticeLabel>
-            <Button size='sm' disabled={busy} onClick={uiEvent(() => acknowledge(notice, true))}>
-              {t('core.organizationNotices.open')}
+            <Button size="sm" disabled={busy} onClick={uiEvent(() => acknowledge(notice, true))}>
+              {t("core.organizationNotices.open")}
             </Button>
             <Button
-              size='sm'
-              variant='ghost'
+              size="sm"
+              variant="ghost"
               disabled={busy}
               onClick={uiEvent(() => acknowledge(notice, false))}
             >
-              {t('core.organizationNotices.dismiss')}
+              {t("core.organizationNotices.dismiss")}
             </Button>
           </NoticeRow>
         ))}

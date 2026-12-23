@@ -1,6 +1,6 @@
-import { parseCanonicalUuid } from './uuid.ts';
-import { parseAssessmentBlueprintId } from './assessment_blueprint.ts';
-import type { PersistedDraft } from './persisted_draft.ts';
+import { parseCanonicalUuid } from "./uuid.ts";
+import { parseAssessmentBlueprintId } from "./assessment_blueprint.ts";
+import type { PersistedDraft } from "./persisted_draft.ts";
 
 /** Restored placement and resolved content, with its authoritative following placement. */
 export type RestoredAssessmentPlacement = {
@@ -43,13 +43,13 @@ export type PlacementRemovalReceipt = {
 
 /** Expected failures of saved-placement removal and recovery. */
 export type PlacementRemovalFailure =
-  | 'forbidden'
-  | 'not_found'
-  | 'conflict'
-  | 'expired'
-  | 'unavailable'
-  | 'adaptive_managed'
-  | 'storage_failed';
+  | "forbidden"
+  | "not_found"
+  | "conflict"
+  | "expired"
+  | "unavailable"
+  | "adaptive_managed"
+  | "storage_failed";
 
 /** A saved-placement operation either commits its value or reports a semantic failure. */
 export type PlacementRemovalResult<T> =
@@ -58,39 +58,47 @@ export type PlacementRemovalResult<T> =
 
 /** Parse the complete removal command, rejecting unknown fields and malformed identities. */
 export function parsePlacementRemovalCommand(value: unknown): PlacementRemovalCommand | null {
-  if (!value || typeof value !== 'object' || Array.isArray(value)) return null;
-  if (Object.keys(value).sort().join(',') !== 'expectedRevision,removalId') return null;
-  const removalId = parseCanonicalUuid(Reflect.get(value, 'removalId'));
-  const expectedRevision = Reflect.get(value, 'expectedRevision');
+  if (!value || typeof value !== "object" || Array.isArray(value)) return null;
+  if (Object.keys(value).sort().join(",") !== "expectedRevision,removalId") return null;
+  const removalId = parseCanonicalUuid(Reflect.get(value, "removalId"));
+  const expectedRevision = Reflect.get(value, "expectedRevision");
   if (!removalId || !positiveInteger(expectedRevision)) return null;
   return { removalId, expectedRevision };
 }
 
 /** Parse one protocol or persisted receipt without trusting decoded JSON. */
 export function parsePlacementRemovalReceipt(value: unknown): PlacementRemovalReceipt | null {
-  if (!value || typeof value !== 'object' || Array.isArray(value)) return null;
-  const id = parseCanonicalUuid(Reflect.get(value, 'id'));
-  const placementId = parseCanonicalUuid(Reflect.get(value, 'placementId'));
-  const partId = parseCanonicalUuid(Reflect.get(value, 'partId'));
-  const itemId = parseCanonicalUuid(Reflect.get(value, 'itemId'));
-  const snapshotRev = Reflect.get(value, 'snapshotRev');
-  const blueprintTargetId = Reflect.get(value, 'blueprintTargetId');
-  const fixed = Reflect.get(value, 'fixed');
-  const position = Reflect.get(value, 'position');
-  const title = Reflect.get(value, 'title');
-  const removedAt = isoDate(Reflect.get(value, 'removedAt'));
-  const expiresAt = isoDate(Reflect.get(value, 'expiresAt'));
-  const rawRestoredAt = Reflect.get(value, 'restoredAt');
+  if (!value || typeof value !== "object" || Array.isArray(value)) return null;
+  const id = parseCanonicalUuid(Reflect.get(value, "id"));
+  const placementId = parseCanonicalUuid(Reflect.get(value, "placementId"));
+  const partId = parseCanonicalUuid(Reflect.get(value, "partId"));
+  const itemId = parseCanonicalUuid(Reflect.get(value, "itemId"));
+  const snapshotRev = Reflect.get(value, "snapshotRev");
+  const blueprintTargetId = Reflect.get(value, "blueprintTargetId");
+  const fixed = Reflect.get(value, "fixed");
+  const position = Reflect.get(value, "position");
+  const title = Reflect.get(value, "title");
+  const removedAt = isoDate(Reflect.get(value, "removedAt"));
+  const expiresAt = isoDate(Reflect.get(value, "expiresAt"));
+  const rawRestoredAt = Reflect.get(value, "restoredAt");
   const restoredAt = rawRestoredAt === null ? null : isoDate(rawRestoredAt);
   if (
-    !id || !placementId || !partId || !itemId ||
+    !id ||
+    !placementId ||
+    !partId ||
+    !itemId ||
     (snapshotRev !== null && !positiveInteger(snapshotRev)) ||
     (blueprintTargetId !== null &&
       parseAssessmentBlueprintId(blueprintTargetId) !== blueprintTargetId) ||
-    typeof fixed !== 'boolean' || !positiveInteger(position) || typeof title !== 'string' ||
-    !removedAt || !expiresAt || expiresAt <= removedAt ||
+    typeof fixed !== "boolean" ||
+    !positiveInteger(position) ||
+    typeof title !== "string" ||
+    !removedAt ||
+    !expiresAt ||
+    expiresAt <= removedAt ||
     (rawRestoredAt !== null && (!restoredAt || restoredAt < removedAt))
-  ) return null;
+  )
+    return null;
   return {
     id,
     placementId,
@@ -115,9 +123,9 @@ export function parsePlacementRemovalOrder(value: unknown): PlacementRemovalOrde
   if (!Array.isArray(value)) return null;
   const order: { id: string; position: number }[] = [];
   for (const input of value) {
-    if (!input || typeof input !== 'object' || Array.isArray(input)) return null;
-    const id = parseCanonicalUuid(Reflect.get(input, 'id'));
-    const position = Reflect.get(input, 'position');
+    if (!input || typeof input !== "object" || Array.isArray(input)) return null;
+    const id = parseCanonicalUuid(Reflect.get(input, "id"));
+    const position = Reflect.get(input, "position");
     if (!id || !positiveInteger(position) || order.some((row) => row.id === id)) return null;
     if (order.length && order[order.length - 1].position >= position) return null;
     order.push({ id, position });
@@ -126,10 +134,10 @@ export function parsePlacementRemovalOrder(value: unknown): PlacementRemovalOrde
 }
 
 function positiveInteger(value: unknown): value is number {
-  return typeof value === 'number' && Number.isSafeInteger(value) && value > 0;
+  return typeof value === "number" && Number.isSafeInteger(value) && value > 0;
 }
 
 function isoDate(value: unknown): string | null {
-  if (typeof value !== 'string' || !Number.isFinite(Date.parse(value))) return null;
+  if (typeof value !== "string" || !Number.isFinite(Date.parse(value))) return null;
   return new Date(value).toISOString() === value ? value : null;
 }

@@ -1,13 +1,13 @@
-import { sql } from 'drizzle-orm';
-import type { QflowDatabaseTransaction } from '../db.ts';
-import type { RequestContext } from '../tenants.ts';
-import type { QuestionBankQuery } from './question_bank_query.ts';
+import { sql } from "drizzle-orm";
+import type { QflowDatabaseTransaction } from "../db.ts";
+import type { RequestContext } from "../tenants.ts";
+import type { QuestionBankQuery } from "./question_bank_query.ts";
 import {
   enrichmentOverviewClassificationSql,
   parseOverviewCategory,
   parseOverviewCount,
   parseOverviewIdentity,
-} from './bank_enrichment_overview_sql.ts';
+} from "./bank_enrichment_overview_sql.ts";
 
 /** Topics overlap; each cell counts distinct questions within its subject and difficulty. */
 export async function loadEnrichmentOverviewTopics(
@@ -17,10 +17,11 @@ export async function loadEnrichmentOverviewTopics(
   schemeId: string,
 ) {
   const selected = query.enrichment?.topic;
-  if (selected && selected.kind !== 'value' && selected.kind !== 'unconstrained') return [];
-  const topicSelection = selected?.kind === 'value'
-    ? sql`AND "topicVersion" = ${selected.versionId} AND topic_id = ${selected.valueId}`
-    : sql``;
+  if (selected && selected.kind !== "value" && selected.kind !== "unconstrained") return [];
+  const topicSelection =
+    selected?.kind === "value"
+      ? sql`AND "topicVersion" = ${selected.versionId} AND topic_id = ${selected.valueId}`
+      : sql``;
   const rows = await tx.execute<Record<string, unknown>>(sql`
     WITH classified AS (${enrichmentOverviewClassificationSql(tx, ctx, query, schemeId)}),
     counts AS (

@@ -1,19 +1,23 @@
-import { getDb } from '../db.ts';
-import type { HttpHandler } from './route.ts';
-import { requireAuthContext } from '../tenants.ts';
-import { isCanonicalUuid } from '../uuid.ts';
-import { AssessmentQuestionOrderPreviews } from '../services/assessment_question_order_preview.ts';
+import { getDb } from "../db.ts";
+import type { HttpHandler } from "./route.ts";
+import { requireAuthContext } from "../tenants.ts";
+import { isCanonicalUuid } from "../uuid.ts";
+import { AssessmentQuestionOrderPreviews } from "../services/assessment_question_order_preview.ts";
 
 /** Generate a fresh author-only example for an exact saved version, without attempt persistence. */
 export const questionOrderPreviewHandlers = {
   async GET(ctx) {
     const query = new URL(ctx.req.url).searchParams;
-    const version = query.get('version');
-    const headers = { 'cache-control': 'private, no-store' };
+    const version = query.get("version");
+    const headers = { "cache-control": "private, no-store" };
     if (
-      !isCanonicalUuid(ctx.params.id) || !version || !/^[a-f0-9]{64}$/.test(version) ||
-      query.getAll('version').length !== 1 || [...query.keys()].some((key) => key !== 'version')
-    ) return Response.json({ error: 'invalid_input' }, { status: 400, headers });
+      !isCanonicalUuid(ctx.params.id) ||
+      !version ||
+      !/^[a-f0-9]{64}$/.test(version) ||
+      query.getAll("version").length !== 1 ||
+      [...query.keys()].some((key) => key !== "version")
+    )
+      return Response.json({ error: "invalid_input" }, { status: 400, headers });
     const result = await new AssessmentQuestionOrderPreviews(getDb(ctx)).preview(
       requireAuthContext(ctx.state),
       ctx.params.id,

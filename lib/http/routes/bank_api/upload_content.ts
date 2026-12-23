@@ -1,12 +1,12 @@
-import { getUpload } from '../../../uploads.ts';
-import { safeErrorSummary } from '../../../error_summary.ts';
-import { defineHttpRoute, type HttpRequest } from '../../route.ts';
-import { resolveStorage } from '../../../storage.ts';
-import { StorageObjectNotFoundError } from '../../../storage_contract.ts';
-import { requireAuthContext } from '../../../tenants.ts';
+import { getUpload } from "../../../uploads.ts";
+import { safeErrorSummary } from "../../../error_summary.ts";
+import { defineHttpRoute, type HttpRequest } from "../../route.ts";
+import { resolveStorage } from "../../../storage.ts";
+import { StorageObjectNotFoundError } from "../../../storage_contract.ts";
+import { requireAuthContext } from "../../../tenants.ts";
 
 /** Shared bank API endpoint contract and implementation. */
-export const uploadContentBankRoute = defineHttpRoute('/uploads/:id', {
+export const uploadContentBankRoute = defineHttpRoute("/uploads/:id", {
   GET: handleGET,
   HEAD: handleGET,
 });
@@ -18,8 +18,8 @@ export default function _() {
 async function handleGET(ctx: HttpRequest) {
   const auth = requireAuthContext(ctx.state);
   const result = await getUpload(auth, ctx.params.id);
-  if (result.status === 'forbidden') return new Response('Forbidden', { status: 403 });
-  if (result.status === 'not_found') return new Response('Not Found', { status: 404 });
+  if (result.status === "forbidden") return new Response("Forbidden", { status: 403 });
+  if (result.status === "not_found") return new Response("Not Found", { status: 404 });
   const upload = result.upload;
   try {
     const object = await resolveStorage(ctx.runtime).readObjectStream(upload.path);
@@ -36,7 +36,7 @@ async function handleGET(ctx: HttpRequest) {
         await object.body.cancel();
       } catch (cause: unknown) {
         (ctx.runtime.diagnostics ?? console).error(
-          'failed to cancel upload body after metadata mismatch',
+          "failed to cancel upload body after metadata mismatch",
           {
             ...mismatchFields,
             cause: safeErrorSummary(cause),
@@ -44,29 +44,29 @@ async function handleGET(ctx: HttpRequest) {
         );
       }
       (ctx.runtime.diagnostics ?? console).error(
-        'upload storage metadata mismatch',
+        "upload storage metadata mismatch",
         mismatchFields,
       );
-      return new Response('Internal Server Error', { status: 500 });
+      return new Response("Internal Server Error", { status: 500 });
     }
     return new Response(object.body, {
       headers: {
-        'content-type': object.contentType,
-        'cache-control': 'private, no-store, max-age=0',
-        'pragma': 'no-cache',
-        'content-security-policy':
+        "content-type": object.contentType,
+        "cache-control": "private, no-store, max-age=0",
+        pragma: "no-cache",
+        "content-security-policy":
           "default-src 'none'; script-src 'none'; frame-ancestors 'none'; sandbox",
-        'content-length': String(object.contentLength),
+        "content-length": String(object.contentLength),
       },
     });
   } catch (cause: unknown) {
-    (ctx.runtime.diagnostics ?? console).error('failed to read upload', {
+    (ctx.runtime.diagnostics ?? console).error("failed to read upload", {
       tenantId: auth.tenantId,
       uploadId: upload.id,
       cause: safeErrorSummary(cause),
     });
     return cause instanceof StorageObjectNotFoundError
-      ? new Response('Gone', { status: 410 })
-      : new Response('Internal Server Error', { status: 500 });
+      ? new Response("Gone", { status: 410 })
+      : new Response("Internal Server Error", { status: 500 });
   }
 }

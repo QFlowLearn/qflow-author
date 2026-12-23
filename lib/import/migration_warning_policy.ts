@@ -1,5 +1,5 @@
 /** Review severity shared by every migration warning policy. */
-export type MigrationWarningSeverity = 'info' | 'review' | 'correction';
+export type MigrationWarningSeverity = "info" | "review" | "correction";
 
 /** User-facing review and acceptance policy for one migration warning. */
 export type MigrationWarningPolicy = {

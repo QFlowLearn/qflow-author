@@ -1,13 +1,13 @@
-import type { ZipArchive } from '../../zip_archive.ts';
-import { normalizePath } from '../package_paths.ts';
-import type { ImportWarning } from '../types.ts';
+import type { ZipArchive } from "../../zip_archive.ts";
+import { normalizePath } from "../package_paths.ts";
+import type { ImportWarning } from "../types.ts";
 import {
   attr,
   childElements,
   findAllDescendantsByLocalName,
   localName,
   parseXml,
-} from '../xml_dom.ts';
+} from "../xml_dom.ts";
 
 /** One declared cartridge resource and its explicit dependency edges. */
 export type ManifestResource = {
@@ -23,26 +23,29 @@ export type ManifestResource = {
 
 /** Parse manifest declarations once, retaining dependency ownership. */
 export function parseManifestResources(doc: Document): ManifestResource[] {
-  return findAllDescendantsByLocalName(doc.documentElement ?? doc, 'resource').map((element) => ({
-    identifier: attr(element, 'identifier') ?? '',
-    type: attr(element, 'type') ?? '',
-    baseurl: normalizePath(attr(element, 'baseurl') ?? ''),
-    href: normalizePath(attr(element, 'href') ?? ''),
-    file: normalizePath(attr(element, 'file') ?? ''),
-    fileRefs: childElements(element).filter((child) => localName(child) === 'file')
-      .map((child) => normalizePath(attr(child, 'href') ?? '')).filter(Boolean),
-    dependencies: childElements(element).filter((child) => localName(child) === 'dependency')
-      .map((child) => attr(child, 'identifierref') ?? ''),
+  return findAllDescendantsByLocalName(doc.documentElement ?? doc, "resource").map((element) => ({
+    identifier: attr(element, "identifier") ?? "",
+    type: attr(element, "type") ?? "",
+    baseurl: normalizePath(attr(element, "baseurl") ?? ""),
+    href: normalizePath(attr(element, "href") ?? ""),
+    file: normalizePath(attr(element, "file") ?? ""),
+    fileRefs: childElements(element)
+      .filter((child) => localName(child) === "file")
+      .map((child) => normalizePath(attr(child, "href") ?? ""))
+      .filter(Boolean),
+    dependencies: childElements(element)
+      .filter((child) => localName(child) === "dependency")
+      .map((child) => attr(child, "identifierref") ?? ""),
   }));
 }
 
 type ResourceSelection =
   | {
-    readonly ok: true;
-    readonly primaryPath: string;
-    readonly paths: string[];
-    readonly warnings: ImportWarning[];
-  }
+      readonly ok: true;
+      readonly primaryPath: string;
+      readonly paths: string[];
+      readonly warnings: ImportWarning[];
+    }
   | { readonly ok: false; readonly warning: ImportWarning };
 
 /** Select one authoritative assessment payload and the files in its manifest dependency closure. */
@@ -53,7 +56,7 @@ export async function selectAssessmentResource(
 ): Promise<ResourceSelection> {
   const byId = new Map(resources.map((entry) => [entry.identifier, entry]));
   if (byId.size !== resources.length) {
-    return unsupported(resource, 'Manifest resource identifiers are duplicated.');
+    return unsupported(resource, "Manifest resource identifiers are duplicated.");
   }
   const closure: ManifestResource[] = [];
   const pending = [resource];
@@ -73,40 +76,42 @@ export async function selectAssessmentResource(
   }
   const native = [
     ...new Set(
-      closure.filter((entry) =>
-        entry !== resource && entry.type.toLowerCase().startsWith('associatedcontent/')
-      )
-        .flatMap((entry) => [entry.href, ...entry.fileRefs]).filter(isCanvasNativePath),
+      closure
+        .filter(
+          (entry) =>
+            entry !== resource && entry.type.toLowerCase().startsWith("associatedcontent/"),
+        )
+        .flatMap((entry) => [entry.href, ...entry.fileRefs])
+        .filter(isCanvasNativePath),
     ),
   ];
   if (native.length > 1) {
-    return unsupported(resource, 'The Canvas assessment has multiple native question payloads.');
+    return unsupported(resource, "The Canvas assessment has multiple native question payloads.");
   }
-  const primary = native[0] ??
-    [resource.href, resource.file, ...resource.fileRefs].find(isAssessmentFile);
-  if (!primary) return unsupported(resource, 'The resource declares no assessment file.');
+  const primary =
+    native[0] ?? [resource.href, resource.file, ...resource.fileRefs].find(isAssessmentFile);
+  if (!primary) return unsupported(resource, "The resource declares no assessment file.");
   const primaryPath = existingPath(zip, resource, primary);
   if (!primaryPath) {
     return {
       ok: false,
       warning: {
-        code: 'IMSCC_RESOURCE_MISSING',
-        message:
-          `Assessment resource ${resource.identifier}: declared assessment file ${primary} is missing.`,
+        code: "IMSCC_RESOURCE_MISSING",
+        message: `Assessment resource ${resource.identifier}: declared assessment file ${primary} is missing.`,
       },
     };
   }
   if (native.length) {
     const file = zip.file(primaryPath);
     if (!file) return unsupported(resource, `Declared native payload ${primaryPath} is missing.`);
-    const document = parseXml(await file.async('string'), 'Canvas native assessment');
+    const document = parseXml(await file.async("string"), "Canvas native assessment");
     if (
-      localName(document.documentElement) !== 'questestinterop' ||
-      !findAllDescendantsByLocalName(document.documentElement, 'item').length
+      localName(document.documentElement) !== "questestinterop" ||
+      !findAllDescendantsByLocalName(document.documentElement, "item").length
     ) {
       return unsupported(
         resource,
-        'The declared Canvas native payload contains no supported question document.',
+        "The declared Canvas native payload contains no supported question document.",
       );
     }
   }
@@ -118,19 +123,19 @@ export async function selectAssessmentResource(
       if (path) paths.add(path);
       else {
         warnings.push({
-          code: 'IMSCC_RESOURCE_MISSING',
+          code: "IMSCC_RESOURCE_MISSING",
           message: `Declared resource file ${declared} is missing.`,
         });
       }
     }
   }
   if (
-    closure.some((entry) => entry.fileRefs.some((path) => path.endsWith('/assessment_meta.xml')))
+    closure.some((entry) => entry.fileRefs.some((path) => path.endsWith("/assessment_meta.xml")))
   ) {
     warnings.push({
-      code: 'CANVAS_ASSESSMENT_SETTINGS_REVIEW',
+      code: "CANVAS_ASSESSMENT_SETTINGS_REVIEW",
       message:
-        'Canvas quiz settings are preserved in the original package. Review timing, attempts and feedback-release settings before delivery.',
+        "Canvas quiz settings are preserved in the original package. Review timing, attempts and feedback-release settings before delivery.",
     });
   }
   return { ok: true, primaryPath, paths: [...paths], warnings };
@@ -148,7 +153,7 @@ export function isCanvasNativePath(path: string): boolean {
 
 function existingPath(zip: ZipArchive, resource: ManifestResource, path: string): string | null {
   if (zip.file(path)) return path;
-  const based = resource.baseurl ? normalizePath(`${resource.baseurl}/${path}`) : '';
+  const based = resource.baseurl ? normalizePath(`${resource.baseurl}/${path}`) : "";
   return based && zip.file(based) ? based : null;
 }
 
@@ -156,7 +161,7 @@ function unsupported(resource: ManifestResource, detail: string): ResourceSelect
   return {
     ok: false,
     warning: {
-      code: 'IMSCC_RESOURCE_UNSUPPORTED',
+      code: "IMSCC_RESOURCE_UNSUPPORTED",
       message: `Assessment resource ${resource.identifier}: ${detail}`,
     },
   };

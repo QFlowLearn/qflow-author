@@ -1,9 +1,9 @@
-import { useEffect, useLayoutEffect, useRef, useState } from 'preact/hooks';
-import type { AssessmentArrangementSnapshot } from '../../lib/assessment_arrangement_version.ts';
-import type { AssessmentArrangementSaveCommand } from '../../lib/client/assessment_arrangement_save.ts';
+import { useEffect, useLayoutEffect, useRef, useState } from "preact/hooks";
+import type { AssessmentArrangementSnapshot } from "../../lib/assessment_arrangement_version.ts";
+import type { AssessmentArrangementSaveCommand } from "../../lib/client/assessment_arrangement_save.ts";
 
 /** Save notices preserve the distinction between committed and newer local edits. */
-export type ArrangementSaveNotice = 'saved' | 'newerEdits' | 'conflict' | 'failed' | null;
+export type ArrangementSaveNotice = "saved" | "newerEdits" | "conflict" | "failed" | null;
 
 /** Keep local edits independent of the captured command and authoritative saved version. */
 export function useAssessmentArrangementSave(
@@ -43,9 +43,8 @@ export function useAssessmentArrangementSave(
     setSaving(true);
     setNotice(null);
     try {
-      const { saveAssessmentArrangement } = await import(
-        '../../lib/client/assessment_arrangement_save.ts'
-      );
+      const { saveAssessmentArrangement } =
+        await import("../../lib/client/assessment_arrangement_save.ts");
       if (controller.signal.aborted) return;
       const result = await saveAssessmentArrangement(assessmentId, command, controller.signal);
       if (!alive.current || controller.signal.aborted) return;
@@ -54,14 +53,14 @@ export function useAssessmentArrangementSave(
         retry.current = null;
         const snapshot = JSON.stringify(command.parts);
         setSavedParts(snapshot);
-        setNotice(JSON.stringify(latestParts.current) === snapshot ? 'saved' : 'newerEdits');
-      } else if (result.kind !== 'cancelled') {
-        if (result.kind !== 'uncertain') retry.current = null;
-        setNotice(result.kind === 'conflict' ? 'conflict' : 'failed');
+        setNotice(JSON.stringify(latestParts.current) === snapshot ? "saved" : "newerEdits");
+      } else if (result.kind !== "cancelled") {
+        if (result.kind !== "uncertain") retry.current = null;
+        setNotice(result.kind === "conflict" ? "conflict" : "failed");
       }
     } catch (_cause: unknown) {
       // Loading the deferred adapter can fail too; keep the exact command available to retry.
-      if (alive.current && !controller.signal.aborted) setNotice('failed');
+      if (alive.current && !controller.signal.aborted) setNotice("failed");
     } finally {
       inFlight.current = null;
       if (alive.current) setSaving(false);

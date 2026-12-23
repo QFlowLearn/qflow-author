@@ -1,39 +1,39 @@
-import { safeErrorSummary } from '../error_summary.ts';
+import { safeErrorSummary } from "../error_summary.ts";
 import {
   provisionLocalUser,
   type ProvisionLocalUserWithWorkspaceResult,
-} from './account_provisioning.ts';
-import type { SignupWelcomeEmailInput, TransactionalEmailDeliveryResult } from './email.ts';
-import { parseEmailAddress } from './email_address.ts';
-import type { InterfaceLocale } from '../i18n/locale.ts';
+} from "./account_provisioning.ts";
+import type { SignupWelcomeEmailInput, TransactionalEmailDeliveryResult } from "./email.ts";
+import { parseEmailAddress } from "./email_address.ts";
+import type { InterfaceLocale } from "../i18n/locale.ts";
 
 /** Complete typed outcome of public password signup before HTTP projection. */
 export type CompletePasswordSignupResult =
   | {
-    readonly ok: true;
-    readonly code: 'account_created';
-    readonly userId: string;
-    readonly tenantId: string;
-    readonly session: {
-      readonly token: string;
-      readonly expiresAt: Date;
+      readonly ok: true;
+      readonly code: "account_created";
+      readonly userId: string;
+      readonly tenantId: string;
+      readonly session: {
+        readonly token: string;
+        readonly expiresAt: Date;
+      };
+    }
+  | {
+      readonly ok: true;
+      readonly code: "account_created_session_failed";
+      readonly userId: string;
+      readonly tenantId: string;
+    }
+  | {
+      readonly ok: false;
+      readonly code: "invite_required" | "invalid_email" | "email_exists" | "unavailable";
+    }
+  | {
+      readonly ok: false;
+      readonly code: "invalid_password";
+      readonly issues: ReadonlyArray<string>;
     };
-  }
-  | {
-    readonly ok: true;
-    readonly code: 'account_created_session_failed';
-    readonly userId: string;
-    readonly tenantId: string;
-  }
-  | {
-    readonly ok: false;
-    readonly code: 'invite_required' | 'invalid_email' | 'email_exists' | 'unavailable';
-  }
-  | {
-    readonly ok: false;
-    readonly code: 'invalid_password';
-    readonly issues: ReadonlyArray<string>;
-  };
 
 /** Post-provisioning capabilities required to finish a password signup. */
 export type PasswordSignupDependencies = {
@@ -63,14 +63,14 @@ export async function completePasswordSignup(
     readonly userAgent: string | null;
     readonly clientIp: string | null;
     readonly replaceToken: string | null;
-    readonly welcomeSource: SignupWelcomeEmailInput['source'];
+    readonly welcomeSource: SignupWelcomeEmailInput["source"];
     readonly interfaceLocale: InterfaceLocale;
   },
   dependencies: PasswordSignupDependencies,
 ): Promise<CompletePasswordSignupResult> {
-  if (input.hostTenantId) return { ok: false, code: 'invite_required' };
+  if (input.hostTenantId) return { ok: false, code: "invite_required" };
   const email = parseEmailAddress(input.email);
-  if (!email) return { ok: false, code: 'invalid_email' };
+  if (!email) return { ok: false, code: "invalid_email" };
 
   let created: ProvisionLocalUserWithWorkspaceResult;
   try {
@@ -78,15 +78,17 @@ export async function completePasswordSignup(
       email,
       password: input.password,
       displayName: input.displayName,
-      workspace: { name: 'Workspace', role: 'owner' },
+      workspace: { name: "Workspace", role: "owner" },
       interfaceLocale: input.interfaceLocale,
     });
   } catch (cause: unknown) {
-    console.error(JSON.stringify({
-      event: 'signup_account_provisioning_failed',
-      cause: safeErrorSummary(cause),
-    }));
-    return { ok: false, code: 'unavailable' };
+    console.error(
+      JSON.stringify({
+        event: "signup_account_provisioning_failed",
+        cause: safeErrorSummary(cause),
+      }),
+    );
+    return { ok: false, code: "unavailable" };
   }
   if (!created.ok) return created;
 
@@ -100,16 +102,18 @@ export async function completePasswordSignup(
       replaceToken: input.replaceToken,
     });
   } catch (cause: unknown) {
-    console.error(JSON.stringify({
-      event: 'signup_session_creation_failed',
-      userId: created.userId,
-      tenantId: created.tenantId,
-      cause: safeErrorSummary(cause),
-    }));
+    console.error(
+      JSON.stringify({
+        event: "signup_session_creation_failed",
+        userId: created.userId,
+        tenantId: created.tenantId,
+        cause: safeErrorSummary(cause),
+      }),
+    );
     await sendWelcomeEmail(dependencies, input, email, created);
     return {
       ok: true,
-      code: 'account_created_session_failed',
+      code: "account_created_session_failed",
       userId: created.userId,
       tenantId: created.tenantId,
     };
@@ -118,7 +122,7 @@ export async function completePasswordSignup(
   await sendWelcomeEmail(dependencies, input, email, created);
   return {
     ok: true,
-    code: 'account_created',
+    code: "account_created",
     userId: created.userId,
     tenantId: created.tenantId,
     session,
@@ -129,7 +133,7 @@ async function sendWelcomeEmail(
   dependencies: PasswordSignupDependencies,
   input: {
     readonly displayName: string | null;
-    readonly welcomeSource: SignupWelcomeEmailInput['source'];
+    readonly welcomeSource: SignupWelcomeEmailInput["source"];
     readonly interfaceLocale: InterfaceLocale;
   },
   email: string,
@@ -145,11 +149,13 @@ async function sendWelcomeEmail(
       interfaceLocale: input.interfaceLocale,
     });
   } catch (cause: unknown) {
-    console.error(JSON.stringify({
-      event: 'signup_welcome_email_failed',
-      userId: created.userId,
-      tenantId: created.tenantId,
-      cause: safeErrorSummary(cause),
-    }));
+    console.error(
+      JSON.stringify({
+        event: "signup_welcome_email_failed",
+        userId: created.userId,
+        tenantId: created.tenantId,
+        cause: safeErrorSummary(cause),
+      }),
+    );
   }
 }

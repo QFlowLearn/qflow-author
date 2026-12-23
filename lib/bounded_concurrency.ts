@@ -5,7 +5,7 @@ export async function mapConcurrentBounded<Input, Output>(
   transform: (input: Input, index: number) => Promise<Output>,
 ): Promise<Output[]> {
   if (!Number.isInteger(options.concurrency) || options.concurrency < 1) {
-    throw new Error('Bounded concurrency must be a positive integer.');
+    throw new Error("Bounded concurrency must be a positive integer.");
   }
   if (inputs.length === 0) return [];
 
@@ -16,7 +16,7 @@ export async function mapConcurrentBounded<Input, Output>(
       const index = nextIndex;
       nextIndex += 1;
       const input = inputs[index];
-      if (input === undefined) throw new Error('Bounded concurrency input is missing.');
+      if (input === undefined) throw new Error("Bounded concurrency input is missing.");
       outputs[index] = await transform(input, index);
     }
   }

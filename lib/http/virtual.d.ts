@@ -1,4 +1,4 @@
-declare module 'virtual:qflow-assets' {
+declare module "virtual:qflow-assets" {
   export const edgeBuild: boolean;
   export const developmentOrigin: string | undefined;
   export const appAssets: {

@@ -1,7 +1,7 @@
-import type { ComponentChildren, VNode } from 'preact';
-import { createIntl, createIntlCache, type IntlShape } from '@formatjs/intl';
-import type { InterfaceLocale } from './locale.ts';
-import { NAMED_FORMATS } from './formats.ts';
+import type { ComponentChildren, VNode } from "preact";
+import { createIntl, createIntlCache, type IntlShape } from "@formatjs/intl";
+import type { InterfaceLocale } from "./locale.ts";
+import { NAMED_FORMATS } from "./formats.ts";
 
 /** Catalog entries grouped by namespace. Values are ICU message strings. */
 export type MessageCatalog = Readonly<Record<string, Readonly<Record<string, string>>>>;
@@ -36,19 +36,22 @@ export function createI18n(locale: InterfaceLocale, catalog: MessageCatalog): I1
       messages[key] = message;
     }
   }
-  const intl: IntlShape<VNode> = createIntl<VNode>({
-    locale,
-    messages,
-    timeZone: 'UTC',
-    formats: {
-      date: { date: NAMED_FORMATS.date },
-      time: { time: NAMED_FORMATS.time },
-      number: { integer: NAMED_FORMATS.integer },
+  const intl: IntlShape<VNode> = createIntl<VNode>(
+    {
+      locale,
+      messages,
+      timeZone: "UTC",
+      formats: {
+        date: { date: NAMED_FORMATS.date },
+        time: { time: NAMED_FORMATS.time },
+        number: { integer: NAMED_FORMATS.integer },
+      },
+      onError(error) {
+        throw error;
+      },
     },
-    onError(error) {
-      throw error;
-    },
-  }, createIntlCache());
+    createIntlCache(),
+  );
   return {
     locale,
     t(id, values) {
@@ -62,16 +65,16 @@ export function createI18n(locale: InterfaceLocale, catalog: MessageCatalog): I1
       return intl.formatMessage<VNode, VNode>({ id, defaultMessage: message }, values);
     },
     formatDate: (value, options) =>
-      new Intl.DateTimeFormat(locale, { timeZone: 'UTC', ...options }).format(value),
-    formatDateNamed: (value) => intl.formatDate(value, { format: 'date' }),
+      new Intl.DateTimeFormat(locale, { timeZone: "UTC", ...options }).format(value),
+    formatDateNamed: (value) => intl.formatDate(value, { format: "date" }),
     formatTime: (value, options) =>
-      new Intl.DateTimeFormat(locale, { timeZone: 'UTC', ...options }).format(value),
-    formatTimeNamed: (value) => intl.formatTime(value, { format: 'time' }),
+      new Intl.DateTimeFormat(locale, { timeZone: "UTC", ...options }).format(value),
+    formatTimeNamed: (value) => intl.formatTime(value, { format: "time" }),
     formatRelativeTime: (value, unit) =>
-      new Intl.RelativeTimeFormat(locale, { numeric: 'auto' }).format(value, unit),
+      new Intl.RelativeTimeFormat(locale, { numeric: "auto" }).format(value, unit),
     formatNumber: (value, options) => new Intl.NumberFormat(locale, options).format(value),
-    formatNumberNamed: (value) => intl.formatNumber(value, { format: 'integer' }),
-    formatPercent: (value) => new Intl.NumberFormat(locale, { style: 'percent' }).format(value),
+    formatNumberNamed: (value) => intl.formatNumber(value, { format: "integer" }),
+    formatPercent: (value) => new Intl.NumberFormat(locale, { style: "percent" }).format(value),
     formatList: (value) => new Intl.ListFormat(locale).format(value),
     collator: new Intl.Collator(locale),
   };

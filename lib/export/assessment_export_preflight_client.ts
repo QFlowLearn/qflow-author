@@ -1,21 +1,21 @@
-import type { AssessmentExportRequirementSelection } from './assessment_export_http.ts';
-import { setAssessmentExportRequirementQuery } from './assessment_export_http.ts';
+import type { AssessmentExportRequirementSelection } from "./assessment_export_http.ts";
+import { setAssessmentExportRequirementQuery } from "./assessment_export_http.ts";
 import type {
   AssessmentExportAcknowledgementToken,
   AssessmentExportOutcome,
   AssessmentExportPreflightId,
   AssessmentExportSourceScoring,
-} from './assessment_export_preflight.ts';
-import type { SelectableAssessmentExportTargetId } from './assessment_export_targets.ts';
-import { resolveAssessmentExportTarget } from './assessment_export_targets.ts';
+} from "./assessment_export_preflight.ts";
+import type { SelectableAssessmentExportTargetId } from "./assessment_export_targets.ts";
+import { resolveAssessmentExportTarget } from "./assessment_export_targets.ts";
 
 /** Mapping evidence rendered by the destination preflight workspace. */
 export type AssessmentExportPreflightMappingView = {
   readonly index: number;
   readonly sourceInteraction: string;
   readonly emittedInteraction: string;
-  readonly fidelity: 'exact' | 'normalized' | 'lossy';
-  readonly scoring: 'automatic' | 'manual' | 'unscored';
+  readonly fidelity: "exact" | "normalized" | "lossy";
+  readonly scoring: "automatic" | "manual" | "unscored";
   readonly sourceScoring: AssessmentExportSourceScoring;
   readonly fallback: string | null;
   readonly affectedPaths: readonly string[];
@@ -24,11 +24,11 @@ export type AssessmentExportPreflightMappingView = {
 
 /** Item evidence rendered by the destination preflight workspace. */
 export type AssessmentExportPreflightItemView = {
-  readonly _tag: 'Preserved' | 'Transformed' | 'Warning' | 'Blocked';
+  readonly _tag: "Preserved" | "Transformed" | "Warning" | "Blocked";
   readonly itemId: string;
   readonly itemIdentifier: string;
   readonly title: string;
-  readonly fidelity: 'exact' | 'normalized' | 'lossy' | 'canonical' | 'unresolved';
+  readonly fidelity: "exact" | "normalized" | "lossy" | "canonical" | "unresolved";
   readonly mappings: readonly AssessmentExportPreflightMappingView[];
   readonly affectedPaths: readonly string[];
   readonly diagnosticCodes: readonly string[];
@@ -36,8 +36,8 @@ export type AssessmentExportPreflightItemView = {
 
 /** Safe requirement change rendered by the destination preflight workspace. */
 export type AssessmentExportRepairView = {
-  readonly _tag: 'AcceptManualScoring' | 'AcceptDiagnosedFallbacks';
-  readonly id: 'accept-manual-scoring' | 'accept-diagnosed-fallbacks';
+  readonly _tag: "AcceptManualScoring" | "AcceptDiagnosedFallbacks";
+  readonly id: "accept-manual-scoring" | "accept-diagnosed-fallbacks";
   readonly affectedItemIds: readonly string[];
 };
 
@@ -56,26 +56,26 @@ type AssessmentExportPreflightViewBase = {
 /** Parsed protocol projection consumed by the destination preflight workspace. */
 export type AssessmentExportPreflightView =
   | (AssessmentExportPreflightViewBase & {
-    readonly _tag: 'Evaluated';
-    readonly artifact: {
-      readonly filename: string;
-      readonly mediaType: string;
-      readonly byteLength: number;
-    };
-  })
+      readonly _tag: "Evaluated";
+      readonly artifact: {
+        readonly filename: string;
+        readonly mediaType: string;
+        readonly byteLength: number;
+      };
+    })
   | (AssessmentExportPreflightViewBase & {
-    readonly _tag: 'BuildBlocked';
-    readonly overallOutcome: 'blocked';
-    readonly artifact: null;
-  });
+      readonly _tag: "BuildBlocked";
+      readonly overallOutcome: "blocked";
+      readonly artifact: null;
+    });
 
 /** Typed result of loading current destination preflight from the HTTP boundary. */
 export type LoadAssessmentExportPreflightResult =
   | { readonly ok: true; readonly preflight: AssessmentExportPreflightView }
   | {
-    readonly ok: false;
-    readonly error: AssessmentExportPreflightFailure;
-  };
+      readonly ok: false;
+      readonly error: AssessmentExportPreflightFailure;
+    };
 
 export type AssessmentExportPreflightFailure = {
   readonly code: AssessmentExportPreflightErrorCode;
@@ -83,9 +83,9 @@ export type AssessmentExportPreflightFailure = {
 };
 
 export type AssessmentExportPreflightErrorCode =
-  | 'PreflightRequestFailed'
-  | 'PreflightFailed'
-  | 'InvalidPreflightResponse';
+  | "PreflightRequestFailed"
+  | "PreflightFailed"
+  | "InvalidPreflightResponse";
 
 /** Executes and parses destination preflight for one explicit target and requirement selection. */
 export async function loadAssessmentExportPreflight(
@@ -95,17 +95,17 @@ export async function loadAssessmentExportPreflight(
   options: { readonly signal?: AbortSignal } = {},
 ): Promise<LoadAssessmentExportPreflightResult> {
   const url = new URL(`/api/assessments/${assessmentId}/validate`, globalThis.location.origin);
-  url.searchParams.set('target', targetId);
+  url.searchParams.set("target", targetId);
   setAssessmentExportRequirementQuery(url, selection);
   let response: Response;
   try {
     response = await fetch(url, { signal: options.signal });
   } catch (cause: unknown) {
-    if (cause instanceof DOMException && cause.name === 'AbortError') throw cause;
+    if (cause instanceof DOMException && cause.name === "AbortError") throw cause;
     return {
       ok: false,
       error: {
-        code: 'PreflightRequestFailed',
+        code: "PreflightRequestFailed",
       },
     };
   }
@@ -128,9 +128,10 @@ function parsePreflightSuccess(input: unknown): LoadAssessmentExportPreflightRes
   const packageDiagnosticCodes = parseStringArray(preflight.packageDiagnosticCodes);
   const warningCodes = parseStringArray(preflight.warningCodes);
   const artifact = preflight.artifact === null ? null : parseArtifact(preflight.artifact);
-  const acknowledgementToken = preflight.acknowledgementToken === null
-    ? null
-    : parseAcknowledgementToken(preflight.acknowledgementToken);
+  const acknowledgementToken =
+    preflight.acknowledgementToken === null
+      ? null
+      : parseAcknowledgementToken(preflight.acknowledgementToken);
   if (
     !preflightId ||
     !destinationId ||
@@ -140,12 +141,12 @@ function parsePreflightSuccess(input: unknown): LoadAssessmentExportPreflightRes
     !packageDiagnosticCodes ||
     !warningCodes ||
     (preflight.acknowledgementToken !== null && !acknowledgementToken) ||
-    typeof preflight.targetContractId !== 'string' ||
-    (tag !== 'Evaluated' && tag !== 'BuildBlocked') ||
-    (tag === 'Evaluated' && artifact === null) ||
-    (tag === 'BuildBlocked' && (overallOutcome !== 'blocked' || artifact !== null)) ||
-    (overallOutcome === 'warning' && acknowledgementToken === null) ||
-    (overallOutcome !== 'warning' && acknowledgementToken !== null)
+    typeof preflight.targetContractId !== "string" ||
+    (tag !== "Evaluated" && tag !== "BuildBlocked") ||
+    (tag === "Evaluated" && artifact === null) ||
+    (tag === "BuildBlocked" && (overallOutcome !== "blocked" || artifact !== null)) ||
+    (overallOutcome === "warning" && acknowledgementToken === null) ||
+    (overallOutcome !== "warning" && acknowledgementToken !== null)
   ) {
     return invalidPreflightResponse();
   }
@@ -169,12 +170,11 @@ function parsePreflightSuccess(input: unknown): LoadAssessmentExportPreflightRes
 
 function parsePreflightFailure(input: unknown): LoadAssessmentExportPreflightResult {
   const record = parseRecord(input);
-  const diagnosticCode = record && isStableAssessmentExportDiagnosticCode(record.error)
-    ? record.error
-    : undefined;
+  const diagnosticCode =
+    record && isStableAssessmentExportDiagnosticCode(record.error) ? record.error : undefined;
   const error: AssessmentExportPreflightFailure = diagnosticCode
-    ? { code: 'PreflightFailed', diagnosticCode }
-    : { code: 'PreflightFailed' };
+    ? { code: "PreflightFailed", diagnosticCode }
+    : { code: "PreflightFailed" };
   return {
     ok: false,
     error,
@@ -190,16 +190,20 @@ function parseItem(input: unknown): AssessmentExportPreflightItemView | null {
   const affectedPaths = parseStringArray(record.affectedPaths);
   const diagnosticCodes = parseStringArray(record.diagnosticCodes);
   if (
-    (tag !== 'Preserved' && tag !== 'Transformed' && tag !== 'Warning' && tag !== 'Blocked') ||
-    typeof record.itemId !== 'string' ||
-    typeof record.itemIdentifier !== 'string' ||
-    typeof record.title !== 'string' ||
-    (fidelity !== 'exact' && fidelity !== 'normalized' && fidelity !== 'lossy' &&
-      fidelity !== 'canonical' && fidelity !== 'unresolved') ||
+    (tag !== "Preserved" && tag !== "Transformed" && tag !== "Warning" && tag !== "Blocked") ||
+    typeof record.itemId !== "string" ||
+    typeof record.itemIdentifier !== "string" ||
+    typeof record.title !== "string" ||
+    (fidelity !== "exact" &&
+      fidelity !== "normalized" &&
+      fidelity !== "lossy" &&
+      fidelity !== "canonical" &&
+      fidelity !== "unresolved") ||
     !mappings ||
     !affectedPaths ||
     !diagnosticCodes
-  ) return null;
+  )
+    return null;
   return {
     _tag: tag,
     itemId: record.itemId,
@@ -221,17 +225,18 @@ function parseMapping(input: unknown): AssessmentExportPreflightMappingView | nu
   const affectedPaths = parseStringArray(record.affectedPaths);
   const diagnosticCodes = parseStringArray(record.diagnosticCodes);
   if (
-    typeof record.index !== 'number' ||
+    typeof record.index !== "number" ||
     !Number.isInteger(record.index) ||
-    typeof record.sourceInteraction !== 'string' ||
-    typeof record.emittedInteraction !== 'string' ||
-    (fidelity !== 'exact' && fidelity !== 'normalized' && fidelity !== 'lossy') ||
-    (scoring !== 'automatic' && scoring !== 'manual' && scoring !== 'unscored') ||
-    (sourceScoring !== 'automatic' && sourceScoring !== 'manual-or-unscored') ||
-    (record.fallback !== undefined && typeof record.fallback !== 'string') ||
+    typeof record.sourceInteraction !== "string" ||
+    typeof record.emittedInteraction !== "string" ||
+    (fidelity !== "exact" && fidelity !== "normalized" && fidelity !== "lossy") ||
+    (scoring !== "automatic" && scoring !== "manual" && scoring !== "unscored") ||
+    (sourceScoring !== "automatic" && sourceScoring !== "manual-or-unscored") ||
+    (record.fallback !== undefined && typeof record.fallback !== "string") ||
     !affectedPaths ||
     !diagnosticCodes
-  ) return null;
+  )
+    return null;
   return {
     index: record.index,
     sourceInteraction: record.sourceInteraction,
@@ -239,7 +244,7 @@ function parseMapping(input: unknown): AssessmentExportPreflightMappingView | nu
     fidelity,
     scoring,
     sourceScoring,
-    fallback: typeof record.fallback === 'string' ? record.fallback : null,
+    fallback: typeof record.fallback === "string" ? record.fallback : null,
     affectedPaths,
     diagnosticCodes,
   };
@@ -249,19 +254,22 @@ function parseRepair(input: unknown): AssessmentExportRepairView | null {
   const record = parseRecord(input);
   const affectedItemIds = parseStringArray(record?.affectedItemIds);
   if (
-    !record || !affectedItemIds || typeof record.label !== 'string' ||
-    typeof record.consequence !== 'string'
-  ) return null;
+    !record ||
+    !affectedItemIds ||
+    typeof record.label !== "string" ||
+    typeof record.consequence !== "string"
+  )
+    return null;
   switch (record._tag) {
-    case 'AcceptManualScoring':
-      if (record.id !== 'accept-manual-scoring') return null;
+    case "AcceptManualScoring":
+      if (record.id !== "accept-manual-scoring") return null;
       return {
         _tag: record._tag,
         id: record.id,
         affectedItemIds,
       };
-    case 'AcceptDiagnosedFallbacks':
-      if (record.id !== 'accept-diagnosed-fallbacks') return null;
+    case "AcceptDiagnosedFallbacks":
+      if (record.id !== "accept-diagnosed-fallbacks") return null;
       return {
         _tag: record._tag,
         id: record.id,
@@ -272,16 +280,17 @@ function parseRepair(input: unknown): AssessmentExportRepairView | null {
   }
 }
 
-function parseArtifact(input: unknown): AssessmentExportPreflightView['artifact'] | null {
+function parseArtifact(input: unknown): AssessmentExportPreflightView["artifact"] | null {
   const record = parseRecord(input);
   if (
     !record ||
-    typeof record.filename !== 'string' ||
-    typeof record.mediaType !== 'string' ||
-    typeof record.byteLength !== 'number' ||
+    typeof record.filename !== "string" ||
+    typeof record.mediaType !== "string" ||
+    typeof record.byteLength !== "number" ||
     !Number.isSafeInteger(record.byteLength) ||
     record.byteLength < 0
-  ) return null;
+  )
+    return null;
   return {
     filename: record.filename,
     mediaType: record.mediaType,
@@ -290,37 +299,36 @@ function parseArtifact(input: unknown): AssessmentExportPreflightView['artifact'
 }
 
 function parseDestinationId(input: unknown): SelectableAssessmentExportTargetId | null {
-  if (typeof input !== 'string') return null;
+  if (typeof input !== "string") return null;
   const resolved = resolveAssessmentExportTarget(input);
   return resolved.ok ? resolved.target.id : null;
 }
 
 function parseOutcome(input: unknown): AssessmentExportOutcome | null {
   if (
-    input === 'preserved' ||
-    input === 'transformed' ||
-    input === 'warning' ||
-    input === 'blocked'
-  ) return input;
+    input === "preserved" ||
+    input === "transformed" ||
+    input === "warning" ||
+    input === "blocked"
+  )
+    return input;
   return null;
 }
 
 function parseContentId(input: unknown): AssessmentExportPreflightId | null {
-  if (typeof input !== 'string' || !/^[a-f0-9]{64}$/.test(input)) return null;
+  if (typeof input !== "string" || !/^[a-f0-9]{64}$/.test(input)) return null;
   // SAFETY: The content-addressed identifier pattern was established above.
   return input as AssessmentExportPreflightId;
 }
 
-function parseAcknowledgementToken(
-  input: unknown,
-): AssessmentExportAcknowledgementToken | null {
-  if (typeof input !== 'string' || !/^[a-f0-9]{64}$/.test(input)) return null;
+function parseAcknowledgementToken(input: unknown): AssessmentExportAcknowledgementToken | null {
+  if (typeof input !== "string" || !/^[a-f0-9]{64}$/.test(input)) return null;
   // SAFETY: Acknowledgement tokens use the same SHA-256 content identifier invariant.
   return input as AssessmentExportAcknowledgementToken;
 }
 
 function parseStringArray(input: unknown): readonly string[] | null {
-  if (!Array.isArray(input) || !input.every((entry) => typeof entry === 'string')) return null;
+  if (!Array.isArray(input) || !input.every((entry) => typeof entry === "string")) return null;
   return input;
 }
 
@@ -339,20 +347,20 @@ function parseArray<T>(
 }
 
 function parseRecord(input: unknown): Record<string, unknown> | null {
-  if (typeof input !== 'object' || input === null || Array.isArray(input)) return null;
+  if (typeof input !== "object" || input === null || Array.isArray(input)) return null;
   // SAFETY: The value is now known to be a non-null, non-array object with unknown properties.
   return input as Record<string, unknown>;
 }
 
 export function isStableAssessmentExportDiagnosticCode(input: unknown): input is string {
-  return typeof input === 'string' && input.length > 0;
+  return typeof input === "string" && input.length > 0;
 }
 
 function invalidPreflightResponse(): LoadAssessmentExportPreflightResult {
   return {
     ok: false,
     error: {
-      code: 'InvalidPreflightResponse',
+      code: "InvalidPreflightResponse",
     },
   };
 }

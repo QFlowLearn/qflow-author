@@ -1,5 +1,5 @@
-import { DOMParser as XmldomParser } from '@xmldom/xmldom';
-import { normalizeXmlForParsing } from './xml.ts';
+import { DOMParser as XmldomParser } from "@xmldom/xmldom";
+import { normalizeXmlForParsing } from "./xml.ts";
 
 export type QtiValidationError = { line: number; col: number; message: string };
 export type QtiValidationResult = { ok: boolean; errors: QtiValidationError[] };
@@ -24,11 +24,13 @@ function validateXmlWellFormed(xml: string): QtiValidationResult {
         fatalError: (message: string) => errors.push(message),
       },
     });
-    const doc = (parser as unknown as {
-      parseFromString(source: string, mimeType: string): Document;
-    }).parseFromString(normalizeXmlForParsing(xml), 'text/xml');
+    const doc = (
+      parser as unknown as {
+        parseFromString(source: string, mimeType: string): Document;
+      }
+    ).parseFromString(normalizeXmlForParsing(xml), "text/xml");
     if (errors.length) return validationError(errors[0]);
-    if (!doc.documentElement) return validationError('XML document is empty.');
+    if (!doc.documentElement) return validationError("XML document is empty.");
     return { ok: true, errors: [] };
   } catch (error) {
     return validationError(error instanceof Error ? error.message : String(error));

@@ -2,36 +2,36 @@ declare const exportActorIdBrand: unique symbol;
 
 /** Authenticated actor identity recorded when an author permits an export consequence. */
 export type ExportActorId = string & {
-  readonly [exportActorIdBrand]: 'ExportActorId';
+  readonly [exportActorIdBrand]: "ExportActorId";
 };
 
 /** Scoring semantics that the selected export must preserve or explicitly disclose. */
 export type AssessmentExportScoringRequirement =
-  | { readonly _tag: 'AutomaticScoringRequired' }
+  | { readonly _tag: "AutomaticScoringRequired" }
   | {
-    readonly _tag: 'ManualScoringAccepted';
-    readonly approvedBy: ExportActorId;
-  };
+      readonly _tag: "ManualScoringAccepted";
+      readonly approvedBy: ExportActorId;
+    };
 
 /** Interaction semantics that the selected export must preserve or explicitly disclose. */
 export type AssessmentExportInteractionRequirement =
-  | { readonly _tag: 'BehaviorMustBePreserved' }
+  | { readonly _tag: "BehaviorMustBePreserved" }
   | {
-    readonly _tag: 'DiagnosedFallbackAccepted';
-    readonly approvedBy: ExportActorId;
-  };
+      readonly _tag: "DiagnosedFallbackAccepted";
+      readonly approvedBy: ExportActorId;
+    };
 
 /** Author-owned semantic requirements applied to one destination preflight. */
 export type AssessmentExportRequirements = {
   readonly scoring: AssessmentExportScoringRequirement;
   readonly interaction: AssessmentExportInteractionRequirement;
-  readonly assets: 'AllRequired';
+  readonly assets: "AllRequired";
 };
 
 /** Establishes an export actor from the authenticated request context. */
 export function exportActorIdFromAuthenticatedUser(userId: string): ExportActorId {
   if (userId.trim().length === 0) {
-    throw new Error('Authenticated export actor ID is required.');
+    throw new Error("Authenticated export actor ID is required.");
   }
   // SAFETY: Authentication established a non-empty user identity before export evaluation.
   return userId as ExportActorId;
@@ -40,9 +40,9 @@ export function exportActorIdFromAuthenticatedUser(userId: string): ExportActorI
 /** Creates the strict requirements used before an author accepts any target consequence. */
 export function strictAssessmentExportRequirements(): AssessmentExportRequirements {
   return {
-    scoring: { _tag: 'AutomaticScoringRequired' },
-    interaction: { _tag: 'BehaviorMustBePreserved' },
-    assets: 'AllRequired',
+    scoring: { _tag: "AutomaticScoringRequired" },
+    interaction: { _tag: "BehaviorMustBePreserved" },
+    assets: "AllRequired",
   };
 }
 
@@ -52,7 +52,7 @@ export function acceptManualAssessmentExportScoring(
   approvedBy: ExportActorId,
 ): AssessmentExportRequirements {
   return {
-    scoring: { _tag: 'ManualScoringAccepted', approvedBy },
+    scoring: { _tag: "ManualScoringAccepted", approvedBy },
     interaction: requirements.interaction,
     assets: requirements.assets,
   };
@@ -65,7 +65,7 @@ export function acceptDiagnosedAssessmentExportFallbacks(
 ): AssessmentExportRequirements {
   return {
     scoring: requirements.scoring,
-    interaction: { _tag: 'DiagnosedFallbackAccepted', approvedBy },
+    interaction: { _tag: "DiagnosedFallbackAccepted", approvedBy },
     assets: requirements.assets,
   };
 }

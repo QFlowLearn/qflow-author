@@ -1,5 +1,5 @@
-import { defineCommands, defineNodeSpec, type Extension, insertNode, union } from '@prosekit/core';
-import type { ProseMirrorNode } from '@prosekit/pm/model';
+import { defineCommands, defineNodeSpec, type Extension, insertNode, union } from "@prosekit/core";
+import type { ProseMirrorNode } from "@prosekit/pm/model";
 
 export type TextEntryBlankAttrs = {
   slotId: string;
@@ -17,31 +17,31 @@ export type TextEntryBlankExtension = Extension<{
 }>;
 
 function getWidthClassFromDom(dom: Element): string {
-  const classList = dom.getAttribute('class')?.split(/\s+/) ?? [];
-  const width = classList.find((cls) => cls.startsWith('qti-input-width-'));
-  return width ?? '';
+  const classList = dom.getAttribute("class")?.split(/\s+/) ?? [];
+  const width = classList.find((cls) => cls.startsWith("qti-input-width-"));
+  return width ?? "";
 }
 
 export function defineTextEntryBlank(): TextEntryBlankExtension {
   const node = defineNodeSpec({
-    name: 'textEntryBlank',
+    name: "textEntryBlank",
     inline: true,
-    group: 'inline',
+    group: "inline",
     atom: true,
     selectable: true,
     draggable: false,
-    marks: '',
+    marks: "",
     attrs: {
-      slotId: { default: '' },
-      label: { default: '' },
-      widthClass: { default: '' },
+      slotId: { default: "" },
+      label: { default: "" },
+      widthClass: { default: "" },
     },
     parseDOM: [
       {
-        tag: 'span[data-qti-entry]',
+        tag: "span[data-qti-entry]",
         getAttrs: (dom: Element) => {
           if (!(dom instanceof HTMLElement)) return false;
-          const slotId = dom.getAttribute('data-qti-entry')?.trim();
+          const slotId = dom.getAttribute("data-qti-entry")?.trim();
           if (!slotId) return false;
           return {
             slotId,
@@ -53,19 +53,16 @@ export function defineTextEntryBlank(): TextEntryBlankExtension {
     ],
     toDOM: (node: ProseMirrorNode) => {
       const { slotId, label, widthClass } = node.attrs as TextEntryBlankAttrs;
-      const classes = [
-        'qti-entry-slot',
-        'ds-input',
-        'ds-input-bordered',
-        widthClass?.trim() ?? '',
-      ].filter(Boolean).join(' ');
+      const classes = ["qti-entry-slot", "ds-input", "ds-input-bordered", widthClass?.trim() ?? ""]
+        .filter(Boolean)
+        .join(" ");
       return [
-        'span',
+        "span",
         {
-          'data-qti-entry': slotId,
-          'data-qti-label': label,
+          "data-qti-entry": slotId,
+          "data-qti-label": label,
           class: classes,
-          contenteditable: 'false',
+          contenteditable: "false",
         },
         label || slotId,
       ];
@@ -79,11 +76,11 @@ export function defineTextEntryBlank(): TextEntryBlankExtension {
         return () => false;
       }
       return insertNode({
-        type: 'textEntryBlank',
+        type: "textEntryBlank",
         attrs: {
           slotId,
           label: attrs.label?.trim() || slotId,
-          widthClass: attrs.widthClass?.trim() || '',
+          widthClass: attrs.widthClass?.trim() || "",
         },
       });
     },

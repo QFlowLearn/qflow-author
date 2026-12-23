@@ -1,18 +1,18 @@
-import { expect, test as testCase } from 'vitest';
+import { expect, test as testCase } from "vitest";
 
-import { AuthoringSettingsChanges } from '../lib/authoring_settings_changes.ts';
+import { AuthoringSettingsChanges } from "../lib/authoring_settings_changes.ts";
 
-testCase('successful save or reset consumes only captured edits, not subsequent changes', () => {
+testCase("successful save or reset consumes only captured edits, not subsequent changes", () => {
   const changes = new AuthoringSettingsChanges();
   changes.record({ shuffle: true });
   const captured = changes.capture();
-  changes.record({ labelStyle: 'decimal' });
+  changes.record({ labelStyle: "decimal" });
   changes.acknowledge(captured);
-  expect(changes.capture().patch).toStrictEqual({ labelStyle: 'decimal' });
+  expect(changes.capture().patch).toStrictEqual({ labelStyle: "decimal" });
 });
 
 testCase(
-  'reset retains a deliberate later edit even when its value matches the captured value',
+  "reset retains a deliberate later edit even when its value matches the captured value",
   () => {
     const changes = new AuthoringSettingsChanges();
     changes.record({ shuffle: true });
@@ -24,7 +24,7 @@ testCase(
   },
 );
 
-testCase('a previous question completing cannot consume changes in a new question', () => {
+testCase("a previous question completing cannot consume changes in a new question", () => {
   const changes = new AuthoringSettingsChanges();
   changes.record({ shuffle: true });
   const captured = changes.capture();

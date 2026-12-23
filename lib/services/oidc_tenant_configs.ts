@@ -1,18 +1,18 @@
-import { and, eq, sql } from 'drizzle-orm';
-import { decryptCredential, encryptCredential } from '../credential_cipher.ts';
-import { db, getDb, type QflowDatabase } from '../db.ts';
-import { oidcTenantConfigs, tenants } from '../db/schema.ts';
+import { and, eq, sql } from "drizzle-orm";
+import { decryptCredential, encryptCredential } from "../credential_cipher.ts";
+import { db, getDb, type QflowDatabase } from "../db.ts";
+import { oidcTenantConfigs, tenants } from "../db/schema.ts";
 import {
   OIDC_PROVIDER_IDS,
   type OidcProviderId,
   oidcProviderLabel,
   type OidcProviderOption,
   parseOidcProviderId,
-} from '../oidc_provider.ts';
-import { type Redacted, reveal } from '../redacted.ts';
-import type { RuntimeSource } from '../runtime.ts';
-import { parseCanonicalUuid } from '../uuid.ts';
-import { findRequiredSsoProviderReadinessIssue } from './required_sso_provider_readiness.ts';
+} from "../oidc_provider.ts";
+import { type Redacted, reveal } from "../redacted.ts";
+import type { RuntimeSource } from "../runtime.ts";
+import { parseCanonicalUuid } from "../uuid.ts";
+import { findRequiredSsoProviderReadinessIssue } from "./required_sso_provider_readiness.ts";
 
 const OIDC_CLIENT_ID_MAX_LENGTH = 2048;
 const OIDC_CLIENT_SECRET_MAX_LENGTH = 8192;
@@ -58,11 +58,11 @@ export type ConfiguredOidcProviderCredentials = {
 
 /** A tenant OIDC setting failed domain validation. */
 export class OidcTenantConfigError extends Error {
-  readonly _tag = 'OidcTenantConfigError' as const;
+  readonly _tag = "OidcTenantConfigError" as const;
 
   constructor(message: string) {
     super(message);
-    this.name = 'OidcTenantConfigError';
+    this.name = "OidcTenantConfigError";
   }
 }
 
@@ -72,7 +72,9 @@ export async function getOidcTenantConfig(
   provider: OidcProviderId,
   database: QflowDatabase = db,
 ): Promise<OidcTenantConfig | null> {
-  const rows = await database.select(oidcTenantConfigSelection).from(oidcTenantConfigs)
+  const rows = await database
+    .select(oidcTenantConfigSelection)
+    .from(oidcTenantConfigs)
     .where(and(eq(oidcTenantConfigs.tenantId, tenantId), eq(oidcTenantConfigs.provider, provider)))
     .limit(1);
 
@@ -84,7 +86,9 @@ export async function listOidcTenantConfigs(
   tenantId: string,
   database: QflowDatabase = db,
 ): Promise<OidcTenantConfig[]> {
-  const rows = await database.select(oidcTenantConfigSelection).from(oidcTenantConfigs)
+  const rows = await database
+    .select(oidcTenantConfigSelection)
+    .from(oidcTenantConfigs)
     .where(eq(oidcTenantConfigs.tenantId, tenantId));
 
   const byProvider = new Map<OidcProviderId, OidcTenantConfig>();
@@ -93,8 +97,8 @@ export async function listOidcTenantConfigs(
     if (provider) byProvider.set(provider, projectOidcTenantConfig(row, provider));
   }
 
-  return OIDC_PROVIDER_IDS.map((provider) =>
-    byProvider.get(provider) ?? emptyOidcTenantConfig(tenantId, provider)
+  return OIDC_PROVIDER_IDS.map(
+    (provider) => byProvider.get(provider) ?? emptyOidcTenantConfig(tenantId, provider),
   );
 }
 
@@ -104,40 +108,54 @@ export async function updateOidcTenantConfigs(
   inputs: Partial<Record<OidcProviderId, OidcTenantConfigInput>>,
   runtime?: RuntimeSource,
 ): Promise<OidcTenantConfig[]> {
-  const prepared = await Promise.all(OIDC_PROVIDER_IDS.flatMap((provider) => {
-    const input = inputs[provider];
-    return input ? [prepareOidcTenantConfigInput(tenantId, provider, input, runtime)] : [];
-  }));
+  const prepared = await Promise.all(
+    OIDC_PROVIDER_IDS.flatMap((provider) => {
+      const input = inputs[provider];
+      return input ? [prepareOidcTenantConfigInput(tenantId, provider, input, runtime)] : [];
+    }),
+  );
   const database = getDb(runtime);
   await database.transaction(async (tx) => {
-    await tx.select({ id: tenants.id }).from(tenants)
+    await tx
+      .select({ id: tenants.id })
+      .from(tenants)
       .where(eq(tenants.id, tenantId))
-      .for('update')
+      .for("update")
       .limit(1);
     for (const update of prepared) {
-      const rows = await tx.select({
-        enabled: oidcTenantConfigs.enabled,
-        clientId: oidcTenantConfigs.clientId,
-        encryptedClientSecret: oidcTenantConfigs.encryptedClientSecret,
-        microsoftTenant: oidcTenantConfigs.microsoftTenant,
-      }).from(oidcTenantConfigs).where(and(
-        eq(oidcTenantConfigs.tenantId, tenantId),
-        eq(oidcTenantConfigs.provider, update.provider),
-      )).for('update').limit(1);
+      const rows = await tx
+        .select({
+          enabled: oidcTenantConfigs.enabled,
+          clientId: oidcTenantConfigs.clientId,
+          encryptedClientSecret: oidcTenantConfigs.encryptedClientSecret,
+          microsoftTenant: oidcTenantConfigs.microsoftTenant,
+        })
+        .from(oidcTenantConfigs)
+        .where(
+          and(
+            eq(oidcTenantConfigs.tenantId, tenantId),
+            eq(oidcTenantConfigs.provider, update.provider),
+          ),
+        )
+        .for("update")
+        .limit(1);
       const existing = rows[0];
       const next = {
         enabled: update.input.enabled ?? existing?.enabled ?? false,
-        clientId: update.input.clientId !== undefined
-          ? normalizeOptionalText(update.input.clientId)
-          : existing?.clientId ?? null,
-        encryptedClientSecret: update.encryptedClientSecret !== undefined
-          ? update.encryptedClientSecret
-          : existing?.encryptedClientSecret ?? null,
-        microsoftTenant: update.provider === 'microsoft'
-          ? (update.input.microsoftTenant !== undefined
-            ? parseMicrosoftTenantId(update.input.microsoftTenant)
-            : parseMicrosoftTenantId(existing?.microsoftTenant))
-          : null,
+        clientId:
+          update.input.clientId !== undefined
+            ? normalizeOptionalText(update.input.clientId)
+            : (existing?.clientId ?? null),
+        encryptedClientSecret:
+          update.encryptedClientSecret !== undefined
+            ? update.encryptedClientSecret
+            : (existing?.encryptedClientSecret ?? null),
+        microsoftTenant:
+          update.provider === "microsoft"
+            ? update.input.microsoftTenant !== undefined
+              ? parseMicrosoftTenantId(update.input.microsoftTenant)
+              : parseMicrosoftTenantId(existing?.microsoftTenant)
+            : null,
       };
       assertValidOidcTenantConfig(update.provider, {
         ...next,
@@ -145,24 +163,27 @@ export async function updateOidcTenantConfigs(
       });
 
       const now = new Date();
-      await tx.insert(oidcTenantConfigs).values({
-        tenantId,
-        provider: update.provider,
-        ...next,
-        createdAt: now,
-        updatedAt: now,
-      }).onConflictDoUpdate({
-        target: [oidcTenantConfigs.tenantId, oidcTenantConfigs.provider],
-        set: {
-          enabled: next.enabled,
-          clientId: next.clientId,
-          ...(update.encryptedClientSecret !== undefined
-            ? { encryptedClientSecret: next.encryptedClientSecret }
-            : {}),
-          microsoftTenant: next.microsoftTenant,
+      await tx
+        .insert(oidcTenantConfigs)
+        .values({
+          tenantId,
+          provider: update.provider,
+          ...next,
+          createdAt: now,
           updatedAt: now,
-        },
-      });
+        })
+        .onConflictDoUpdate({
+          target: [oidcTenantConfigs.tenantId, oidcTenantConfigs.provider],
+          set: {
+            enabled: next.enabled,
+            clientId: next.clientId,
+            ...(update.encryptedClientSecret !== undefined
+              ? { encryptedClientSecret: next.encryptedClientSecret }
+              : {}),
+            microsoftTenant: next.microsoftTenant,
+            updatedAt: now,
+          },
+        });
     }
 
     const readinessIssue = await findRequiredSsoProviderReadinessIssue(tx, tenantId);
@@ -192,15 +213,18 @@ export async function getConfiguredOidcProviderCredentials(
   const parsedProvider = parseOidcProviderId(provider);
   if (!parsedProvider) return null;
 
-  const rows = await getDb(runtime).select({
-    enabled: oidcTenantConfigs.enabled,
-    clientId: oidcTenantConfigs.clientId,
-    encryptedClientSecret: oidcTenantConfigs.encryptedClientSecret,
-    microsoftTenant: oidcTenantConfigs.microsoftTenant,
-  }).from(oidcTenantConfigs).where(and(
-    eq(oidcTenantConfigs.tenantId, tenantId),
-    eq(oidcTenantConfigs.provider, parsedProvider),
-  )).limit(1);
+  const rows = await getDb(runtime)
+    .select({
+      enabled: oidcTenantConfigs.enabled,
+      clientId: oidcTenantConfigs.clientId,
+      encryptedClientSecret: oidcTenantConfigs.encryptedClientSecret,
+      microsoftTenant: oidcTenantConfigs.microsoftTenant,
+    })
+    .from(oidcTenantConfigs)
+    .where(
+      and(eq(oidcTenantConfigs.tenantId, tenantId), eq(oidcTenantConfigs.provider, parsedProvider)),
+    )
+    .limit(1);
   const row = rows[0];
   const clientId = normalizeOptionalText(row?.clientId);
   if (!row?.enabled || !clientId || !row.encryptedClientSecret) return null;
@@ -209,7 +233,7 @@ export async function getConfiguredOidcProviderCredentials(
     provider: parsedProvider,
     clientId,
     clientSecret: await decryptCredential(runtime, row.encryptedClientSecret, {
-      purpose: 'oidc-client-secret',
+      purpose: "oidc-client-secret",
       tenantId,
       provider: parsedProvider,
     }),
@@ -241,10 +265,7 @@ function projectOidcTenantConfig(
   };
 }
 
-function emptyOidcTenantConfig(
-  tenantId: string,
-  provider: OidcProviderId,
-): OidcTenantConfig {
+function emptyOidcTenantConfig(tenantId: string, provider: OidcProviderId): OidcTenantConfig {
   return {
     tenantId,
     provider,
@@ -274,12 +295,12 @@ async function prepareOidcTenantConfigInput(
     return { provider, input, encryptedClientSecret: null };
   }
   const clientSecret = reveal(input.clientSecret);
-  if (!clientSecret.trim()) throw new OidcTenantConfigError('Client secret cannot be empty.');
+  if (!clientSecret.trim()) throw new OidcTenantConfigError("Client secret cannot be empty.");
   if (clientSecret.length > OIDC_CLIENT_SECRET_MAX_LENGTH) {
-    throw new OidcTenantConfigError('Client secret must be 8,192 characters or fewer.');
+    throw new OidcTenantConfigError("Client secret must be 8,192 characters or fewer.");
   }
   const encryptedClientSecret = await encryptCredential(runtime, input.clientSecret, {
-    purpose: 'oidc-client-secret',
+    purpose: "oidc-client-secret",
     tenantId,
     provider,
   });
@@ -298,26 +319,27 @@ function assertValidOidcTenantConfig(
   const clientId = normalizeOptionalText(input.clientId);
 
   if (clientId && clientId.length > OIDC_CLIENT_ID_MAX_LENGTH) {
-    throw new OidcTenantConfigError('Client ID must be 2,048 characters or fewer.');
+    throw new OidcTenantConfigError("Client ID must be 2,048 characters or fewer.");
   }
   if (input.enabled && !clientId) {
-    throw new OidcTenantConfigError('Client ID is required when OIDC provider is enabled.');
+    throw new OidcTenantConfigError("Client ID is required when OIDC provider is enabled.");
   }
   if (input.enabled && !input.clientSecretConfigured) {
-    throw new OidcTenantConfigError('Client secret is required when OIDC provider is enabled.');
+    throw new OidcTenantConfigError("Client secret is required when OIDC provider is enabled.");
   }
-  if (provider === 'microsoft' && input.enabled && input.microsoftTenant === null) {
+  if (provider === "microsoft" && input.enabled && input.microsoftTenant === null) {
     throw new OidcTenantConfigError(
-      'Microsoft Directory tenant ID is required when Microsoft OIDC is enabled.',
+      "Microsoft Directory tenant ID is required when Microsoft OIDC is enabled.",
     );
   }
 }
 
 function isOidcProviderConfigured(config: OidcTenantConfig): boolean {
   return Boolean(
-    config.enabled && normalizeOptionalText(config.clientId) &&
-      config.clientSecretConfigured &&
-      (config.provider !== 'microsoft' || parseCanonicalUuid(config.microsoftTenant)),
+    config.enabled &&
+    normalizeOptionalText(config.clientId) &&
+    config.clientSecretConfigured &&
+    (config.provider !== "microsoft" || parseCanonicalUuid(config.microsoftTenant)),
   );
 }
 
@@ -326,12 +348,12 @@ function parseMicrosoftTenantId(value: unknown): string | null {
   if (!text) return null;
   const tenantId = parseCanonicalUuid(text);
   if (!tenantId) {
-    throw new OidcTenantConfigError('Microsoft tenant must be a Directory tenant UUID.');
+    throw new OidcTenantConfigError("Microsoft tenant must be a Directory tenant UUID.");
   }
   return tenantId;
 }
 
 function normalizeOptionalText(value: unknown): string | null {
-  const text = String(value ?? '').trim();
+  const text = String(value ?? "").trim();
   return text || null;
 }

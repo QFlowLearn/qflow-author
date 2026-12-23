@@ -1,28 +1,28 @@
-import { assetKey } from '../asset_refs.ts';
-import { questionSelectionIdentity } from '../question_selection_identity.ts';
-import { sha256Hex } from '../sha256.ts';
-import { uuidV5 } from '../uuid_v5.ts';
-import { migrationAssets, migrationItems } from '../db/schema.ts';
+import { assetKey } from "../asset_refs.ts";
+import { questionSelectionIdentity } from "../question_selection_identity.ts";
+import { sha256Hex } from "../sha256.ts";
+import { uuidV5 } from "../uuid_v5.ts";
+import { migrationAssets, migrationItems } from "../db/schema.ts";
 import {
   type EvidenceAnchor,
   sourceBlockText,
   type StructuredSourceDocument,
-} from '../conversion/source_model.ts';
-import { buildMigrationAnalysis } from './migration_analysis.ts';
+} from "../conversion/source_model.ts";
+import { buildMigrationAnalysis } from "./migration_analysis.ts";
 import {
   migrationItemContentHash,
   migrationItemContextHash,
   type MigrationReviewedAsset,
-} from './migration_item_content.ts';
-import type { ClaimedMigrationRun } from './migration_jobs.ts';
+} from "./migration_item_content.ts";
+import type { ClaimedMigrationRun } from "./migration_jobs.ts";
 import {
   encodeBase64,
   toMigrationEvidenceColumn,
   toMigrationJsonColumn,
   toMigrationUncertaintiesColumn,
   toMigrationWarningJsonColumn,
-} from './migration_run_store.ts';
-import type { ImportedSourceEvidence, ImportResult } from './types.ts';
+} from "./migration_run_store.ts";
+import type { ImportedSourceEvidence, ImportResult } from "./types.ts";
 export type PreparedAsset = typeof migrationAssets.$inferInsert;
 export type PreparedItem = typeof migrationItems.$inferInsert;
 export async function prepareAnalysisRows(input: {
@@ -46,7 +46,7 @@ export async function prepareAnalysisRows(input: {
   const sourcePaths = new Set<string>();
   for (const [index, asset] of input.parsed.assets.entries()) {
     const sourcePath = assetKey(asset.path);
-    if (!sourcePath) throw new Error('Migration asset source path is required.');
+    if (!sourcePath) throw new Error("Migration asset source path is required.");
     if (sourcePaths.has(sourcePath)) {
       throw new Error(`Migration assets must have unique canonical source paths: ${sourcePath}`);
     }
@@ -104,7 +104,7 @@ export async function prepareAnalysisRows(input: {
       evidence,
       extractionUncertainties: input.document.uncertainties,
       review: {
-        decision: 'pending',
+        decision: "pending",
         note: null,
         reviewedBy: null,
         reviewedAt: null,
@@ -129,13 +129,12 @@ export async function prepareAnalysisRows(input: {
       reviewSuggestions: [],
       evidence: toMigrationEvidenceColumn(evidence),
       // Uncertain recovery must never become an assertion of complete content equality.
-      exactContentIdentity: item.readiness === 'ready'
-        ? await questionSelectionIdentity(item.sourceXml)
-        : null,
+      exactContentIdentity:
+        item.readiness === "ready" ? await questionSelectionIdentity(item.sourceXml) : null,
       extractionUncertainties: toMigrationUncertaintiesColumn(input.document.uncertainties),
       contentHash,
       contextHash,
-      decision: 'pending',
+      decision: "pending",
       createdAt: now,
     });
   }
@@ -153,13 +152,15 @@ function buildImportedEvidence(input: {
   };
 }): EvidenceAnchor[] {
   if (!input.item.sourceEvidence?.length) {
-    return [{
-      kind: 'package_entry',
-      artifactId: input.artifactId,
-      artifactHash: input.artifactHash,
-      path: input.item.href,
-      identifier: input.item.identifier,
-    }];
+    return [
+      {
+        kind: "package_entry",
+        artifactId: input.artifactId,
+        artifactHash: input.artifactHash,
+        path: input.item.href,
+        identifier: input.item.identifier,
+      },
+    ];
   }
   return input.item.sourceEvidence.map((evidence) => {
     const block = input.document.blocks.find((candidate) => candidate.id === evidence.blockId);
@@ -176,7 +177,7 @@ function buildImportedEvidence(input: {
       );
     }
     return {
-      kind: 'block' as const,
+      kind: "block" as const,
       artifactId: input.artifactId,
       artifactHash: input.artifactHash,
       blockId: evidence.blockId,

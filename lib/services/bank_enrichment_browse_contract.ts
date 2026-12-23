@@ -1,6 +1,6 @@
-import type { EnrichmentDimension, EnrichmentValue } from './bank_enrichment_contract.ts';
-import type { BankEnrichmentValueFilter } from './bank_enrichment_query.ts';
-import type { QuestionBankPage, QuestionBankSummary } from './question_bank_read.ts';
+import type { EnrichmentDimension, EnrichmentValue } from "./bank_enrichment_contract.ts";
+import type { BankEnrichmentValueFilter } from "./bank_enrichment_query.ts";
+import type { QuestionBankPage, QuestionBankSummary } from "./question_bank_read.ts";
 
 /** One explicitly chosen vocabulary, with audience taken from its latest version. */
 export type EnrichmentBrowseScheme = {
@@ -21,16 +21,16 @@ export type EnrichmentBrowseCategory = {
 };
 /** Missing values distinguish untouched questions from unfinished classification. */
 export type EnrichmentBrowseValue =
-  | { readonly state: 'pending' | 'outside' }
+  | { readonly state: "pending" | "outside" }
   | {
-    readonly state: 'classified';
-    readonly value: EnrichmentValue;
-    readonly versionId: string;
-    readonly categories: readonly { readonly id: string; readonly label: string }[];
-    readonly version: number;
-    readonly audience: string;
-    readonly outdated: boolean;
-  };
+      readonly state: "classified";
+      readonly value: EnrichmentValue;
+      readonly versionId: string;
+      readonly categories: readonly { readonly id: string; readonly label: string }[];
+      readonly version: number;
+      readonly audience: string;
+      readonly outdated: boolean;
+    };
 /** Alternative counts preserve all other bank filters; topic counts may overlap. */
 export type EnrichmentBrowseFacet = {
   readonly categories: readonly EnrichmentBrowseCategory[];
@@ -51,45 +51,47 @@ export type EnrichmentBrowseView = {
 };
 
 /** Only question-list projections carry per-question classifications. */
-export type EnrichmentQuestionsView = Omit<EnrichmentBrowseView, 'selection'> & {
+export type EnrichmentQuestionsView = Omit<EnrichmentBrowseView, "selection"> & {
   readonly selection:
-    | (NonNullable<EnrichmentBrowseView['selection']> & {
-      readonly rows: Readonly<
-        Record<string, Readonly<Record<EnrichmentDimension, EnrichmentBrowseValue>>>
-      >;
-    })
+    | (NonNullable<EnrichmentBrowseView["selection"]> & {
+        readonly rows: Readonly<
+          Record<string, Readonly<Record<EnrichmentDimension, EnrichmentBrowseValue>>>
+        >;
+      })
     | null;
 };
 
 /** An overview selection always carries its matrix, never question rows. */
-export type EnrichmentOverviewView = Omit<EnrichmentBrowseView, 'selection'> & {
+export type EnrichmentOverviewView = Omit<EnrichmentBrowseView, "selection"> & {
   readonly selection:
-    | (NonNullable<EnrichmentBrowseView['selection']> & {
-      readonly overview: EnrichmentOverview;
-    })
+    | (NonNullable<EnrichmentBrowseView["selection"]> & {
+        readonly overview: EnrichmentOverview;
+      })
     | null;
 };
 
 /** The page mode determines exactly which bank and classification projection is available. */
 export type EnrichmentBankPage =
   | {
-    readonly kind: 'questions';
-    readonly bank: QuestionBankPage;
-    readonly enrichment: EnrichmentQuestionsView;
-  }
+      readonly kind: "questions";
+      readonly bank: QuestionBankPage;
+      readonly enrichment: EnrichmentQuestionsView;
+    }
   | {
-    readonly kind: 'overview';
-    readonly bank: QuestionBankSummary;
-    readonly enrichment: EnrichmentOverviewView;
-  };
+      readonly kind: "overview";
+      readonly bank: QuestionBankSummary;
+      readonly enrichment: EnrichmentOverviewView;
+    };
 
 /** A versioned category or explicit missing state, with its exact drill-down filter. */
 export type EnrichmentOverviewBucket = {
   readonly key: string;
   readonly filter: BankEnrichmentValueFilter;
-  readonly category:
-    | { readonly label: string; readonly version: number; readonly audience: string }
-    | null;
+  readonly category: {
+    readonly label: string;
+    readonly version: number;
+    readonly audience: string;
+  } | null;
 };
 
 /** Counts for one difficulty row, shared by subject and topic groups. */
@@ -111,7 +113,7 @@ export type EnrichmentOverview = {
   readonly total: number;
   readonly statuses: readonly {
     readonly dimension: EnrichmentDimension;
-    readonly kind: 'unassigned' | 'pending' | 'outside' | 'outdated';
+    readonly kind: "unassigned" | "pending" | "outside" | "outdated";
     readonly count: number;
   }[];
 };

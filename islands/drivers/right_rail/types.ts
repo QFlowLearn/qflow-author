@@ -1,7 +1,7 @@
-import type { VNode } from 'preact';
-import type { QtiMediaPlayerControls } from '../../../lib/shared_vocabulary.ts';
-import type { PortableInteractionModule } from '../../../lib/types/portable_custom.ts';
-import type { ItemLanguage, ItemLanguageCommitResult } from '../../../lib/types/item_language.ts';
+import type { VNode } from "preact";
+import type { QtiMediaPlayerControls } from "../../../lib/shared_vocabulary.ts";
+import type { PortableInteractionModule } from "../../../lib/types/portable_custom.ts";
+import type { ItemLanguage, ItemLanguageCommitResult } from "../../../lib/types/item_language.ts";
 
 /** Optional boolean setting exposed by the question-settings rail. */
 export type ToggleControl =
@@ -27,11 +27,13 @@ export type SelectOption = {
 };
 
 /** Optional single-value selector exposed by the question-settings rail. */
-export type SelectControl = {
-  readonly value: string;
-  readonly options: ReadonlyArray<SelectOption>;
-  readonly onChange: (next: string) => void;
-} | undefined;
+export type SelectControl =
+  | {
+      readonly value: string;
+      readonly options: ReadonlyArray<SelectOption>;
+      readonly onChange: (next: string) => void;
+    }
+  | undefined;
 export type ItemLanguageMessages = {
   readonly label: string;
   readonly help: string;
@@ -46,13 +48,16 @@ export type ItemLanguageControl = {
 };
 
 /** Optional selector for QTI media-player controls. */
-export type MediaPlayerControlsControl = {
-  readonly value: ReadonlyArray<QtiMediaPlayerControls>;
-  readonly options: ReadonlyArray<
-    { readonly value: QtiMediaPlayerControls; readonly label: string }
-  >;
-  readonly onChange: (token: QtiMediaPlayerControls, enabled: boolean) => void;
-} | undefined;
+export type MediaPlayerControlsControl =
+  | {
+      readonly value: ReadonlyArray<QtiMediaPlayerControls>;
+      readonly options: ReadonlyArray<{
+        readonly value: QtiMediaPlayerControls;
+        readonly label: string;
+      }>;
+      readonly onChange: (token: QtiMediaPlayerControls, enabled: boolean) => void;
+    }
+  | undefined;
 
 /** Portable-interaction module list editable from the settings rail. */
 export type ModuleListControl = {
@@ -63,7 +68,7 @@ export type ModuleListControl = {
 /** One rendered section in a driver's question-settings rail. */
 export type RightRailSection = {
   readonly id: string;
-  readonly group: 'answer' | 'scoring' | 'accessibility' | 'details';
+  readonly group: "answer" | "scoring" | "accessibility" | "details";
   readonly content: VNode;
 };
 

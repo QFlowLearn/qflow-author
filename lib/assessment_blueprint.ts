@@ -1,20 +1,20 @@
-import { isQuestionTypeId, type QuestionTypeId } from './types/registry.ts';
+import { isQuestionTypeId, type QuestionTypeId } from "./types/registry.ts";
 
 /** Cognitive demand levels available to assessment blueprint targets. */
 export const BLUEPRINT_COGNITIVE_DEMANDS = [
-  'remember',
-  'understand',
-  'apply',
-  'analyze',
-  'evaluate',
-  'create',
+  "remember",
+  "understand",
+  "apply",
+  "analyze",
+  "evaluate",
+  "create",
 ] as const;
 
 /** Difficulty intents available to assessment blueprint targets. */
-export const BLUEPRINT_DIFFICULTIES = ['easy', 'medium', 'hard'] as const;
+export const BLUEPRINT_DIFFICULTIES = ["easy", "medium", "hard"] as const;
 
-export type BlueprintCognitiveDemand = typeof BLUEPRINT_COGNITIVE_DEMANDS[number];
-export type BlueprintDifficulty = typeof BLUEPRINT_DIFFICULTIES[number];
+export type BlueprintCognitiveDemand = (typeof BLUEPRINT_COGNITIVE_DEMANDS)[number];
+export type BlueprintDifficulty = (typeof BLUEPRINT_DIFFICULTIES)[number];
 
 declare const definedAssessmentBlueprintBrand: unique symbol;
 
@@ -35,13 +35,13 @@ export type AssessmentBlueprintTarget = {
 
 /** Explicit lifecycle state for an assessment that does not have a blueprint yet. */
 export type UnspecifiedAssessmentBlueprint = {
-  readonly _tag: 'Unspecified';
+  readonly _tag: "Unspecified";
   readonly version: 1;
 };
 
 /** Author-approved assessment intent used by generation, review, and coverage checks. */
 export type DefinedAssessmentBlueprint = {
-  readonly _tag: 'Defined';
+  readonly _tag: "Defined";
   readonly version: 1;
   readonly outcomes: readonly AssessmentBlueprintOutcome[];
   readonly targets: readonly AssessmentBlueprintTarget[];
@@ -50,16 +50,14 @@ export type DefinedAssessmentBlueprint = {
 
 /** Editable blueprint state that may be temporarily invalid while an author changes fields. */
 export type AssessmentBlueprintFormDraft = {
-  readonly _tag: 'Defined';
+  readonly _tag: "Defined";
   readonly version: 1;
   readonly outcomes: readonly AssessmentBlueprintOutcome[];
   readonly targets: readonly AssessmentBlueprintTarget[];
 };
 
 /** Persisted assessment blueprint state. */
-export type AssessmentBlueprint =
-  | UnspecifiedAssessmentBlueprint
-  | DefinedAssessmentBlueprint;
+export type AssessmentBlueprint = UnspecifiedAssessmentBlueprint | DefinedAssessmentBlueprint;
 
 /** One target's expected and assigned question counts. */
 export type AssessmentBlueprintCoverageTarget = AssessmentBlueprintTarget & {
@@ -91,72 +89,75 @@ const MAX_BLUEPRINT_QUESTIONS = 200;
 
 /** Parse one canonical assessment-blueprint outcome or target identifier. */
 export function parseAssessmentBlueprintId(value: unknown): string | null {
-  if (typeof value !== 'string') return null;
+  if (typeof value !== "string") return null;
   const id = value.trim();
   return BLUEPRINT_ID_PATTERN.test(id) ? id : null;
 }
 
 /** A user-correctable assessment-blueprint parsing failure. */
 export class AssessmentBlueprintParseError extends Error {
-  readonly _tag = 'AssessmentBlueprintParseError' as const;
+  readonly _tag = "AssessmentBlueprintParseError" as const;
 }
 
 /** An expected persistence rejection while replacing one assessment blueprint. */
 export class AssessmentBlueprintUpdateError extends Error {
-  readonly _tag = 'AssessmentBlueprintUpdateError' as const;
+  readonly _tag = "AssessmentBlueprintUpdateError" as const;
 
   constructor(
-    readonly code: 'not_found' | 'conflict',
+    readonly code: "not_found" | "conflict",
     message: string,
     options?: ErrorOptions,
   ) {
     super(message, options);
-    this.name = 'AssessmentBlueprintUpdateError';
+    this.name = "AssessmentBlueprintUpdateError";
   }
 }
 
 /** A user-correctable question-to-blueprint alignment failure. */
 export class AssessmentBlueprintAlignmentError extends Error {
-  readonly _tag = 'AssessmentBlueprintAlignmentError' as const;
+  readonly _tag = "AssessmentBlueprintAlignmentError" as const;
 
   constructor(message: string) {
     super(message);
-    this.name = 'AssessmentBlueprintAlignmentError';
+    this.name = "AssessmentBlueprintAlignmentError";
   }
 }
 
 /** Canonical explicit state used before an author defines assessment intent. */
 export const UNSPECIFIED_ASSESSMENT_BLUEPRINT: UnspecifiedAssessmentBlueprint = Object.freeze({
-  _tag: 'Unspecified',
+  _tag: "Unspecified",
   version: 1,
 });
 
 /** Parse an assessment blueprint without adding or repairing author intent. */
 export function parseAssessmentBlueprint(value: unknown): AssessmentBlueprint {
-  const record = parseRecord(value, 'Assessment blueprint must be an object.');
-  if (record._tag === 'Unspecified') {
-    assertExactKeys(record, ['_tag', 'version'], 'unspecified assessment blueprint');
-    if (record.version !== 1) blueprintParseFailure('Assessment blueprint version must be 1.');
+  const record = parseRecord(value, "Assessment blueprint must be an object.");
+  if (record._tag === "Unspecified") {
+    assertExactKeys(record, ["_tag", "version"], "unspecified assessment blueprint");
+    if (record.version !== 1) blueprintParseFailure("Assessment blueprint version must be 1.");
     return UNSPECIFIED_ASSESSMENT_BLUEPRINT;
   }
-  if (record._tag !== 'Defined') {
-    blueprintParseFailure('Assessment blueprint state must be Defined or Unspecified.');
+  if (record._tag !== "Defined") {
+    blueprintParseFailure("Assessment blueprint state must be Defined or Unspecified.");
   }
   assertExactKeys(
     record,
-    ['_tag', 'version', 'outcomes', 'targets'],
-    'defined assessment blueprint',
+    ["_tag", "version", "outcomes", "targets"],
+    "defined assessment blueprint",
   );
-  if (record.version !== 1) blueprintParseFailure('Assessment blueprint version must be 1.');
+  if (record.version !== 1) blueprintParseFailure("Assessment blueprint version must be 1.");
   if (!Array.isArray(record.outcomes) || !record.outcomes.length) {
-    blueprintParseFailure('A defined assessment blueprint requires at least one outcome.');
+    blueprintParseFailure("A defined assessment blueprint requires at least one outcome.");
   }
   if (!Array.isArray(record.targets) || !record.targets.length) {
-    blueprintParseFailure('A defined assessment blueprint requires at least one target.');
+    blueprintParseFailure("A defined assessment blueprint requires at least one target.");
   }
 
   const outcomes = record.outcomes.map((entry, index) => parseOutcome(entry, index));
-  assertUnique(outcomes.map((outcome) => outcome.id), 'Blueprint outcome IDs must be unique.');
+  assertUnique(
+    outcomes.map((outcome) => outcome.id),
+    "Blueprint outcome IDs must be unique.",
+  );
   const totalWeight = outcomes.reduce((sum, outcome) => sum + outcome.weight, 0);
   if (totalWeight !== 100) {
     blueprintParseFailure(
@@ -166,7 +167,10 @@ export function parseAssessmentBlueprint(value: unknown): AssessmentBlueprint {
 
   const outcomeIds = new Set(outcomes.map((outcome) => outcome.id));
   const targets = record.targets.map((entry, index) => parseTarget(entry, index, outcomeIds));
-  assertUnique(targets.map((target) => target.id), 'Blueprint target IDs must be unique.');
+  assertUnique(
+    targets.map((target) => target.id),
+    "Blueprint target IDs must be unique.",
+  );
   const targetedOutcomeIds = new Set(targets.map((target) => target.outcomeId));
   const untargetedOutcome = outcomes.find((outcome) => !targetedOutcomeIds.has(outcome.id));
   if (untargetedOutcome) {
@@ -180,7 +184,7 @@ export function parseAssessmentBlueprint(value: unknown): AssessmentBlueprint {
   }
   // SAFETY: every defined-blueprint invariant is established above before branding.
   return {
-    _tag: 'Defined',
+    _tag: "Defined",
     version: 1,
     outcomes,
     targets,
@@ -192,7 +196,7 @@ export function assessmentBlueprintFormDraft(
   blueprint: DefinedAssessmentBlueprint,
 ): AssessmentBlueprintFormDraft {
   return {
-    _tag: 'Defined',
+    _tag: "Defined",
     version: 1,
     outcomes: blueprint.outcomes.map((outcome) => ({ ...outcome })),
     targets: blueprint.targets.map((target) => ({ ...target })),
@@ -203,8 +207,8 @@ export function assessmentBlueprintFormDraft(
 export function requireDefinedAssessmentBlueprint(
   value: AssessmentBlueprint,
 ): DefinedAssessmentBlueprint {
-  if (value._tag !== 'Defined') {
-    throw new Error('Define the assessment blueprint before continuing.');
+  if (value._tag !== "Defined") {
+    throw new Error("Define the assessment blueprint before continuing.");
   }
   return value;
 }
@@ -229,13 +233,13 @@ export function requireCompatibleBlueprintTarget(
   targetId: string,
   questionType: QuestionTypeId,
 ): AssessmentBlueprintTarget {
-  if (blueprint._tag !== 'Defined') {
-    throw new AssessmentBlueprintAlignmentError('Define an assessment blueprint first.');
+  if (blueprint._tag !== "Defined") {
+    throw new AssessmentBlueprintAlignmentError("Define an assessment blueprint first.");
   }
   const defined = blueprint;
   const target = findAssessmentBlueprintTarget(defined, targetId);
   if (!target) {
-    throw new AssessmentBlueprintAlignmentError('Choose a current blueprint target.');
+    throw new AssessmentBlueprintAlignmentError("Choose a current blueprint target.");
   }
   if (target.questionType !== questionType) {
     throw new AssessmentBlueprintAlignmentError(
@@ -286,7 +290,10 @@ export function assessBlueprintCoverage(
   const expected = assessmentBlueprintQuestionCount(blueprint);
   const assigned = questions.length - unassigned - unknownTarget - incompatibleQuestionType;
   return {
-    complete: unassigned === 0 && unknownTarget === 0 && incompatibleQuestionType === 0 &&
+    complete:
+      unassigned === 0 &&
+      unknownTarget === 0 &&
+      incompatibleQuestionType === 0 &&
       targets.every((target) => target.actual === target.count),
     expected,
     assigned,
@@ -299,13 +306,10 @@ export function assessBlueprintCoverage(
 
 function parseOutcome(value: unknown, index: number): AssessmentBlueprintOutcome {
   const record = parseRecord(value, `Blueprint outcome ${index + 1} must be an object.`);
-  assertExactKeys(record, ['id', 'title', 'weight'], `blueprint outcome ${index + 1}`);
+  assertExactKeys(record, ["id", "title", "weight"], `blueprint outcome ${index + 1}`);
   return {
     id: parseBlueprintId(record.id, `Blueprint outcome ${index + 1} ID is invalid.`),
-    title: parseBlueprintString(
-      record.title,
-      `Blueprint outcome ${index + 1} title is required.`,
-    ),
+    title: parseBlueprintString(record.title, `Blueprint outcome ${index + 1} title is required.`),
     weight: parseIntegerInRange(
       record.weight,
       1,
@@ -323,7 +327,7 @@ function parseTarget(
   const record = parseRecord(value, `Blueprint target ${index + 1} must be an object.`);
   assertExactKeys(
     record,
-    ['id', 'outcomeId', 'count', 'cognitiveDemand', 'difficulty', 'questionType'],
+    ["id", "outcomeId", "count", "cognitiveDemand", "difficulty", "questionType"],
     `blueprint target ${index + 1}`,
   );
   const outcomeId = parseBlueprintId(
@@ -375,20 +379,15 @@ function parseQuestionType(value: unknown, index: number): QuestionTypeId {
   return value;
 }
 
-function parseIntegerInRange(
-  value: unknown,
-  min: number,
-  max: number,
-  message: string,
-): number {
-  if (typeof value !== 'number' || !Number.isInteger(value) || value < min || value > max) {
+function parseIntegerInRange(value: unknown, min: number, max: number, message: string): number {
+  if (typeof value !== "number" || !Number.isInteger(value) || value < min || value > max) {
     blueprintParseFailure(message);
   }
   return value;
 }
 
 function parseRecord(value: unknown, message: string): Record<string, unknown> {
-  if (!value || typeof value !== 'object' || Array.isArray(value)) blueprintParseFailure(message);
+  if (!value || typeof value !== "object" || Array.isArray(value)) blueprintParseFailure(message);
   // SAFETY: the object shape was established above; concrete fields are parsed before use.
   return value as Record<string, unknown>;
 }
@@ -403,8 +402,8 @@ function assertExactKeys(
   const missing = expected.filter((key) => !Object.hasOwn(record, key));
   if (unknown.length || missing.length) {
     blueprintParseFailure(
-      `Invalid ${label}. Missing: ${missing.join(', ') || 'none'}; unknown: ${
-        unknown.join(', ') || 'none'
+      `Invalid ${label}. Missing: ${missing.join(", ") || "none"}; unknown: ${
+        unknown.join(", ") || "none"
       }.`,
     );
   }
@@ -415,14 +414,14 @@ function assertUnique(values: readonly string[], message: string): void {
 }
 
 function parseBlueprintString(value: unknown, message: string): string {
-  if (typeof value !== 'string') blueprintParseFailure(message);
+  if (typeof value !== "string") blueprintParseFailure(message);
   const parsed = value.trim();
   if (!parsed) blueprintParseFailure(message);
   return parsed;
 }
 
 function parseBlueprintPositiveInteger(value: unknown, message: string): number {
-  if (typeof value !== 'number' || !Number.isInteger(value) || value <= 0) {
+  if (typeof value !== "number" || !Number.isInteger(value) || value <= 0) {
     blueprintParseFailure(message);
   }
   return value;

@@ -1,9 +1,6 @@
 {
   "$schema": "./node_modules/oxlint/configuration_schema.json",
-  "plugins": [
-    "typescript",
-    "react"
-  ],
+  "plugins": ["typescript", "react"],
   "categories": {
     "correctness": "off"
   },
@@ -112,10 +109,7 @@
       }
     ],
     "typescript/no-misused-promises": "error",
-    "typescript/return-await": [
-      "error",
-      "error-handling-correctness-only"
-    ],
+    "typescript/return-await": ["error", "error-handling-correctness-only"],
     "typescript/prefer-promise-reject-errors": "error",
     "landmines-testing/no-test-doubles": "error",
     "landmines-testing/strict-msw": "error",
@@ -123,12 +117,7 @@
   },
   "overrides": [
     {
-      "files": [
-        "**/*.ts",
-        "**/*.tsx",
-        "**/*.mts",
-        "**/*.cts"
-      ],
+      "files": ["**/*.ts", "**/*.tsx", "**/*.mts", "**/*.cts"],
       "rules": {
         "constructor-super": "off",
         "getter-return": "off",
@@ -154,9 +143,7 @@
       }
     },
     {
-      "files": [
-        "**/*.{ts,tsx,mts,js,mjs,cjs}"
-      ],
+      "files": ["**/*.{ts,tsx,mts,js,mjs,cjs}"],
       "rules": {
         "no-useless-escape": "off",
         "react/button-has-type": "error",
@@ -200,13 +187,7 @@
         "no-restricted-imports": [
           "error",
           {
-            "patterns": [
-              "fresh",
-              "fresh/*",
-              "@fresh/*",
-              "jsr:*",
-              "npm:*"
-            ]
+            "patterns": ["fresh", "fresh/*", "@fresh/*", "jsr:*", "npm:*"]
           }
         ],
         "no-restricted-globals": [
@@ -256,7 +237,7 @@
   "jsPlugins": [
     {
       "name": "landmines-testing",
-      "specifier": "@interfere/landmines/testing"
+      "specifier": "@interfere/landmines"
     }
   ]
 }

@@ -2,17 +2,17 @@ import type {
   EnrichmentDefinition,
   EnrichmentDimension,
   EnrichmentValue,
-} from './bank_enrichment_contract.ts';
+} from "./bank_enrichment_contract.ts";
 import {
   ENRICHMENT_DIMENSIONS,
   enrichmentVocabulary,
   parseEnrichmentValue,
   parseEnrichmentVocabularyValue,
-} from './bank_enrichment_contract.ts';
-import { isCanonicalUuid } from '../uuid.ts';
+} from "./bank_enrichment_contract.ts";
+import { isCanonicalUuid } from "../uuid.ts";
 
 /** Undo can restore absence while retaining a new token that fences stale AI writes. */
-export type EnrichmentChangeValue = EnrichmentValue | { readonly state: 'absent' };
+export type EnrichmentChangeValue = EnrichmentValue | { readonly state: "absent" };
 /** Null means leave this dimension alone; every correction chooses at least one value. */
 export type EnrichmentCorrectionValues = Readonly<
   Record<EnrichmentDimension, EnrichmentValue | null>
@@ -44,10 +44,13 @@ export function parseEnrichmentVocabularyChangeValue(
   vocabulary: readonly { readonly id: string }[],
 ): EnrichmentChangeValue | null {
   if (
-    typeof input === 'object' && input !== null && !Array.isArray(input) && 'state' in input &&
-    input.state === 'absent'
+    typeof input === "object" &&
+    input !== null &&
+    !Array.isArray(input) &&
+    "state" in input &&
+    input.state === "absent"
   ) {
-    return Object.keys(input).join(',') === 'state' ? { state: 'absent' } : null;
+    return Object.keys(input).join(",") === "state" ? { state: "absent" } : null;
   }
   return parseEnrichmentVocabularyValue(input, dimension, vocabulary);
 }
@@ -58,12 +61,19 @@ export function parseEnrichmentCorrection(
   definition: EnrichmentDefinition,
 ): EnrichmentCorrectionCommand | null {
   if (
-    typeof input !== 'object' || input === null || Array.isArray(input) ||
-    Object.keys(input).sort().join(',') !== 'snapshotId,values,versionId' ||
-    !('snapshotId' in input) || typeof input.snapshotId !== 'string' ||
-    !isCanonicalUuid(input.snapshotId) || !('versionId' in input) ||
-    typeof input.versionId !== 'string' || !isCanonicalUuid(input.versionId) || !('values' in input)
-  ) return null;
+    typeof input !== "object" ||
+    input === null ||
+    Array.isArray(input) ||
+    Object.keys(input).sort().join(",") !== "snapshotId,values,versionId" ||
+    !("snapshotId" in input) ||
+    typeof input.snapshotId !== "string" ||
+    !isCanonicalUuid(input.snapshotId) ||
+    !("versionId" in input) ||
+    typeof input.versionId !== "string" ||
+    !isCanonicalUuid(input.versionId) ||
+    !("values" in input)
+  )
+    return null;
   const values = parseEnrichmentCorrectionValues(input.values, definition);
   return values ? { snapshotId: input.snapshotId, versionId: input.versionId, values } : null;
 }
@@ -74,9 +84,12 @@ export function parseEnrichmentCorrectionValues(
   definition: EnrichmentDefinition,
 ): EnrichmentCorrectionValues | null {
   if (
-    typeof input !== 'object' || input === null || Array.isArray(input) ||
-    Object.keys(input).sort().join(',') !== 'difficulty,subject,topic'
-  ) return null;
+    typeof input !== "object" ||
+    input === null ||
+    Array.isArray(input) ||
+    Object.keys(input).sort().join(",") !== "difficulty,subject,topic"
+  )
+    return null;
   const values: Record<EnrichmentDimension, EnrichmentValue | null> = {
     subject: null,
     topic: null,
@@ -92,16 +105,18 @@ export function parseEnrichmentCorrectionValues(
   }
   if (
     ENRICHMENT_DIMENSIONS.every((d) => values[d] === null) ||
-    values.subject !== null && values.topic === null
-  ) return null;
-  if (values.subject !== null && values.topic?.state === 'assigned') {
+    (values.subject !== null && values.topic === null)
+  )
+    return null;
+  if (values.subject !== null && values.topic?.state === "assigned") {
     const subject = values.subject;
     if (
-      subject.state !== 'assigned' ||
-      values.topic.valueIds.some((id) =>
-        !definition.topics.some((t) => t.id === id && t.subjectId === subject.valueIds[0])
+      subject.state !== "assigned" ||
+      values.topic.valueIds.some(
+        (id) => !definition.topics.some((t) => t.id === id && t.subjectId === subject.valueIds[0]),
       )
-    ) return null;
+    )
+      return null;
   }
   return values;
 }

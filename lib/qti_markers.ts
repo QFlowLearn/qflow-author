@@ -1,4 +1,4 @@
-import { xmlEscape } from './xml.ts';
+import { xmlEscape } from "./xml.ts";
 
 export type QtiMarkerMatch = {
   id: string;
@@ -9,14 +9,14 @@ export type QtiMarkerMatch = {
 };
 
 function escapeRegexLiteral(value: string): string {
-  return value.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+  return value.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
 }
 
 function markerGlobalRegex(attr: string): RegExp {
   const escapedAttr = escapeRegexLiteral(attr);
   return new RegExp(
     `<span\\b([^>]*)\\b${escapedAttr}="([^"]+)"([^>]*)>([\\s\\S]*?)<\\/span>`,
-    'gi',
+    "gi",
   );
 }
 
@@ -25,7 +25,7 @@ function markerRegexForId(attr: string, id: string): RegExp {
   const escapedId = escapeRegexLiteral(id);
   return new RegExp(
     `<span\\b([^>]*)\\b${escapedAttr}="${escapedId}"([^>]*)>([\\s\\S]*?)<\\/span>`,
-    'i',
+    "i",
   );
 }
 
@@ -36,13 +36,13 @@ export function createMarkerHtml(opts: {
   className?: string;
   contentEditable?: boolean;
 }): string {
-  const classes = (opts.className ?? '').trim();
-  const contentEditable = opts.contentEditable === false ? ' contenteditable="false"' : '';
-  const classAttr = classes ? ` class="${xmlEscape(classes)}"` : '';
+  const classes = (opts.className ?? "").trim();
+  const contentEditable = opts.contentEditable === false ? ' contenteditable="false"' : "";
+  const classAttr = classes ? ` class="${xmlEscape(classes)}"` : "";
   const label = opts.label?.trim() || opts.id;
-  return `<span${classAttr} ${opts.attr}="${xmlEscape(opts.id)}"${contentEditable}>${
-    xmlEscape(label)
-  }</span>`;
+  return `<span${classAttr} ${opts.attr}="${xmlEscape(opts.id)}"${contentEditable}>${xmlEscape(
+    label,
+  )}</span>`;
 }
 
 export function listMarkerIds(html: string, attr: string): string[] {
@@ -88,6 +88,6 @@ export function replaceMarkerById(
 }
 
 export function removeMarkerById(html: string, attr: string, id: string): string {
-  const { html: next } = replaceMarkerById(html, attr, id, '');
+  const { html: next } = replaceMarkerById(html, attr, id, "");
   return next;
 }

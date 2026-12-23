@@ -1,12 +1,12 @@
-import { and, eq } from 'drizzle-orm';
-import { db, type QflowDatabase, type QflowDatabaseTransaction } from '../db.ts';
-import { releaseArtifacts, releaseBuildAttempts } from '../db/release_artifact_schema.ts';
-import { type ObjectStorage } from '../storage_contract.ts';
-import { ZipArchive } from '../zip_archive.ts';
-import { sha256Hex } from '../sha256.ts';
-import { canonicalJsonStringify } from '../canonical_json.ts';
-import { compileSakaiPool } from '../export/releases/sakai_pool.ts';
-import { parseReleaseManifest, type ReleaseResult } from '../banks/bank_release.ts';
+import { and, eq } from "drizzle-orm";
+import { db, type QflowDatabase, type QflowDatabaseTransaction } from "../db.ts";
+import { releaseArtifacts, releaseBuildAttempts } from "../db/release_artifact_schema.ts";
+import { type ObjectStorage } from "../storage_contract.ts";
+import { ZipArchive } from "../zip_archive.ts";
+import { sha256Hex } from "../sha256.ts";
+import { canonicalJsonStringify } from "../canonical_json.ts";
+import { compileSakaiPool } from "../export/releases/sakai_pool.ts";
+import { parseReleaseManifest, type ReleaseResult } from "../banks/bank_release.ts";
 import {
   parseReleaseBuildReport,
   RELEASE_COMPILER,
@@ -14,12 +14,12 @@ import {
   RELEASE_POLICY,
   type ReleaseArtifactReceipt,
   type ReleaseBuildReport,
-} from '../banks/release_artifact.ts';
+} from "../banks/release_artifact.ts";
 import {
   authorizedFrozenRelease,
   claimReleaseBuild,
   releaseBuildActor,
-} from './release_artifacts.ts';
+} from "./release_artifacts.ts";
 
 /** Serializable claim, with no ambient membership or latest-question lookup. */
 export type ClaimedReleaseBuild = NonNullable<Awaited<ReturnType<typeof claimReleaseBuild>>>;
@@ -27,7 +27,11 @@ export type ClaimedReleaseBuild = NonNullable<Awaited<ReturnType<typeof claimRel
 /** Compile the retained source archive, then adopt bytes only for the currently authorized attempt. */
 export async function processReleaseBuild(
   claim: ClaimedReleaseBuild,
-  { storage, database = db, now = () => new Date() }: {
+  {
+    storage,
+    database = db,
+    now = () => new Date(),
+  }: {
     readonly storage: ObjectStorage;
     readonly database?: QflowDatabase;
     readonly now?: () => Date;
@@ -37,15 +41,16 @@ export async function processReleaseBuild(
   try {
     source = await storage.readObject(claim.source.key);
   } catch {
-    return { ok: false, code: 'storage_failed' };
+    return { ok: false, code: "storage_failed" };
   }
   if (
-    source.byteLength !== claim.source.byteLength || await sha256Hex(source) !== claim.source.sha256
+    source.byteLength !== claim.source.byteLength ||
+    (await sha256Hex(source)) !== claim.source.sha256
   ) {
     return await finalizeReleaseBuild(
       claim,
       {
-        blocked: [{ revisionId: '', code: 'source_identity_mismatch' }],
+        blocked: [{ revisionId: "", code: "source_identity_mismatch" }],
         excluded: [],
         warnings: [],
       },
@@ -65,8 +70,8 @@ export async function processReleaseBuild(
       items = [];
       for (const item of claim.manifest.items) {
         const entry = archive.file(`items/${item.revisionId}.xml`);
-        if (!entry) throw new Error('Missing pinned revision.');
-        items.push({ revisionId: item.revisionId, xml: await entry.async('string') });
+        if (!entry) throw new Error("Missing pinned revision.");
+        items.push({ revisionId: item.revisionId, xml: await entry.async("string") });
       }
     } finally {
       await archive.close();
@@ -74,7 +79,7 @@ export async function processReleaseBuild(
   } catch {
     return await finalizeReleaseBuild(
       claim,
-      { blocked: [{ revisionId: '', code: 'invalid_source_archive' }], excluded: [], warnings: [] },
+      { blocked: [{ revisionId: "", code: "invalid_source_archive" }], excluded: [], warnings: [] },
       null,
       database,
       now(),
@@ -99,24 +104,25 @@ export async function processReleaseBuild(
     excluded: compiled.excluded,
     warnings: [
       ...new Set([
-        ...compiled.diagnostics.filter((diagnostic) => diagnostic.severity === 'warning').map((
-          diagnostic,
-        ) => diagnostic.code),
-        ...(claim.manifest.collections.length ? ['sakai.flat_pool'] : []),
-        ...(compiled.excluded.length ? ['sakai.questions_excluded'] : []),
+        ...compiled.diagnostics
+          .filter((diagnostic) => diagnostic.severity === "warning")
+          .map((diagnostic) => diagnostic.code),
+        ...(claim.manifest.collections.length ? ["sakai.flat_pool"] : []),
+        ...(compiled.excluded.length ? ["sakai.questions_excluded"] : []),
       ]),
     ].sort(),
   };
-  const bytes = new TextEncoder().encode(compiled.xml), sha256 = await sha256Hex(bytes);
+  const bytes = new TextEncoder().encode(compiled.xml),
+    sha256 = await sha256Hex(bytes);
   try {
     await storage.putObject({
       key: claim.objectKey,
       data: bytes,
-      contentType: 'application/xml',
+      contentType: "application/xml",
       immutableIdentity: { sha256 },
     });
   } catch {
-    return { ok: false, code: 'storage_failed' };
+    return { ok: false, code: "storage_failed" };
   }
   return await finalizeReleaseBuild(
     claim,
@@ -136,25 +142,39 @@ async function finalizeReleaseBuild(
 ): Promise<ReleaseResult<null>> {
   return await database.transaction(async (tx) => {
     const ctx = await releaseBuildActor(tx, claim.tenantId, claim.actorId);
-    if (!ctx) return { ok: false, code: 'forbidden' };
+    if (!ctx) return { ok: false, code: "forbidden" };
     const release = await authorizedFrozenRelease(tx, ctx, claim.releaseId);
     if (!release.ok) return release;
-    const [artifact] = await tx.select().from(releaseArtifacts).where(
-      and(eq(releaseArtifacts.id, claim.artifactId), eq(releaseArtifacts.tenantId, claim.tenantId)),
-    ).for('update');
-    const [attempt] = await tx.select().from(releaseBuildAttempts).where(
-      eq(releaseBuildAttempts.id, claim.attemptId),
-    ).for('update');
+    const [artifact] = await tx
+      .select()
+      .from(releaseArtifacts)
+      .where(
+        and(
+          eq(releaseArtifacts.id, claim.artifactId),
+          eq(releaseArtifacts.tenantId, claim.tenantId),
+        ),
+      )
+      .for("update");
+    const [attempt] = await tx
+      .select()
+      .from(releaseBuildAttempts)
+      .where(eq(releaseBuildAttempts.id, claim.attemptId))
+      .for("update");
     if (
-      !artifact || !attempt || artifact.currentAttemptId !== claim.attemptId ||
+      !artifact ||
+      !attempt ||
+      artifact.currentAttemptId !== claim.attemptId ||
       attempt.actorId !== claim.actorId
-    ) return { ok: false, code: 'stale_preview' };
-    if (artifact.receipt !== null || ['candidate', 'ready', 'blocked'].includes(attempt.state)) {
+    )
+      return { ok: false, code: "stale_preview" };
+    if (artifact.receipt !== null || ["candidate", "ready", "blocked"].includes(attempt.state)) {
       return { ok: true, value: null };
     }
-    if (attempt.state !== 'running') return { ok: false, code: 'invalid_transition' };
+    if (attempt.state !== "running") return { ok: false, code: "invalid_transition" };
     if (!output || report.blocked.length) {
-      await tx.update(releaseBuildAttempts).set({ state: 'blocked', report, generatedAt: now })
+      await tx
+        .update(releaseBuildAttempts)
+        .set({ state: "blocked", report, generatedAt: now })
         .where(eq(releaseBuildAttempts.id, attempt.id));
       return { ok: true, value: null };
     }
@@ -176,17 +196,21 @@ async function finalizeReleaseBuild(
         parseReleaseManifest(release.value.manifest),
         null,
       );
-      await tx.update(releaseArtifacts).set({ receipt }).where(
-        eq(releaseArtifacts.id, artifact.id),
-      );
+      await tx
+        .update(releaseArtifacts)
+        .set({ receipt })
+        .where(eq(releaseArtifacts.id, artifact.id));
     }
-    await tx.update(releaseBuildAttempts).set({
-      state: report.warnings.length ? 'candidate' : 'ready',
-      report,
-      ...output,
-      candidateDigest,
-      generatedAt: now,
-    }).where(eq(releaseBuildAttempts.id, attempt.id));
+    await tx
+      .update(releaseBuildAttempts)
+      .set({
+        state: report.warnings.length ? "candidate" : "ready",
+        report,
+        ...output,
+        candidateDigest,
+        generatedAt: now,
+      })
+      .where(eq(releaseBuildAttempts.id, attempt.id));
     return { ok: true, value: null };
   });
 }
@@ -196,25 +220,32 @@ export function makeReleaseReceipt(
   artifact: typeof releaseArtifacts.$inferSelect,
   attempt: typeof releaseBuildAttempts.$inferSelect,
   manifest: ReturnType<typeof parseReleaseManifest>,
-  acknowledgement: ReleaseArtifactReceipt['acknowledgement'],
+  acknowledgement: ReleaseArtifactReceipt["acknowledgement"],
 ): ReleaseArtifactReceipt {
   const report = parseReleaseBuildReport(attempt.report);
   const excludedIds = new Set(report.excluded.map((item) => item.revisionId));
-  const revisionIds = manifest.items.filter((item) => !excludedIds.has(item.revisionId))
+  const revisionIds = manifest.items
+    .filter((item) => !excludedIds.has(item.revisionId))
     .map((item) => item.revisionId);
   if (
-    !attempt.sha256 || attempt.byteLength === null || !attempt.generatedAt ||
-    !manifest.preparation || report.blocked.length ||
-    artifact.compiler !== RELEASE_COMPILER || artifact.destination !== RELEASE_DESTINATION ||
+    !attempt.sha256 ||
+    attempt.byteLength === null ||
+    !attempt.generatedAt ||
+    !manifest.preparation ||
+    report.blocked.length ||
+    artifact.compiler !== RELEASE_COMPILER ||
+    artifact.destination !== RELEASE_DESTINATION ||
     artifact.policy !== RELEASE_POLICY ||
     (report.warnings.length > 0 && !acknowledgement) ||
     !revisionIds.length ||
-    report.excluded.some((excluded) =>
-      !manifest.items.some((item) => item.revisionId === excluded.revisionId)
-    ) || (report.excluded.length > 0 && !report.warnings.includes('sakai.questions_excluded'))
-  ) throw new Error('Release receipt lacks valid evidence.');
+    report.excluded.some(
+      (excluded) => !manifest.items.some((item) => item.revisionId === excluded.revisionId),
+    ) ||
+    (report.excluded.length > 0 && !report.warnings.includes("sakai.questions_excluded"))
+  )
+    throw new Error("Release receipt lacks valid evidence.");
   return {
-    schema: 'qflow.release-artifact.v1',
+    schema: "qflow.release-artifact.v1",
     artifactId: artifact.id,
     releaseId: artifact.releaseId,
     releaseDigest: artifact.releaseDigest,
@@ -227,7 +258,7 @@ export function makeReleaseReceipt(
     generatedAt: attempt.generatedAt.toISOString(),
     sha256: attempt.sha256,
     byteLength: attempt.byteLength,
-    mediaType: 'application/xml',
+    mediaType: "application/xml",
     revisionIds,
     excluded: report.excluded,
     warnings: report.warnings,
@@ -240,24 +271,31 @@ export async function settleReleaseBuildAfterWorkflowTerminal(
   tx: QflowDatabaseTransaction,
   input: { jobId: string; tenantId: string },
 ) {
-  const [attempt] = await tx.select().from(releaseBuildAttempts).where(
-    and(
-      eq(releaseBuildAttempts.id, input.jobId),
-      eq(releaseBuildAttempts.tenantId, input.tenantId),
-    ),
-  ).for('update');
-  if (!attempt) return { _tag: 'JobMissing' } as const;
-  if (['ready', 'candidate', 'blocked'].includes(attempt.state)) {
-    return { _tag: 'AlreadyCompleted' } as const;
+  const [attempt] = await tx
+    .select()
+    .from(releaseBuildAttempts)
+    .where(
+      and(
+        eq(releaseBuildAttempts.id, input.jobId),
+        eq(releaseBuildAttempts.tenantId, input.tenantId),
+      ),
+    )
+    .for("update");
+  if (!attempt) return { _tag: "JobMissing" } as const;
+  if (["ready", "candidate", "blocked"].includes(attempt.state)) {
+    return { _tag: "AlreadyCompleted" } as const;
   }
-  if (attempt.state === 'failed') return { _tag: 'AlreadyFailed' } as const;
-  await tx.update(releaseBuildAttempts).set({
-    state: 'failed',
-    report: {
-      blocked: [{ revisionId: '', code: 'workflow_terminal' }],
-      excluded: [],
-      warnings: [],
-    },
-  }).where(eq(releaseBuildAttempts.id, attempt.id));
-  return { _tag: 'Failed' } as const;
+  if (attempt.state === "failed") return { _tag: "AlreadyFailed" } as const;
+  await tx
+    .update(releaseBuildAttempts)
+    .set({
+      state: "failed",
+      report: {
+        blocked: [{ revisionId: "", code: "workflow_terminal" }],
+        excluded: [],
+        warnings: [],
+      },
+    })
+    .where(eq(releaseBuildAttempts.id, attempt.id));
+  return { _tag: "Failed" } as const;
 }

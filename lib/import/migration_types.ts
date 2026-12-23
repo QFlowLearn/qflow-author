@@ -1,31 +1,31 @@
-import type { ImportedOrganizationGroup } from './organization_groups.ts';
-import type { ImportWarning } from './types.ts';
-import type { MigrationWarningCode } from './migration_warning_catalog.ts';
+import type { ImportedOrganizationGroup } from "./organization_groups.ts";
+import type { ImportWarning } from "./types.ts";
+import type { MigrationWarningCode } from "./migration_warning_catalog.ts";
 export type {
   MigrationWarningExplanation,
   MigrationWarningSeverity,
-} from './migration_warning_catalog.ts';
+} from "./migration_warning_catalog.ts";
 import type {
   EvidenceAnchor,
   ExtractionUncertainty,
   StructuredSourceDocument,
-} from '../conversion/source_model.ts';
-import type { MigrationApprovalState, MigrationExecutionState } from './migration_state.ts';
-import type { parseImportedDraft } from './imported_draft.ts';
-import type { AcceptedMigrationQuestionSnapshot } from './migration_item_content.ts';
-import type { MigrationDestination } from './migration_destination.ts';
-import type { QuestionReviewSuggestion } from '../question_review_types.ts';
+} from "../conversion/source_model.ts";
+import type { MigrationApprovalState, MigrationExecutionState } from "./migration_state.ts";
+import type { parseImportedDraft } from "./imported_draft.ts";
+import type { AcceptedMigrationQuestionSnapshot } from "./migration_item_content.ts";
+import type { MigrationDestination } from "./migration_destination.ts";
+import type { QuestionReviewSuggestion } from "../question_review_types.ts";
 
 export type MigrationBatchStatus =
-  | 'queued'
-  | 'processing'
-  | 'review'
-  | 'approval'
-  | 'completed'
-  | 'failed';
+  | "queued"
+  | "processing"
+  | "review"
+  | "approval"
+  | "completed"
+  | "failed";
 
-export type MigrationItemReadiness = 'ready' | 'minor_review' | 'major_review' | 'blocked';
-export type MigrationItemDecision = 'pending' | 'accepted' | 'rejected';
+export type MigrationItemReadiness = "ready" | "minor_review" | "major_review" | "blocked";
+export type MigrationItemDecision = "pending" | "accepted" | "rejected";
 
 export type MigrationReviewProgress = {
   total: number;
@@ -102,20 +102,20 @@ type ConversionSourceArtifactBase = {
 };
 
 export type ConversionSourceArtifact =
-  | ConversionSourceArtifactBase & {
-    kind: 'original';
-    document: null;
-  }
-  | ConversionSourceArtifactBase & {
-    kind: 'normalized';
-    document: StructuredSourceDocument;
-  };
+  | (ConversionSourceArtifactBase & {
+      kind: "original";
+      document: null;
+    })
+  | (ConversionSourceArtifactBase & {
+      kind: "normalized";
+      document: StructuredSourceDocument;
+    });
 
 export type MigrationRunRecord = {
   id: string;
   batchId: string;
   batchPosition: number;
-  purpose: 'recover_existing' | 'generate_new';
+  purpose: "recover_existing" | "generate_new";
   createdBy: string;
   creatorEmail?: string | null;
   creatorName?: string | null;
@@ -140,7 +140,7 @@ export type MigrationRunRecord = {
   artifacts: ConversionSourceArtifact[];
 };
 
-export type ConversionPurpose = MigrationRunRecord['purpose'];
+export type ConversionPurpose = MigrationRunRecord["purpose"];
 
 export type MigrationBatchProgress = {
   files: {
@@ -176,7 +176,7 @@ export type MigrationBatchProgress = {
 
 export type MigrationBatchRunSummary = Omit<
   MigrationRunRecord,
-  'parts' | 'organizationGroups' | 'items' | 'artifacts' | 'reviewProgress'
+  "parts" | "organizationGroups" | "items" | "artifacts" | "reviewProgress"
 >;
 
 export type MigrationRunListItem = MigrationBatchRunSummary & {

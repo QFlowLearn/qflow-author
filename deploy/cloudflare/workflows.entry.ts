@@ -1,32 +1,32 @@
-import { resolvePrintRenderer } from './print_renderer_binding.ts';
-import { runAssessmentPrintWorkflow } from '../../lib/workflows/assessment_print_workflow.ts';
+import { resolvePrintRenderer } from "./print_renderer_binding.ts";
+import { runAssessmentPrintWorkflow } from "../../lib/workflows/assessment_print_workflow.ts";
 import {
   type ClefBinding,
   createClefOrganizationProvider,
-} from '../../lib/ai/clef_organization_provider.ts';
-import { processOrganizationStep } from '../../lib/services/question_organization_processor.ts';
-import { runMigrationCommitWorkflow } from '../../lib/workflows/migration_commit_workflow.ts';
-import { runBankEnrichmentWorkflow } from '../../lib/workflows/bank_enrichment_workflow.ts';
-import { processEnrichmentStep } from '../../lib/services/bank_enrichment_processor.ts';
-import { createRuntimeEnrichmentAIProvider } from '../../lib/ai/bank_enrichment_provider.ts';
-import { WorkflowEntrypoint, type WorkflowEvent, type WorkflowStep } from 'cloudflare:workers';
-import { NonRetryableError } from 'cloudflare:workflows';
+} from "../../lib/ai/clef_organization_provider.ts";
+import { processOrganizationStep } from "../../lib/services/question_organization_processor.ts";
+import { runMigrationCommitWorkflow } from "../../lib/workflows/migration_commit_workflow.ts";
+import { runBankEnrichmentWorkflow } from "../../lib/workflows/bank_enrichment_workflow.ts";
+import { processEnrichmentStep } from "../../lib/services/bank_enrichment_processor.ts";
+import { createRuntimeEnrichmentAIProvider } from "../../lib/ai/bank_enrichment_provider.ts";
+import { WorkflowEntrypoint, type WorkflowEvent, type WorkflowStep } from "cloudflare:workers";
+import { NonRetryableError } from "cloudflare:workflows";
 
 import {
   parseQflowWorkflowEvent,
   type QflowWorkflowParams,
   runAiGenerationWorkflow,
   runSourceMigrationWorkflow,
-} from '../../lib/workflows/job_workflows.ts';
+} from "../../lib/workflows/job_workflows.ts";
 import {
   dispatchPendingWorkflowJobs,
   type WorkflowDispatchResult,
-} from '../../lib/workflows/workflow_dispatch.ts';
-import { getDb, withHyperdriveDatabase } from '../../lib/db.ts';
-import { processMigrationCommitBatch } from '../../lib/import/migration_commit_job.ts';
-import { resolveStorage } from '../../lib/storage.ts';
-import { createAssessmentGenerationProvider } from '../../lib/ai/assessment_generation_provider.ts';
-import { runReleaseBuildWorkflow } from '../../lib/workflows/release_build_workflow.ts';
+} from "../../lib/workflows/workflow_dispatch.ts";
+import { getDb, withHyperdriveDatabase } from "../../lib/db.ts";
+import { processMigrationCommitBatch } from "../../lib/import/migration_commit_job.ts";
+import { resolveStorage } from "../../lib/storage.ts";
+import { createAssessmentGenerationProvider } from "../../lib/ai/assessment_generation_provider.ts";
+import { runReleaseBuildWorkflow } from "../../lib/workflows/release_build_workflow.ts";
 
 type WorkflowEnv = Record<string, unknown>;
 
@@ -35,21 +35,16 @@ export class AssessmentPrintWorkflow extends WorkflowEntrypoint<WorkflowEnv, Qfl
   declare readonly env: WorkflowEnv;
   async run(event: WorkflowEvent<QflowWorkflowParams>, step: WorkflowStep) {
     const params = parseQflowWorkflowEvent(event);
-    if (!params) throw new NonRetryableError('Print Workflow parameters are invalid.');
+    if (!params) throw new NonRetryableError("Print Workflow parameters are invalid.");
     const runtime = cloudflareRuntime(this.env);
-    return await runAssessmentPrintWorkflow(
-      params,
-      step,
-      (operation) =>
-        withHyperdriveDatabase(
-          runtime,
-          (database) =>
-            operation({
-              database,
-              storage: resolveStorage(runtime),
-              renderer: resolvePrintRenderer(this.env),
-            }),
-        ),
+    return await runAssessmentPrintWorkflow(params, step, (operation) =>
+      withHyperdriveDatabase(runtime, (database) =>
+        operation({
+          database,
+          storage: resolveStorage(runtime),
+          renderer: resolvePrintRenderer(this.env),
+        }),
+      ),
     );
   }
 }
@@ -59,7 +54,7 @@ export class BankEnrichmentWorkflow extends WorkflowEntrypoint<WorkflowEnv, Qflo
   declare readonly env: WorkflowEnv;
   async run(event: WorkflowEvent<QflowWorkflowParams>, step: WorkflowStep) {
     const params = parseQflowWorkflowEvent(event);
-    if (!params) throw new NonRetryableError('Bank enrichment Workflow parameters are invalid.');
+    if (!params) throw new NonRetryableError("Bank enrichment Workflow parameters are invalid.");
     return await runBankEnrichmentWorkflow(params, step, () => {
       const runtime = cloudflareRuntime(this.env);
       return withHyperdriveDatabase(runtime, (database) =>
@@ -68,7 +63,8 @@ export class BankEnrichmentWorkflow extends WorkflowEntrypoint<WorkflowEnv, Qflo
           now: () => new Date(),
           newId: () => crypto.randomUUID(),
           provider: (config) => createRuntimeEnrichmentAIProvider(runtime, config),
-        }));
+        }),
+      );
     });
   }
 }
@@ -78,7 +74,7 @@ export class ReleaseBuildWorkflow extends WorkflowEntrypoint<WorkflowEnv, QflowW
   declare readonly env: WorkflowEnv;
   async run(event: WorkflowEvent<QflowWorkflowParams>, step: WorkflowStep) {
     const params = parseQflowWorkflowEvent(event);
-    if (!params) throw new NonRetryableError('Release build Workflow parameters are invalid.');
+    if (!params) throw new NonRetryableError("Release build Workflow parameters are invalid.");
     return await runReleaseBuildWorkflow(params, step, sourceWorkflowServices(this.env));
   }
 }
@@ -88,7 +84,7 @@ export class SourceMigrationWorkflow extends WorkflowEntrypoint<WorkflowEnv, Qfl
   /** Runs one parsed source-migration invocation through durable job orchestration. */
   async run(event: WorkflowEvent<QflowWorkflowParams>, step: WorkflowStep) {
     const params = parseQflowWorkflowEvent(event);
-    if (!params) throw new NonRetryableError('Source migration Workflow parameters are invalid.');
+    if (!params) throw new NonRetryableError("Source migration Workflow parameters are invalid.");
     return await runSourceMigrationWorkflow(params, step, sourceWorkflowServices(this.env));
   }
 }
@@ -98,7 +94,7 @@ export class AiGenerationWorkflow extends WorkflowEntrypoint<WorkflowEnv, QflowW
   /** Runs one parsed AI-generation invocation through durable job orchestration. */
   async run(event: WorkflowEvent<QflowWorkflowParams>, step: WorkflowStep) {
     const params = parseQflowWorkflowEvent(event);
-    if (!params) throw new NonRetryableError('AI generation Workflow parameters are invalid.');
+    if (!params) throw new NonRetryableError("AI generation Workflow parameters are invalid.");
     return await runAiGenerationWorkflow(params, step, aiWorkflowServices(this.env));
   }
 }
@@ -134,31 +130,30 @@ export class MigrationCommitWorkflow extends WorkflowEntrypoint<WorkflowEnv, Qfl
   declare readonly env: WorkflowEnv;
   async run(event: WorkflowEvent<QflowWorkflowParams>, step: WorkflowStep) {
     const params = parseQflowWorkflowEvent(event);
-    if (!params) throw new NonRetryableError('Migration commit Workflow parameters are invalid.');
+    if (!params) throw new NonRetryableError("Migration commit Workflow parameters are invalid.");
     // Hyperdrive connections belong to a single durable step, including on replay.
-    return await runMigrationCommitWorkflow(
-      params,
-      step,
-      (jobId) => {
-        const runtime = cloudflareRuntime(this.env);
-        return withHyperdriveDatabase(runtime, (database) =>
-          processMigrationCommitBatch(jobId, {
-            database,
-            storage: resolveStorage(runtime),
-          }));
-      },
-    );
+    return await runMigrationCommitWorkflow(params, step, (jobId) => {
+      const runtime = cloudflareRuntime(this.env);
+      return withHyperdriveDatabase(runtime, (database) =>
+        processMigrationCommitBatch(jobId, {
+          database,
+          storage: resolveStorage(runtime),
+        }),
+      );
+    });
   }
 }
 
 /** Direct Clef organization runs independently of frozen generative enrichment jobs. */
-export class QuestionOrganizationWorkflow
-  extends WorkflowEntrypoint<WorkflowEnv, QflowWorkflowParams> {
+export class QuestionOrganizationWorkflow extends WorkflowEntrypoint<
+  WorkflowEnv,
+  QflowWorkflowParams
+> {
   declare readonly env: WorkflowEnv;
   async run(event: WorkflowEvent<QflowWorkflowParams>, step: WorkflowStep) {
     const params = parseQflowWorkflowEvent(event);
     if (!params) {
-      throw new NonRetryableError('Question organization Workflow parameters are invalid.');
+      throw new NonRetryableError("Question organization Workflow parameters are invalid.");
     }
     return await runBankEnrichmentWorkflow(params, step, () => {
       const runtime = cloudflareRuntime(this.env);
@@ -170,15 +165,18 @@ export class QuestionOrganizationWorkflow
           provider: (config) => {
             const binding = this.env.AI;
             if (
-              !binding || typeof binding !== 'object' || !('run' in binding) ||
-              typeof binding.run !== 'function'
+              !binding ||
+              typeof binding !== "object" ||
+              !("run" in binding) ||
+              typeof binding.run !== "function"
             ) {
-              throw new Error('Question organization requires the Cloudflare AI binding.');
+              throw new Error("Question organization requires the Cloudflare AI binding.");
             }
             // SAFETY: the external adapter checks every unknown response from this run capability.
             return createClefOrganizationProvider(binding as ClefBinding, config);
           },
-        }));
+        }),
+      );
     });
   }
 }

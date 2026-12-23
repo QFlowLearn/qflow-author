@@ -2,12 +2,12 @@ import {
   assessBlueprintCoverage,
   type AssessmentBlueprintCoverage,
   type DefinedAssessmentBlueprint,
-} from '../assessment_blueprint.ts';
-import { isQuestionTypeId, type QuestionTypeId } from '../types/registry.ts';
+} from "../assessment_blueprint.ts";
+import { isQuestionTypeId, type QuestionTypeId } from "../types/registry.ts";
 
 type MigrationBlueprintItem = {
   readonly id: string;
-  readonly decision: 'pending' | 'accepted' | 'rejected';
+  readonly decision: "pending" | "accepted" | "rejected";
   readonly blueprintTargetId: string | null;
   readonly itemType: string;
 };
@@ -19,7 +19,7 @@ export function assessAcceptedMigrationBlueprintCoverage(
 ): AssessmentBlueprintCoverage {
   return assessBlueprintCoverage(
     blueprint,
-    items.filter((item) => item.decision === 'accepted').map(projectAlignment),
+    items.filter((item) => item.decision === "accepted").map(projectAlignment),
   );
 }
 
@@ -31,9 +31,9 @@ export function assessMigrationCommitBlueprintCoverage(
 ): AssessmentBlueprintCoverage {
   return assessBlueprintCoverage(
     blueprint,
-    items.filter((item) => item.decision === 'accepted' && approvedItemIds.has(item.id)).map(
-      projectAlignment,
-    ),
+    items
+      .filter((item) => item.decision === "accepted" && approvedItemIds.has(item.id))
+      .map(projectAlignment),
   );
 }
 

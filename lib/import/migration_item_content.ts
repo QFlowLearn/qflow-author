@@ -1,11 +1,11 @@
-import { assetKey } from '../asset_refs.ts';
-import { canonicalJsonStringify } from '../canonical_json.ts';
-import type { EvidenceAnchor, ExtractionUncertainty } from '../conversion/source_model.ts';
-import { parseNonEmptyString, parseSha256 } from '../persistence_parse.ts';
-import { parseQuestionOrigin, type QuestionOrigin } from '../question_provenance.ts';
-import { sha256Hex } from '../sha256.ts';
-import type { MigrationItemDecision, MigrationItemReadiness } from './migration_types.ts';
-import type { QuestionReviewSuggestion } from '../question_review_types.ts';
+import { assetKey } from "../asset_refs.ts";
+import { canonicalJsonStringify } from "../canonical_json.ts";
+import type { EvidenceAnchor, ExtractionUncertainty } from "../conversion/source_model.ts";
+import { parseNonEmptyString, parseSha256 } from "../persistence_parse.ts";
+import { parseQuestionOrigin, type QuestionOrigin } from "../question_provenance.ts";
+import { sha256Hex } from "../sha256.ts";
+import type { MigrationItemDecision, MigrationItemReadiness } from "./migration_types.ts";
+import type { QuestionReviewSuggestion } from "../question_review_types.ts";
 
 /** One source asset whose exact bytes can affect imported question content. */
 export type MigrationReviewedAsset = {
@@ -60,7 +60,7 @@ export type MigrationItemContext = {
   };
 };
 
-type ImportedQuestionOrigin = Extract<QuestionOrigin, { readonly _tag: 'Imported' }>;
+type ImportedQuestionOrigin = Extract<QuestionOrigin, { readonly _tag: "Imported" }>;
 
 /** Complete immutable origin and content identities captured by one accepted review. */
 export type AcceptedMigrationQuestionSnapshot = {
@@ -81,9 +81,7 @@ export type ReviewedMigrationQuestionSnapshot = {
 };
 
 /** Hash the complete conversion item content reviewed before question creation. */
-export async function migrationItemContentHash(
-  content: MigrationItemContent,
-): Promise<string> {
+export async function migrationItemContentHash(content: MigrationItemContent): Promise<string> {
   return await hashCanonicalJson({
     sourceName: content.sourceName,
     title: content.title,
@@ -105,9 +103,7 @@ export async function migrationItemContentHash(
 }
 
 /** Hash the evidence and extraction context presented with one review decision. */
-export async function migrationItemContextHash(
-  context: MigrationItemContext,
-): Promise<string> {
+export async function migrationItemContextHash(context: MigrationItemContext): Promise<string> {
   return await hashCanonicalJson({
     readiness: context.readiness,
     sourceArtifact: context.sourceArtifact,
@@ -127,21 +123,21 @@ export async function migrationItemContextHash(
 export function parseAcceptedMigrationQuestionSnapshot(
   value: unknown,
 ): AcceptedMigrationQuestionSnapshot {
-  const record = parseRecord(value, 'Accepted migration snapshot must be an object.');
+  const record = parseRecord(value, "Accepted migration snapshot must be an object.");
   assertExactKeys(
     record,
-    ['version', 'contentHash', 'contextHash', 'origin'],
-    'accepted migration snapshot',
+    ["version", "contentHash", "contextHash", "origin"],
+    "accepted migration snapshot",
   );
-  if (record.version !== 1) throw new Error('Accepted migration snapshot version must be 1.');
+  if (record.version !== 1) throw new Error("Accepted migration snapshot version must be 1.");
   const origin = parseQuestionOrigin(record.origin);
-  if (origin._tag !== 'Imported') {
-    throw new Error('Accepted migration snapshot requires an imported question origin.');
+  if (origin._tag !== "Imported") {
+    throw new Error("Accepted migration snapshot requires an imported question origin.");
   }
   return {
     version: 1,
-    contentHash: parseSha256(record.contentHash, 'Accepted content hash is invalid.'),
-    contextHash: parseSha256(record.contextHash, 'Accepted context hash is invalid.'),
+    contentHash: parseSha256(record.contentHash, "Accepted content hash is invalid."),
+    contextHash: parseSha256(record.contextHash, "Accepted context hash is invalid."),
     origin,
   };
 }
@@ -188,24 +184,21 @@ export async function verifyReviewedMigrationQuestionSnapshot(
 
   const review = snapshot.context.review;
   if (
-    review.decision !== 'accepted' ||
+    review.decision !== "accepted" ||
     !review.reviewedBy ||
     !review.reviewedAt ||
     snapshot.acceptedSnapshot.origin.review.reviewer.id !== review.reviewedBy
   ) {
-    throw new Error('Accepted migration snapshot has contradictory reviewer facts.');
+    throw new Error("Accepted migration snapshot has contradictory reviewer facts.");
   }
   const acceptedOrigin = snapshot.acceptedSnapshot.origin;
   const expectedOrigin = parseQuestionOrigin({
-    _tag: 'Imported',
+    _tag: "Imported",
     artifact: snapshot.context.sourceArtifact,
-    migrationRunId: parseNonEmptyString(
-      snapshot.migrationRunId,
-      'Migration run ID is required.',
-    ),
+    migrationRunId: parseNonEmptyString(snapshot.migrationRunId, "Migration run ID is required."),
     migrationItemId: parseNonEmptyString(
       snapshot.migrationItemId,
-      'Migration item ID is required.',
+      "Migration item ID is required.",
     ),
     href: snapshot.content.sourceHref,
     identifier: snapshot.content.sourceIdentifier,
@@ -213,7 +206,7 @@ export async function verifyReviewedMigrationQuestionSnapshot(
     assistance: acceptedOrigin.assistance,
     evidence: snapshot.context.evidence,
     review: {
-      decision: 'accepted',
+      decision: "accepted",
       reviewer: acceptedOrigin.review.reviewer,
       reviewedAt: review.reviewedAt,
       note: review.note,
@@ -222,17 +215,17 @@ export async function verifyReviewedMigrationQuestionSnapshot(
     },
   });
   if (
-    expectedOrigin._tag !== 'Imported' ||
+    expectedOrigin._tag !== "Imported" ||
     canonicalJsonStringify(expectedOrigin) !== canonicalJsonStringify(acceptedOrigin)
   ) {
-    throw new Error('Accepted migration snapshot does not match its reviewed origin.');
+    throw new Error("Accepted migration snapshot does not match its reviewed origin.");
   }
   return acceptedOrigin;
 }
 
 function projectEvidence(evidence: EvidenceAnchor): object {
   switch (evidence.kind) {
-    case 'text_range':
+    case "text_range":
       return {
         kind: evidence.kind,
         artifactId: evidence.artifactId,
@@ -241,7 +234,7 @@ function projectEvidence(evidence: EvidenceAnchor): object {
         end: evidence.end,
         quote: evidence.quote,
       };
-    case 'block':
+    case "block":
       return {
         kind: evidence.kind,
         artifactId: evidence.artifactId,
@@ -249,7 +242,7 @@ function projectEvidence(evidence: EvidenceAnchor): object {
         blockId: evidence.blockId,
         quote: evidence.quote,
       };
-    case 'page':
+    case "page":
       return {
         kind: evidence.kind,
         artifactId: evidence.artifactId,
@@ -257,7 +250,7 @@ function projectEvidence(evidence: EvidenceAnchor): object {
         page: evidence.page,
         quote: evidence.quote,
       };
-    case 'package_entry':
+    case "package_entry":
       return {
         kind: evidence.kind,
         artifactId: evidence.artifactId,
@@ -268,22 +261,18 @@ function projectEvidence(evidence: EvidenceAnchor): object {
   }
 }
 
-function sortAssets(
-  assets: readonly MigrationReviewedAsset[],
-): readonly MigrationReviewedAsset[] {
+function sortAssets(assets: readonly MigrationReviewedAsset[]): readonly MigrationReviewedAsset[] {
   const keys = new Set<string>();
   const keyed = assets.map((asset) => {
     const key = assetKey(asset.sourcePath);
-    if (!key) throw new Error('Migration asset source path is required.');
+    if (!key) throw new Error("Migration asset source path is required.");
     if (keys.has(key)) {
       throw new Error(`Migration assets must have unique canonical source paths: ${key}`);
     }
     keys.add(key);
     return { key, asset };
   });
-  return keyed
-    .sort((left, right) => compareOrdinal(left.key, right.key))
-    .map(({ asset }) => asset);
+  return keyed.sort((left, right) => compareOrdinal(left.key, right.key)).map(({ asset }) => asset);
 }
 
 async function hashCanonicalJson(value: unknown): Promise<string> {
@@ -296,7 +285,7 @@ function compareOrdinal(left: string, right: string): number {
 }
 
 function parseRecord(value: unknown, message: string): Record<string, unknown> {
-  if (!value || typeof value !== 'object' || Array.isArray(value)) throw new Error(message);
+  if (!value || typeof value !== "object" || Array.isArray(value)) throw new Error(message);
   // SAFETY: the runtime checks above establish a non-array object boundary.
   return value as Record<string, unknown>;
 }
@@ -311,8 +300,8 @@ function assertExactKeys(
   const missing = expected.filter((key) => !Object.hasOwn(record, key));
   if (unknown.length || missing.length) {
     throw new Error(
-      `Invalid ${label} keys. Missing: ${missing.join(', ') || 'none'}; unknown: ${
-        unknown.join(', ') || 'none'
+      `Invalid ${label} keys. Missing: ${missing.join(", ") || "none"}; unknown: ${
+        unknown.join(", ") || "none"
       }.`,
     );
   }

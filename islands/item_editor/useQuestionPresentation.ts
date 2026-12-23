@@ -1,12 +1,12 @@
-import { useLayoutEffect, useState } from 'preact/hooks';
-import type { Dispatch, StateUpdater } from 'preact/hooks';
-import type { Draft } from '../../lib/types/draft.ts';
+import { useLayoutEffect, useState } from "preact/hooks";
+import type { Dispatch, StateUpdater } from "preact/hooks";
+import type { Draft } from "../../lib/types/draft.ts";
 import {
   changeQuestionPresentation,
   type QuestionPresentationHistory,
   questionPresentationHistory,
   undoQuestionPresentation,
-} from '../../lib/question_presentation.ts';
+} from "../../lib/question_presentation.ts";
 
 /** Own local representation Undo without remounting the active item editor. */
 export function useQuestionPresentation(

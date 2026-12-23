@@ -1,4 +1,4 @@
-import { getDocumentProxy, getResolvedPDFJS } from 'unpdf';
+import { getDocumentProxy, getResolvedPDFJS } from "unpdf";
 import {
   type ExtractionUncertainty,
   nextSourceBlockId,
@@ -6,7 +6,7 @@ import {
   sourceBlocksToText,
   SourceExtractionError,
   type StructuredSourceDocument,
-} from './source_model.ts';
+} from "./source_model.ts";
 
 /** Read embedded PDF text, preserving real page numbers and reporting unreadable content only. */
 export async function extractPdfDocument(
@@ -20,7 +20,7 @@ export async function extractPdfDocument(
     stopAtErrors: true,
   }).catch((cause: unknown) => {
     throw new SourceExtractionError(
-      'This PDF could not be opened. Check that it is not damaged or password protected.',
+      "This PDF could not be opened. Check that it is not damaged or password protected.",
       { cause },
     );
   });
@@ -39,23 +39,24 @@ export async function extractPdfDocument(
     const uncertainties: ExtractionUncertainty[] = [];
     for (let pageNumber = 1; pageNumber <= pdf.numPages; pageNumber++) {
       if (pageNumber > 1) {
-        blocks.push({ id: nextSourceBlockId(blocks), kind: 'page_boundary', page: pageNumber });
+        blocks.push({ id: nextSourceBlockId(blocks), kind: "page_boundary", page: pageNumber });
       }
       const page = await pdf.getPage(pageNumber);
       const content = await page.getTextContent();
-      const text = content.items.flatMap((item) =>
-        'str' in item ? [item.str + (item.hasEOL ? '\n' : '')] : []
-      ).join('').trim();
+      const text = content.items
+        .flatMap((item) => ("str" in item ? [item.str + (item.hasEOL ? "\n" : "")] : []))
+        .join("")
+        .trim();
       if (text) {
-        blocks.push({ id: nextSourceBlockId(blocks), kind: 'paragraph', text, page: pageNumber });
+        blocks.push({ id: nextSourceBlockId(blocks), kind: "paragraph", text, page: pageNumber });
       }
       const operators = await page.getOperatorList();
       const hasImage = operators.fnArray.some((operation) => imageOperations.has(operation));
       if (hasImage) {
         const id = nextSourceBlockId(blocks);
-        blocks.push({ id, kind: 'image', source: `pdf:page:${pageNumber}`, page: pageNumber });
+        blocks.push({ id, kind: "image", source: `pdf:page:${pageNumber}`, page: pageNumber });
         uncertainties.push({
-          code: text ? 'IMAGE_ALT_MISSING' : 'OCR_REQUIRED',
+          code: text ? "IMAGE_ALT_MISSING" : "OCR_REQUIRED",
           message: text
             ? `Page ${pageNumber} includes image content retained in the original PDF for automatic file reading.`
             : `Page ${pageNumber} contains image content without readable text. The original PDF is retained for automatic file reading.`,
@@ -65,9 +66,8 @@ export async function extractPdfDocument(
       }
       if (!text && operators.fnArray.length) {
         uncertainties.push({
-          code: 'PDF_TEXT_UNAVAILABLE',
-          message:
-            `No embedded text was readable on page ${pageNumber}. The original PDF is retained for automatic file reading.`,
+          code: "PDF_TEXT_UNAVAILABLE",
+          message: `No embedded text was readable on page ${pageNumber}. The original PDF is retained for automatic file reading.`,
           page: pageNumber,
         });
       }
@@ -76,7 +76,7 @@ export async function extractPdfDocument(
     return {
       version: 1,
       title,
-      sourceKind: 'pdf',
+      sourceKind: "pdf",
       blocks,
       text: sourceBlocksToText(blocks),
       uncertainties,
@@ -84,7 +84,7 @@ export async function extractPdfDocument(
   } catch (cause: unknown) {
     if (cause instanceof SourceExtractionError) throw cause;
     throw new SourceExtractionError(
-      'This PDF could not be read completely. Its original file has been preserved.',
+      "This PDF could not be read completely. Its original file has been preserved.",
       { cause },
     );
   } finally {
@@ -94,9 +94,13 @@ export async function extractPdfDocument(
 
 /** Decide automatically whether generation needs the original PDF's unreadable or visual content. */
 export function pdfNeedsFileExtraction(document: StructuredSourceDocument): boolean {
-  return document.sourceKind === 'pdf' &&
-    document.uncertainties.some((entry) =>
-      entry.code === 'PDF_TEXT_UNAVAILABLE' || entry.code === 'OCR_REQUIRED' ||
-      entry.code === 'IMAGE_ALT_MISSING'
-    );
+  return (
+    document.sourceKind === "pdf" &&
+    document.uncertainties.some(
+      (entry) =>
+        entry.code === "PDF_TEXT_UNAVAILABLE" ||
+        entry.code === "OCR_REQUIRED" ||
+        entry.code === "IMAGE_ALT_MISSING",
+    )
+  );
 }

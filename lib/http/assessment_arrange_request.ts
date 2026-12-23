@@ -1,7 +1,7 @@
 import {
   type AssessmentArrangeRequestParseResult,
   parseAssessmentArrangeRequest,
-} from '../assessment_arrangement.ts';
+} from "../assessment_arrangement.ts";
 
 /** Decode an arrangement body and pass it through the canonical structure parser. */
 export async function parseAssessmentArrangeHttpRequest(
@@ -14,8 +14,8 @@ export async function parseAssessmentArrangeHttpRequest(
     return {
       ok: false,
       error: {
-        _tag: 'InvalidAssessmentArrangeRequest',
-        message: 'Request body must be valid JSON.',
+        _tag: "InvalidAssessmentArrangeRequest",
+        message: "Request body must be valid JSON.",
       },
     };
   }

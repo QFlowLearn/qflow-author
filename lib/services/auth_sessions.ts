@@ -1,8 +1,8 @@
-import { and, desc, eq, gt, isNull } from 'drizzle-orm';
-import { db } from '../db.ts';
-import { authSessions, users } from '../db/schema.ts';
-import { hashAuthToken } from './auth_crypto.ts';
-import { insertPreparedAuthSession, prepareAuthSession } from './auth_session_records.ts';
+import { and, desc, eq, gt, isNull } from "drizzle-orm";
+import { db } from "../db.ts";
+import { authSessions, users } from "../db/schema.ts";
+import { hashAuthToken } from "./auth_crypto.ts";
+import { insertPreparedAuthSession, prepareAuthSession } from "./auth_session_records.ts";
 
 /** Public projection of one active tenant session. */
 export type TenantSessionRecord = {
@@ -37,10 +37,10 @@ export async function createSession(input: {
   } else {
     await db.transaction(async (tx) => {
       await insertPreparedAuthSession(tx, session);
-      await tx.update(authSessions).set({ revokedAt: now }).where(and(
-        eq(authSessions.tokenHash, replaceTokenHash),
-        isNull(authSessions.revokedAt),
-      ));
+      await tx
+        .update(authSessions)
+        .set({ revokedAt: now })
+        .where(and(eq(authSessions.tokenHash, replaceTokenHash), isNull(authSessions.revokedAt)));
     });
   }
 
@@ -48,29 +48,25 @@ export async function createSession(input: {
 }
 
 /** Resolve and refresh one active session token. */
-export async function getSessionByToken(
-  token: string,
-): Promise<
-  | {
-    readonly id: string;
-    readonly userId: string;
-    readonly tenantId: string;
-    readonly expiresAt: Date;
-    readonly mustChangePassword: boolean;
-  }
-  | null
-> {
+export async function getSessionByToken(token: string): Promise<{
+  readonly id: string;
+  readonly userId: string;
+  readonly tenantId: string;
+  readonly expiresAt: Date;
+  readonly mustChangePassword: boolean;
+} | null> {
   if (!token) return null;
   const tokenHash = await hashAuthToken(token);
   const now = new Date();
-  const rows = await db.select({
-    id: authSessions.id,
-    userId: authSessions.userId,
-    tenantId: authSessions.tenantId,
-    expiresAt: authSessions.expiresAt,
-    revokedAt: authSessions.revokedAt,
-    mustChangePassword: users.mustChangePassword,
-  })
+  const rows = await db
+    .select({
+      id: authSessions.id,
+      userId: authSessions.userId,
+      tenantId: authSessions.tenantId,
+      expiresAt: authSessions.expiresAt,
+      revokedAt: authSessions.revokedAt,
+      mustChangePassword: users.mustChangePassword,
+    })
     .from(authSessions)
     .innerJoin(users, eq(users.id, authSessions.userId))
     .where(eq(authSessions.tokenHash, tokenHash))
@@ -91,21 +87,25 @@ export async function getSessionByToken(
 export async function revokeSessionByToken(token: string): Promise<void> {
   if (!token) return;
   const tokenHash = await hashAuthToken(token);
-  await db.update(authSessions).set({ revokedAt: new Date() }).where(
-    and(eq(authSessions.tokenHash, tokenHash), isNull(authSessions.revokedAt)),
-  );
+  await db
+    .update(authSessions)
+    .set({ revokedAt: new Date() })
+    .where(and(eq(authSessions.tokenHash, tokenHash), isNull(authSessions.revokedAt)));
 }
 
 /** Revoke one active session only when it belongs to the supplied tenant. */
 export async function revokeSessionById(tenantId: string, sessionId: string): Promise<boolean> {
   if (!sessionId) return false;
-  const rows = await db.update(authSessions)
+  const rows = await db
+    .update(authSessions)
     .set({ revokedAt: new Date() })
-    .where(and(
-      eq(authSessions.id, sessionId),
-      eq(authSessions.tenantId, tenantId),
-      isNull(authSessions.revokedAt),
-    ))
+    .where(
+      and(
+        eq(authSessions.id, sessionId),
+        eq(authSessions.tenantId, tenantId),
+        isNull(authSessions.revokedAt),
+      ),
+    )
     .returning({ id: authSessions.id });
   return rows.length > 0;
 }
@@ -115,13 +115,16 @@ export async function revokeSessionsForUserInTenant(
   tenantId: string,
   userId: string,
 ): Promise<number> {
-  const rows = await db.update(authSessions)
+  const rows = await db
+    .update(authSessions)
     .set({ revokedAt: new Date() })
-    .where(and(
-      eq(authSessions.userId, userId),
-      eq(authSessions.tenantId, tenantId),
-      isNull(authSessions.revokedAt),
-    ))
+    .where(
+      and(
+        eq(authSessions.userId, userId),
+        eq(authSessions.tenantId, tenantId),
+        isNull(authSessions.revokedAt),
+      ),
+    )
     .returning({ id: authSessions.id });
   return rows.length;
 }
@@ -131,24 +134,27 @@ export async function listActiveSessionsForTenant(
   tenantId: string,
 ): Promise<ReadonlyArray<TenantSessionRecord>> {
   const now = new Date();
-  const rows = await db.select({
-    id: authSessions.id,
-    userId: authSessions.userId,
-    email: users.email,
-    displayName: users.displayName,
-    userAgent: authSessions.userAgent,
-    ipAddress: authSessions.ipAddress,
-    createdAt: authSessions.createdAt,
-    lastSeenAt: authSessions.lastSeenAt,
-    expiresAt: authSessions.expiresAt,
-  })
+  const rows = await db
+    .select({
+      id: authSessions.id,
+      userId: authSessions.userId,
+      email: users.email,
+      displayName: users.displayName,
+      userAgent: authSessions.userAgent,
+      ipAddress: authSessions.ipAddress,
+      createdAt: authSessions.createdAt,
+      lastSeenAt: authSessions.lastSeenAt,
+      expiresAt: authSessions.expiresAt,
+    })
     .from(authSessions)
     .innerJoin(users, eq(users.id, authSessions.userId))
-    .where(and(
-      eq(authSessions.tenantId, tenantId),
-      isNull(authSessions.revokedAt),
-      gt(authSessions.expiresAt, now),
-    ))
+    .where(
+      and(
+        eq(authSessions.tenantId, tenantId),
+        isNull(authSessions.revokedAt),
+        gt(authSessions.expiresAt, now),
+      ),
+    )
     .orderBy(desc(authSessions.lastSeenAt));
   return rows.map((row) => ({
     id: row.id,

@@ -1,12 +1,12 @@
-import { safeErrorSummary } from '../../../error_summary.ts';
-import { defineHttpRoute, type HttpRequest } from '../../route.ts';
-import { parseSourceIntakeRequest, SourceIntakeRequestError } from '../../../source_intake/http.ts';
-import { inspectSource } from '../../../source_intake/registry.ts';
-import { requireAuthContext } from '../../../tenants.ts';
+import { safeErrorSummary } from "../../../error_summary.ts";
+import { defineHttpRoute, type HttpRequest } from "../../route.ts";
+import { parseSourceIntakeRequest, SourceIntakeRequestError } from "../../../source_intake/http.ts";
+import { inspectSource } from "../../../source_intake/registry.ts";
+import { requireAuthContext } from "../../../tenants.ts";
 
 /** Shared bank API endpoint contract and implementation. */
-export const inspectSourceBankRoute = defineHttpRoute('/api/source-intake/inspect', {
-  'POST': handle,
+export const inspectSourceBankRoute = defineHttpRoute("/api/source-intake/inspect", {
+  POST: handle,
 });
 
 async function handle(ctx: HttpRequest) {
@@ -30,10 +30,10 @@ async function handle(ctx: HttpRequest) {
       );
     }
     console.error(
-      JSON.stringify({ event: 'source_intake_inspection_failed', cause: safeErrorSummary(error) }),
+      JSON.stringify({ event: "source_intake_inspection_failed", cause: safeErrorSummary(error) }),
     );
     return Response.json(
-      { error: 'Unable to inspect the source.', code: 'unexpected' },
+      { error: "Unable to inspect the source.", code: "unexpected" },
       { status: 500 },
     );
   }

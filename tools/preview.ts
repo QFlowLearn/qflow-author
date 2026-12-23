@@ -1,10 +1,10 @@
-import { startBuiltAppServer } from './built_app_server.ts';
+import { startBuiltAppServer } from "./built_app_server.ts";
 import {
   assertSingleLocalEnvironment,
   LocalConfigurationError,
   parseLocalConfig,
-} from './local_config.ts';
-import { safeErrorSummary } from '../lib/error_summary.ts';
+} from "./local_config.ts";
+import { safeErrorSummary } from "../lib/error_summary.ts";
 /** Preview the production bundle through the same owned, untrusted local ingress used by browser QA. */
 export async function preview(): Promise<void> {
   assertSingleLocalEnvironment();
@@ -23,14 +23,14 @@ export async function preview(): Promise<void> {
     cancelled.abort();
     done();
   };
-  process.once('SIGINT', cancel);
-  process.once('SIGTERM', cancel);
+  process.once("SIGINT", cancel);
+  process.once("SIGTERM", cancel);
   try {
     const app = await startBuiltAppServer({
       cwd: process.cwd(),
       port: Number(config.listenOrigin.port),
       environment,
-      mode: 'development',
+      mode: "development",
       signal: cancelled.signal,
     });
     try {
@@ -38,22 +38,22 @@ export async function preview(): Promise<void> {
       await Promise.race([
         cancellation,
         app.exited.then(() => {
-          throw Error('Preview Worker exited.');
+          throw Error("Preview Worker exited.");
         }),
       ]);
     } finally {
       await app.close();
     }
   } finally {
-    process.off('SIGINT', cancel);
-    process.off('SIGTERM', cancel);
+    process.off("SIGINT", cancel);
+    process.off("SIGTERM", cancel);
   }
 }
 if (import.meta.main) {
   try {
     if (process.argv.length !== 2) {
       throw new LocalConfigurationError(
-        'Use pnpm preview without arguments. It uses the development database and origin.',
+        "Use pnpm preview without arguments. It uses the development database and origin.",
       );
     }
     await preview();
@@ -61,9 +61,9 @@ if (import.meta.main) {
     console.error(
       cause instanceof LocalConfigurationError
         ? cause.message
-        : `Preview failed: ${
-          safeErrorSummary(cause)
-        }. Run pnpm run doctor and pnpm build; stop pnpm dev before previewing.`,
+        : `Preview failed: ${safeErrorSummary(
+            cause,
+          )}. Run pnpm run doctor and pnpm build; stop pnpm dev before previewing.`,
     );
     process.exitCode = 1;
   }

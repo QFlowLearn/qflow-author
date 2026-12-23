@@ -1,12 +1,12 @@
-import { listAssessments } from '../../../services/assessment_records.ts';
-import { defineHttpRoute, type HttpRequest } from '../../route.ts';
-import { requireAuthContext } from '../../../tenants.ts';
+import { listAssessments } from "../../../services/assessment_records.ts";
+import { defineHttpRoute, type HttpRequest } from "../../route.ts";
+import { requireAuthContext } from "../../../tenants.ts";
 
 /** Shared route contract preserving the existing server-rendered page behavior. */
-export const authorPageRoute = defineHttpRoute('/author', { GET: handleGET, HEAD: handleGET });
+export const authorPageRoute = defineHttpRoute("/author", { GET: handleGET, HEAD: handleGET });
 
-export function authorNotFoundResponse(i18n: import('../../../i18n/messages.ts').I18n): Response {
-  return new Response(i18n.t('help.page.notFound.description'), { status: 404 });
+export function authorNotFoundResponse(i18n: import("../../../i18n/messages.ts").I18n): Response {
+  return new Response(i18n.t("help.page.notFound.description"), { status: 404 });
 }
 
 export default function _() {

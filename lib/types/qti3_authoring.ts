@@ -1,12 +1,12 @@
-import type { Draft } from './draft.ts';
-import { normalizeDraftForDriver } from './draft_utils.ts';
-import type { PublicBuildOpts, QuestionTypeId } from './registry.ts';
-import { questionPointsErrors, TYPE_DRIVERS } from './registry.ts';
+import type { Draft } from "./draft.ts";
+import { normalizeDraftForDriver } from "./draft_utils.ts";
+import type { PublicBuildOpts, QuestionTypeId } from "./registry.ts";
+import { questionPointsErrors, TYPE_DRIVERS } from "./registry.ts";
 import {
   type Qti3AuthoringItem,
   type Qti3WriterDiagnostic,
   writeQflowQti3AssessmentItemResult,
-} from './qti3_writer_adapter.ts';
+} from "./qti3_writer_adapter.ts";
 
 export type Qti3AuthoringBuildOptions = PublicBuildOpts;
 
@@ -16,9 +16,9 @@ export class QflowQti3WriterExportError extends Error {
   constructor(diagnostics: readonly Qti3WriterDiagnostic[]) {
     const details = diagnostics
       .map((diagnostic) => `${diagnostic.path}: ${diagnostic.message}`)
-      .join('; ');
+      .join("; ");
     super(`QTI 3 writer rejected qflow authoring item: ${details}`);
-    this.name = 'QflowQti3WriterExportError';
+    this.name = "QflowQti3WriterExportError";
     this.diagnostics = diagnostics;
   }
 }
@@ -30,11 +30,13 @@ export function toQti3AuthoringItem(
 ): Qti3AuthoringItem {
   const pointErrors = questionPointsErrors({ ...draft, type: typeId });
   if (pointErrors.length) {
-    throw new QflowQti3WriterExportError(pointErrors.map((message) => ({
-      code: 'invalid_question_points',
-      path: 'maximumScore',
-      message,
-    })));
+    throw new QflowQti3WriterExportError(
+      pointErrors.map((message) => ({
+        code: "invalid_question_points",
+        path: "maximumScore",
+        message,
+      })),
+    );
   }
   const driver = TYPE_DRIVERS[typeId];
   const normalized = normalizeDraftForDriver(typeId, draft);

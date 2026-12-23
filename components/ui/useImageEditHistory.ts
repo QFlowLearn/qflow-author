@@ -1,13 +1,13 @@
-import { useCallback, useState } from 'preact/hooks';
+import { useCallback, useState } from "preact/hooks";
 
-import type { ImageEditState } from '../../lib/client/image_edit.ts';
+import type { ImageEditState } from "../../lib/client/image_edit.ts";
 import {
   commitImageEditHistory,
   createImageEditHistory,
   currentImageEditState,
   redoImageEditHistory,
   undoImageEditHistory,
-} from '../../lib/client/image_edit_history.ts';
+} from "../../lib/client/image_edit_history.ts";
 
 type ImageEditHistory = {
   readonly state: ImageEditState;

@@ -1,11 +1,11 @@
-import { expect, test as testCase } from 'vitest';
+import { expect, test as testCase } from "vitest";
 
-import { getDb, shutdownDb, withHyperdriveDatabase } from '../lib/db.ts';
+import { getDb, shutdownDb, withHyperdriveDatabase } from "../lib/db.ts";
 
-testCase('getDb caches clients by database URL instead of request state', async () => {
+testCase("getDb caches clients by database URL instead of request state", async () => {
   const runtime = {
     state: {},
-    bindings: { DATABASE_URL: 'postgres://qflow:qflow@127.0.0.1:5432/qflow_runtime_test' },
+    bindings: { DATABASE_URL: "postgres://qflow:qflow@127.0.0.1:5432/qflow_runtime_test" },
   };
 
   const first = getDb(runtime);
@@ -18,11 +18,11 @@ testCase('getDb caches clients by database URL instead of request state', async 
   await shutdownDb(runtime);
 });
 
-testCase('getDb does not cache Hyperdrive clients at module scope', () => {
+testCase("getDb does not cache Hyperdrive clients at module scope", () => {
   const runtime = {
     state: {},
     bindings: {
-      QFLOW_DB: { connectionString: 'postgres://qflow:qflow@127.0.0.1:5432/qflow_runtime_test' },
+      QFLOW_DB: { connectionString: "postgres://qflow:qflow@127.0.0.1:5432/qflow_runtime_test" },
     },
   };
 
@@ -35,42 +35,42 @@ testCase('getDb does not cache Hyperdrive clients at module scope', () => {
 });
 
 testCase(
-  'step-owned databases require a complete Hyperdrive binding and never use a direct URL instead',
+  "step-owned databases require a complete Hyperdrive binding and never use a direct URL instead",
   async () => {
-    for (
-      const QFLOW_DB of [
-        undefined,
-        null,
-        {},
-        { connectionString: '' },
-        { connectionString: 'https://db.example/qflow' },
-      ]
-    ) {
+    for (const QFLOW_DB of [
+      undefined,
+      null,
+      {},
+      { connectionString: "" },
+      { connectionString: "https://db.example/qflow" },
+    ]) {
       await expect(
         Promise.resolve().then(() =>
           withHyperdriveDatabase(
-            { bindings: { QFLOW_DB, DATABASE_URL: 'postgres://other/qflow' } },
+            { bindings: { QFLOW_DB, DATABASE_URL: "postgres://other/qflow" } },
             () => Promise.resolve(),
-          )
+          ),
         ),
-      ).rejects.toSatisfy((caught: unknown) =>
-        caught instanceof Error &&
-        caught.message.includes(QFLOW_DB === undefined ? 'requires the QFLOW_DB' : 'QFLOW_DB')
+      ).rejects.toSatisfy(
+        (caught: unknown) =>
+          caught instanceof Error &&
+          caught.message.includes(QFLOW_DB === undefined ? "requires the QFLOW_DB" : "QFLOW_DB"),
       );
     }
   },
 );
 testCase(
-  'Hyperdrive transport rejects origin TLS configuration instead of silently disabling it',
+  "Hyperdrive transport rejects origin TLS configuration instead of silently disabling it",
   () => {
-    for (const query of ['sslmode=require', 'sslmode=verify-full', 'ssl=true']) {
+    for (const query of ["sslmode=require", "sslmode=verify-full", "ssl=true"]) {
       expect(() =>
         getDb({
-          bindings: { QFLOW_DB: { connectionString: 'postgres://origin/qflow?' + query } },
-        })
+          bindings: { QFLOW_DB: { connectionString: "postgres://origin/qflow?" + query } },
+        }),
       ).toThrowError(
-        expect.toSatisfy((caught: unknown) =>
-          caught instanceof Error && caught.message.includes('internal connection string')
+        expect.toSatisfy(
+          (caught: unknown) =>
+            caught instanceof Error && caught.message.includes("internal connection string"),
         ),
       );
     }

@@ -4,30 +4,30 @@ import {
   type SourceBlock,
   sourceBlocksToText,
   type StructuredSourceDocument,
-} from './source_model.ts';
+} from "./source_model.ts";
 
 /** Extract headings, lists, tables, images, equations, pages, and paragraphs from text. */
 export function extractTextDocument(
   title: string,
-  sourceKind: 'text' | 'markdown',
+  sourceKind: "text" | "markdown",
   raw: string,
 ): StructuredSourceDocument {
   const normalized = normalizeLineEndings(raw);
   const blocks: SourceBlock[] = [];
   const uncertainties: ExtractionUncertainty[] = [];
-  const lines = normalized.split('\n');
+  const lines = normalized.split("\n");
   let page = 1;
   let index = 0;
 
   while (index < lines.length) {
     const rawLine = lines[index];
-    if (rawLine.includes('\f')) {
-      const segments = rawLine.split('\f');
+    if (rawLine.includes("\f")) {
+      const segments = rawLine.split("\f");
       for (let segmentIndex = 0; segmentIndex < segments.length; segmentIndex++) {
         appendParagraph(blocks, segments[segmentIndex].trim(), page);
         if (segmentIndex < segments.length - 1) {
           page += 1;
-          blocks.push({ id: nextSourceBlockId(blocks), kind: 'page_boundary', page });
+          blocks.push({ id: nextSourceBlockId(blocks), kind: "page_boundary", page });
         }
       }
       index += 1;
@@ -44,7 +44,7 @@ export function extractTextDocument(
     if (heading) {
       blocks.push({
         id: nextSourceBlockId(blocks),
-        kind: 'heading',
+        kind: "heading",
         level: heading[1].length,
         text: heading[2].trim(),
         page,
@@ -63,8 +63,8 @@ export function extractTextDocument(
       if (index < lines.length) index += 1;
       blocks.push({
         id: nextSourceBlockId(blocks),
-        kind: 'equation',
-        expression: equationLines.join('\n').trim(),
+        kind: "equation",
+        expression: equationLines.join("\n").trim(),
         page,
       });
       continue;
@@ -74,7 +74,7 @@ export function extractTextDocument(
     if (inlineEquation) {
       blocks.push({
         id: nextSourceBlockId(blocks),
-        kind: 'equation',
+        kind: "equation",
         expression: inlineEquation[1].trim(),
         page,
       });
@@ -88,15 +88,15 @@ export function extractTextDocument(
       const alt = image[1].trim();
       blocks.push({
         id,
-        kind: 'image',
+        kind: "image",
         source: image[2].trim(),
         alt: alt || undefined,
         page,
       });
       if (!alt) {
         uncertainties.push({
-          code: 'IMAGE_ALT_MISSING',
-          message: 'The source image does not include alternative text.',
+          code: "IMAGE_ALT_MISSING",
+          message: "The source image does not include alternative text.",
           blockId: id,
           page,
         });
@@ -112,7 +112,7 @@ export function extractTextDocument(
         rows.push(parseTableRow(lines[index]));
         index += 1;
       }
-      blocks.push({ id: nextSourceBlockId(blocks), kind: 'table', rows, page });
+      blocks.push({ id: nextSourceBlockId(blocks), kind: "table", rows, page });
       continue;
     }
 
@@ -127,7 +127,7 @@ export function extractTextDocument(
         items.push(next[2].trim());
         index += 1;
       }
-      blocks.push({ id: nextSourceBlockId(blocks), kind: 'list', ordered, items, page });
+      blocks.push({ id: nextSourceBlockId(blocks), kind: "list", ordered, items, page });
       continue;
     }
 
@@ -137,13 +137,13 @@ export function extractTextDocument(
       paragraphLines.push(lines[index].trim());
       index += 1;
     }
-    appendParagraph(blocks, paragraphLines.join(' '), page);
+    appendParagraph(blocks, paragraphLines.join(" "), page);
   }
 
-  if (sourceKind === 'text' && blocks.some((block) => block.kind !== 'paragraph')) {
+  if (sourceKind === "text" && blocks.some((block) => block.kind !== "paragraph")) {
     uncertainties.push({
-      code: 'STRUCTURE_INFERRED',
-      message: 'Document structure was inferred from plain-text markers.',
+      code: "STRUCTURE_INFERRED",
+      message: "Document structure was inferred from plain-text markers.",
     });
   }
 
@@ -158,24 +158,26 @@ export function extractTextDocument(
 }
 
 function normalizeLineEndings(value: string): string {
-  return value.replaceAll('\0', '').replace(/\r\n?/g, '\n');
+  return value.replaceAll("\0", "").replace(/\r\n?/g, "\n");
 }
 
 function appendParagraph(blocks: SourceBlock[], text: string, page: number): void {
-  if (text) blocks.push({ id: nextSourceBlockId(blocks), kind: 'paragraph', text, page });
+  if (text) blocks.push({ id: nextSourceBlockId(blocks), kind: "paragraph", text, page });
 }
 
 function startsStructuredBlock(lines: string[], index: number): boolean {
   const line = lines[index].trim();
-  return /^(#{1,6})\s+/.test(line) ||
+  return (
+    /^(#{1,6})\s+/.test(line) ||
     /^(\d+[.)]|[-*+])\s+/.test(line) ||
     /^\$\$/.test(line) ||
     /^!\[/.test(line) ||
-    (isTableRow(line) && index + 1 < lines.length && isTableDivider(lines[index + 1]));
+    (isTableRow(line) && index + 1 < lines.length && isTableDivider(lines[index + 1]))
+  );
 }
 
 function isTableRow(line: string): boolean {
-  return line.includes('|') && line.split('|').filter((part) => part.trim()).length >= 2;
+  return line.includes("|") && line.split("|").filter((part) => part.trim()).length >= 2;
 }
 
 function isTableDivider(line: string): boolean {
@@ -184,5 +186,10 @@ function isTableDivider(line: string): boolean {
 }
 
 function parseTableRow(line: string): string[] {
-  return line.trim().replace(/^\|/, '').replace(/\|$/, '').split('|').map((cell) => cell.trim());
+  return line
+    .trim()
+    .replace(/^\|/, "")
+    .replace(/\|$/, "")
+    .split("|")
+    .map((cell) => cell.trim());
 }

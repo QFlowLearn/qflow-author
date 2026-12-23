@@ -1,14 +1,14 @@
-import { expect } from 'vitest';
+import { expect } from "vitest";
 
 import {
   type AssessmentArrangeRequest,
   parseAssessmentArrangeRequest,
-} from '../../lib/assessment_arrangement.ts';
-import { assessmentArrangementVersion } from '../../lib/assessment_arrangement_version.ts';
-import { saveAssessmentParts } from '../../lib/services/assessment_arrangement_save.ts';
-import { getAssessment } from '../../lib/services/assessment_records.ts';
-import type { AssessmentPartInput } from '../../lib/services/assessment_structure.ts';
-import type { RequestContext } from '../../lib/tenants.ts';
+} from "../../lib/assessment_arrangement.ts";
+import { assessmentArrangementVersion } from "../../lib/assessment_arrangement_version.ts";
+import { saveAssessmentParts } from "../../lib/services/assessment_arrangement_save.ts";
+import { getAssessment } from "../../lib/services/assessment_records.ts";
+import type { AssessmentPartInput } from "../../lib/services/assessment_structure.ts";
+import type { RequestContext } from "../../lib/tenants.ts";
 
 /** Build a fixture command from an explicitly observed saved base. */
 export async function assessmentArrangementCommandFixture(
@@ -17,22 +17,28 @@ export async function assessmentArrangementCommandFixture(
   parts: AssessmentPartInput[],
 ): Promise<AssessmentArrangeRequest> {
   const saved = await getAssessment(ctx, id);
-  if (!saved) expect.unreachable('Expected saved');
+  if (!saved) expect.unreachable("Expected saved");
   // Serialize the actual wire projection before parsing optional selectors.
-  const wire = parseAssessmentArrangeRequest(JSON.parse(JSON.stringify({
-    expectedVersion: await assessmentArrangementVersion(id, saved.parts),
-    parts: parts.map((part) => ({
-      ...part,
-      placements: part.placements?.map((placement) =>
-        'content' in placement ? placement : ({
-          ...placement,
-          snapshotRev: placement.snapshotRev ?? undefined,
-          blueprintTargetId: placement.blueprintTargetId ?? undefined,
-        })
-      ),
-    })),
-  })));
-  if (!(wire.ok)) expect.unreachable(wire.ok ? '' : wire.error.message);
+  const wire = parseAssessmentArrangeRequest(
+    JSON.parse(
+      JSON.stringify({
+        expectedVersion: await assessmentArrangementVersion(id, saved.parts),
+        parts: parts.map((part) => ({
+          ...part,
+          placements: part.placements?.map((placement) =>
+            "content" in placement
+              ? placement
+              : {
+                  ...placement,
+                  snapshotRev: placement.snapshotRev ?? undefined,
+                  blueprintTargetId: placement.blueprintTargetId ?? undefined,
+                },
+          ),
+        })),
+      }),
+    ),
+  );
+  if (!wire.ok) expect.unreachable(wire.ok ? "" : wire.error.message);
   return wire.request;
 }
 
@@ -47,5 +53,5 @@ export async function saveAssessmentArrangementFixture(
     id,
     await assessmentArrangementCommandFixture(ctx, id, parts),
   );
-  if (!(result.ok)) expect.unreachable(result.ok ? '' : result.error.code);
+  if (!result.ok) expect.unreachable(result.ok ? "" : result.error.code);
 }

@@ -1,66 +1,66 @@
-import { expect, it } from 'vitest';
+import { expect, it } from "vitest";
 
-import { render as renderToString } from 'preact-render-to-string';
+import { render as renderToString } from "preact-render-to-string";
 
-import { parseAuthReturnPath } from '../../lib/http/auth_return_path.ts';
-import LoginPage from '../../components/auth/LoginPage.tsx';
-import SignupPage from '../../lib/http/routes/auth_pages/signup.tsx';
-import { createI18n } from '../../lib/i18n/messages.ts';
-import { catalogForLocale } from '../../lib/i18n/catalogs.ts';
-const testI18n = createI18n('en-US', catalogForLocale('en-US'));
+import { parseAuthReturnPath } from "../../lib/http/auth_return_path.ts";
+import LoginPage from "../../components/auth/LoginPage.tsx";
+import SignupPage from "../../lib/http/routes/auth_pages/signup.tsx";
+import { createI18n } from "../../lib/i18n/messages.ts";
+import { catalogForLocale } from "../../lib/i18n/catalogs.ts";
+const testI18n = createI18n("en-US", catalogForLocale("en-US"));
 
-it('authentication return paths accept local application destinations only', () => {
-  expect(parseAuthReturnPath('/assessments/new?intent=recover&source=respondus')).toStrictEqual(
-    '/assessments/new?intent=recover&source=respondus',
+it("authentication return paths accept local application destinations only", () => {
+  expect(parseAuthReturnPath("/assessments/new?intent=recover&source=respondus")).toStrictEqual(
+    "/assessments/new?intent=recover&source=respondus",
   );
-  expect(parseAuthReturnPath('https://attacker.example/steal')).toStrictEqual(null);
-  expect(parseAuthReturnPath('//attacker.example/steal')).toStrictEqual(null);
-  expect(parseAuthReturnPath('/\\attacker.example/steal')).toStrictEqual(null);
-  expect(parseAuthReturnPath('/login')).toStrictEqual(null);
-  expect(parseAuthReturnPath('/signup')).toStrictEqual(null);
+  expect(parseAuthReturnPath("https://attacker.example/steal")).toStrictEqual(null);
+  expect(parseAuthReturnPath("//attacker.example/steal")).toStrictEqual(null);
+  expect(parseAuthReturnPath("/\\attacker.example/steal")).toStrictEqual(null);
+  expect(parseAuthReturnPath("/login")).toStrictEqual(null);
+  expect(parseAuthReturnPath("/signup")).toStrictEqual(null);
 });
 
-it('sign-in and signup preserve the focused Respondus destination', () => {
-  const next = '/assessments/new?intent=recover&source=respondus';
+it("sign-in and signup preserve the focused Respondus destination", () => {
+  const next = "/assessments/new?intent=recover&source=respondus";
   const loginHtml = renderToString(
     <LoginPage
       i18n={testI18n}
       data={{
         error: null,
         errorField: null,
-        email: '',
+        email: "",
         next,
         oidcProviders: [],
-        loginPolicy: 'allow_password',
+        loginPolicy: "allow_password",
         signInUnavailable: false,
       }}
     />,
   );
-  const signupHtml = renderToString(<SignupPage i18n={testI18n} locale='en-US' data={{ next }} />);
+  const signupHtml = renderToString(<SignupPage i18n={testI18n} locale="en-US" data={{ next }} />);
 
   assertStringIncludes(
     loginHtml,
     'href="/signup?next=%2Fassessments%2Fnew%3Fintent%3Drecover%26source%3Drespondus"',
   );
-  assertStringIncludes(loginHtml, `name="next" value="${next.replaceAll('&', '&amp;')}"`);
+  assertStringIncludes(loginHtml, `name="next" value="${next.replaceAll("&", "&amp;")}"`);
   assertStringIncludes(
     signupHtml,
     'href="/login?next=%2Fassessments%2Fnew%3Fintent%3Drecover%26source%3Drespondus"',
   );
-  assertStringIncludes(signupHtml, `name="next" value="${next.replaceAll('&', '&amp;')}"`);
+  assertStringIncludes(signupHtml, `name="next" value="${next.replaceAll("&", "&amp;")}"`);
 });
 
-it('authentication forms expose stable autofill and accessible error contracts', () => {
+it("authentication forms expose stable autofill and accessible error contracts", () => {
   const loginHtml = renderToString(
     <LoginPage
       i18n={testI18n}
       data={{
-        error: 'credentials_invalid',
-        errorField: 'credentials',
-        email: 'teacher@example.test',
+        error: "credentials_invalid",
+        errorField: "credentials",
+        email: "teacher@example.test",
         next: null,
         oidcProviders: [],
-        loginPolicy: 'allow_password',
+        loginPolicy: "allow_password",
         signInUnavailable: false,
       }}
     />,
@@ -68,11 +68,11 @@ it('authentication forms expose stable autofill and accessible error contracts',
   const signupHtml = renderToString(
     <SignupPage
       i18n={testI18n}
-      locale='en-US'
+      locale="en-US"
       data={{
-        error: 'email_exists',
-        errorField: 'email',
-        email: 'teacher@example.test',
+        error: "email_exists",
+        errorField: "email",
+        email: "teacher@example.test",
       }}
     />,
   );
@@ -95,22 +95,22 @@ it('authentication forms expose stable autofill and accessible error contracts',
   assertStringIncludes(signupHtml, 'autocomplete="new-password"');
 });
 
-it('signup session failure renders a non-retry account-created state', () => {
+it("signup session failure renders a non-retry account-created state", () => {
   const html = renderToString(
     <SignupPage
       i18n={testI18n}
-      locale='en-US'
-      data={{ resultCode: 'account_created_session_failed' }}
+      locale="en-US"
+      data={{ resultCode: "account_created_session_failed" }}
     />,
   );
 
-  assertStringIncludes(html, 'Account created');
-  assertStringIncludes(html, 'automatic sign-in was unavailable');
+  assertStringIncludes(html, "Account created");
+  assertStringIncludes(html, "automatic sign-in was unavailable");
   assertStringIncludes(html, 'role="status"');
   assertStringIncludes(html, 'href="/login"');
   expect(html.includes('name="password"')).toStrictEqual(false);
 });
 
 function assertStringIncludes(actual: string, expected: string) {
-  if (!(actual.includes(expected))) expect.unreachable('Expected actual.includes(expected)');
+  if (!actual.includes(expected)) expect.unreachable("Expected actual.includes(expected)");
 }

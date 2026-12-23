@@ -1,24 +1,27 @@
-import { parseQtiXml, type QtiValue } from '@longsightgroup/qti3-core';
-import { defineHttpRoute, type HttpRequest } from '../../route.ts';
-import { requireAuthContext } from '../../../tenants.ts';
-import { isCanonicalUuid } from '../../../uuid.ts';
-import { getQuestionRevision } from '../../../services/questions.ts';
-import { hasWorkspaceCapability } from '../../../services/workspace_authorization.ts';
-import type { BankQuestionPreview } from '../../../bank_question_preview.ts';
+import { parseQtiXml, type QtiValue } from "@longsightgroup/qti3-core";
+import { defineHttpRoute, type HttpRequest } from "../../route.ts";
+import { requireAuthContext } from "../../../tenants.ts";
+import { isCanonicalUuid } from "../../../uuid.ts";
+import { getQuestionRevision } from "../../../services/questions.ts";
+import { hasWorkspaceCapability } from "../../../services/workspace_authorization.ts";
+import type { BankQuestionPreview } from "../../../bank_question_preview.ts";
 
-export const itemPreviewApiRoute = defineHttpRoute('/api/items/:id/preview', {
+export const itemPreviewApiRoute = defineHttpRoute("/api/items/:id/preview", {
   GET: handleGET,
   HEAD: handleGET,
 });
 
 async function handleGET(ctx: HttpRequest) {
-  const revision = Number(ctx.url.searchParams.get('revision'));
+  const revision = Number(ctx.url.searchParams.get("revision"));
   if (
-    !isCanonicalUuid(ctx.params.id) || !Number.isSafeInteger(revision) || revision < 1 ||
-    ctx.url.searchParams.getAll('revision').length !== 1
-  ) return new Response(null, { status: 400 });
+    !isCanonicalUuid(ctx.params.id) ||
+    !Number.isSafeInteger(revision) ||
+    revision < 1 ||
+    ctx.url.searchParams.getAll("revision").length !== 1
+  )
+    return new Response(null, { status: 400 });
   const auth = requireAuthContext(ctx.state);
-  if (!await hasWorkspaceCapability(auth, 'view_content')) {
+  if (!(await hasWorkspaceCapability(auth, "view_content"))) {
     return new Response(null, { status: 403 });
   }
   const source = await getQuestionRevision(auth, ctx.params.id, revision);
@@ -28,26 +31,26 @@ async function handleGET(ctx: HttpRequest) {
   const item = parsed.document.item;
   const answers = item.responseDeclarations.flatMap((response) => {
     if (response.correctResponse === null) return [];
-    const interaction = item.interactions.find((entry) =>
-      entry.responseIdentifier === response.identifier
+    const interaction = item.interactions.find(
+      (entry) => entry.responseIdentifier === response.identifier,
     );
     const label = (value: QtiValue): string => {
-      if (Array.isArray(value)) return value.map(label).join('; ');
-      if (value !== null && typeof value === 'object') {
-        return Object.entries(value).map(([key, field]) => `${key}: ${label(field)}`).join('; ');
+      if (Array.isArray(value)) return value.map(label).join("; ");
+      if (value !== null && typeof value === "object") {
+        return Object.entries(value)
+          .map(([key, field]) => `${key}: ${label(field)}`)
+          .join("; ");
       }
       const choice = interaction?.choices.find((choice) => choice.identifier === value);
       return choice?.text.trim() || String(value);
     };
     return [label(response.correctResponse)];
   });
-  return Response.json(
-    {
-      itemId: ctx.params.id,
-      revision,
-      title: item.title ?? '',
-      xml: source.qtiXml,
-      answers,
-    } satisfies BankQuestionPreview,
-  );
+  return Response.json({
+    itemId: ctx.params.id,
+    revision,
+    title: item.title ?? "",
+    xml: source.qtiXml,
+    answers,
+  } satisfies BankQuestionPreview);
 }

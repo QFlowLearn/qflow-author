@@ -2,6 +2,6 @@
 export class AssessmentExportError extends Error {
   constructor(message: string) {
     super(message);
-    this.name = 'AssessmentExportError';
+    this.name = "AssessmentExportError";
   }
 }

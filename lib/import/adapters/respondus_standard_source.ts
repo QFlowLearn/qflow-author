@@ -1,12 +1,12 @@
-import { extractDocxDocument } from '../../conversion/extract_docx_source.ts';
+import { extractDocxDocument } from "../../conversion/extract_docx_source.ts";
 import {
   nextSourceBlockId,
   type SourceBlock,
   sourceBlocksToText,
   sourceBlockText,
   type StructuredSourceDocument,
-} from '../../conversion/source_model.ts';
-import type { ImportSource } from '../types.ts';
+} from "../../conversion/source_model.ts";
+import type { ImportSource } from "../types.ts";
 
 /** One parseable line tied to an exact normalized-source block. */
 export type RespondusSourceLine = {
@@ -17,11 +17,11 @@ export type RespondusSourceLine = {
 
 /** Signals that a selected source cannot be decoded as a supported Respondus document. */
 class RespondusSourceError extends Error {
-  readonly _tag = 'RespondusSourceError' as const;
+  readonly _tag = "RespondusSourceError" as const;
 
   constructor(message: string) {
     super(message);
-    this.name = 'RespondusSourceError';
+    this.name = "RespondusSourceError";
   }
 }
 
@@ -30,34 +30,34 @@ export async function extractRespondusSource(
   source: ImportSource,
 ): Promise<StructuredSourceDocument> {
   const filename = source.filename?.trim();
-  if (!filename) throw new RespondusSourceError('Respondus source filename is required.');
+  if (!filename) throw new RespondusSourceError("Respondus source filename is required.");
 
   const kind = classifyRespondusSource(source);
-  if (kind === 'docx') {
+  if (kind === "docx") {
     try {
       return await extractDocxDocument(filename, source.bytes);
     } catch (cause: unknown) {
-      const detail = cause instanceof Error ? cause.message : 'Unable to decode the DOCX source.';
+      const detail = cause instanceof Error ? cause.message : "Unable to decode the DOCX source.";
       throw new RespondusSourceError(`Respondus DOCX could not be read: ${detail}`);
     }
   }
-  if (kind !== 'text') {
-    throw new RespondusSourceError('Respondus recovery supports UTF-8 TXT and DOCX sources.');
+  if (kind !== "text") {
+    throw new RespondusSourceError("Respondus recovery supports UTF-8 TXT and DOCX sources.");
   }
 
   let text: string;
   try {
-    text = new TextDecoder('utf-8', { fatal: true }).decode(source.bytes);
+    text = new TextDecoder("utf-8", { fatal: true }).decode(source.bytes);
   } catch (_cause: unknown) {
-    throw new RespondusSourceError('Respondus text sources must use UTF-8 encoding.');
+    throw new RespondusSourceError("Respondus text sources must use UTF-8 encoding.");
   }
   const blocks: SourceBlock[] = [];
-  for (const rawLine of text.replaceAll('\0', '').replace(/\r\n?/g, '\n').split('\n')) {
+  for (const rawLine of text.replaceAll("\0", "").replace(/\r\n?/g, "\n").split("\n")) {
     const line = rawLine.trim();
     if (!line) continue;
     blocks.push({
       id: nextSourceBlockId(blocks),
-      kind: 'paragraph',
+      kind: "paragraph",
       text: line,
       page: 1,
     });
@@ -65,7 +65,7 @@ export async function extractRespondusSource(
   return {
     version: 1,
     title: filename,
-    sourceKind: 'text',
+    sourceKind: "text",
     blocks,
     text: sourceBlocksToText(blocks),
     uncertainties: [],
@@ -73,16 +73,15 @@ export async function extractRespondusSource(
 }
 
 /** Project a normalized source into the logical lines consumed by the strict grammar. */
-export function respondusSourceLines(
-  document: StructuredSourceDocument,
-): RespondusSourceLine[] {
+export function respondusSourceLines(document: StructuredSourceDocument): RespondusSourceLine[] {
   const lines: RespondusSourceLine[] = [];
   for (const block of document.blocks) {
-    if (block.kind === 'page_boundary') continue;
-    const text = block.kind === 'image'
-      ? `[embedded image: ${block.source}${block.alt ? `; alt=${block.alt}` : ''}]`
-      : sourceBlockText(block);
-    for (const rawLine of text.replace(/\r\n?/g, '\n').split('\n')) {
+    if (block.kind === "page_boundary") continue;
+    const text =
+      block.kind === "image"
+        ? `[embedded image: ${block.source}${block.alt ? `; alt=${block.alt}` : ""}]`
+        : sourceBlockText(block);
+    for (const rawLine of text.replace(/\r\n?/g, "\n").split("\n")) {
       const line = rawLine.trim();
       if (!line) continue;
       lines.push({
@@ -96,21 +95,17 @@ export function respondusSourceLines(
 }
 
 /** Return whether the external source is a supported Respondus container. */
-export function classifyRespondusSource(source: ImportSource): 'text' | 'docx' | null {
-  const filename = source.filename?.trim().toLowerCase() ?? '';
-  const mime = source.mime?.split(';', 1)[0].trim().toLowerCase() ?? '';
+export function classifyRespondusSource(source: ImportSource): "text" | "docx" | null {
+  const filename = source.filename?.trim().toLowerCase() ?? "";
+  const mime = source.mime?.split(";", 1)[0].trim().toLowerCase() ?? "";
   if (
-    filename.endsWith('.docx') ||
-    mime === 'application/vnd.openxmlformats-officedocument.wordprocessingml.document'
+    filename.endsWith(".docx") ||
+    mime === "application/vnd.openxmlformats-officedocument.wordprocessingml.document"
   ) {
-    return 'docx';
+    return "docx";
   }
-  if (
-    filename.endsWith('.txt') ||
-    filename.endsWith('.respondus') ||
-    mime === 'text/plain'
-  ) {
-    return 'text';
+  if (filename.endsWith(".txt") || filename.endsWith(".respondus") || mime === "text/plain") {
+    return "text";
   }
   return null;
 }

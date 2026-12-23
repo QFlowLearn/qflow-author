@@ -2,14 +2,16 @@ import {
   type SourceBlock,
   sourceBlocksToText,
   type StructuredSourceDocument,
-} from './source_model.ts';
+} from "./source_model.ts";
 
 /** Build a normalized evidence index for an imported assessment package. */
 export function buildPackageIndexDocument(input: {
   readonly title: string;
-  readonly entries: ReadonlyArray<
-    { readonly href: string; readonly title: string; readonly identifier?: string }
-  >;
+  readonly entries: ReadonlyArray<{
+    readonly href: string;
+    readonly title: string;
+    readonly identifier?: string;
+  }>;
 }): StructuredSourceDocument {
   return buildPackageEvidenceDocument({
     title: input.title,
@@ -18,7 +20,7 @@ export function buildPackageIndexDocument(input: {
       text: `${entry.href}: ${entry.title || entry.identifier || `Item ${index + 1}`}`,
     })),
     uncertaintyMessage:
-      'Normalized view lists package entries recovered by the import adapter; original bytes remain the authority.',
+      "Normalized view lists package entries recovered by the import adapter; original bytes remain the authority.",
   });
 }
 
@@ -35,18 +37,20 @@ export function buildPackageEvidenceDocument(input: {
 }): StructuredSourceDocument {
   const blocks: SourceBlock[] = input.entries.map((entry) => ({
     id: entry.id,
-    kind: 'paragraph',
+    kind: "paragraph",
     text: entry.text,
   }));
   return {
     version: 1,
     title: input.title,
-    sourceKind: 'package',
+    sourceKind: "package",
     blocks,
     text: sourceBlocksToText(blocks),
-    uncertainties: [{
-      code: 'STRUCTURE_INFERRED',
-      message: input.uncertaintyMessage,
-    }],
+    uncertainties: [
+      {
+        code: "STRUCTURE_INFERRED",
+        message: input.uncertaintyMessage,
+      },
+    ],
   };
 }

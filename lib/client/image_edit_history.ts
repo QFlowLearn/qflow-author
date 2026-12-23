@@ -1,5 +1,5 @@
-import type { ImageEditState } from './image_edit.ts';
-import { imageEditStatesEqual } from './image_edit.ts';
+import type { ImageEditState } from "./image_edit.ts";
+import { imageEditStatesEqual } from "./image_edit.ts";
 
 /** Maximum number of committed editor states retained for undo and redo. */
 export const MAX_IMAGE_EDIT_HISTORY = 50;
@@ -43,6 +43,6 @@ export function redoImageEditHistory(history: ImageEditHistoryState): ImageEditH
 /** Return the selected committed state. */
 export function currentImageEditState(history: ImageEditHistoryState): ImageEditState {
   const current = history.entries[history.index];
-  if (!current) throw new Error('Image edit history must contain a selected state.');
+  if (!current) throw new Error("Image edit history must contain a selected state.");
   return current;
 }

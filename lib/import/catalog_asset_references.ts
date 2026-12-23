@@ -1,5 +1,5 @@
-import { resolvePackageAssetPath } from '../asset_refs.ts';
-import type { CatalogFileDraft, Draft } from '../types/draft.ts';
+import { resolvePackageAssetPath } from "../asset_refs.ts";
+import type { CatalogFileDraft, Draft } from "../types/draft.ts";
 
 /** Returns canonical package paths referenced by catalog and stylesheet draft metadata. */
 export function collectCatalogMetadataAssetPaths(draft: Draft, itemHref: string): string[] {
@@ -49,7 +49,7 @@ function catalogMetadataReferences(draft: Draft): string[] {
       catalog.cards.flatMap((card) => [
         ...(card.files ?? []).map((file) => file.href),
         ...(card.entries ?? []).flatMap((entry) => (entry.files ?? []).map((file) => file.href)),
-      ])
+      ]),
     ),
   ];
 }

@@ -1,15 +1,7 @@
 {
   "extends": "./tsconfig.worker.json",
   "compilerOptions": {
-    "types": [
-      "node",
-      "@cloudflare/workers-types",
-      "@cloudflare/vitest-plugin/types"
-    ]
+    "types": ["node", "@cloudflare/workers-types", "@cloudflare/vitest-plugin/types"]
   },
-  "include": [
-    "cloudflare-tests/**/*.ts",
-    "lib/http/virtual.d.ts",
-    "lib/print/assets.d.ts"
-  ]
+  "include": ["cloudflare-tests/**/*.ts", "lib/http/virtual.d.ts", "lib/print/assets.d.ts"]
 }

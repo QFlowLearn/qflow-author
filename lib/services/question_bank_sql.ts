@@ -1,5 +1,5 @@
-import type { AnyPgColumn } from 'drizzle-orm/pg-core';
-import { sql } from 'drizzle-orm';
+import type { AnyPgColumn } from "drizzle-orm/pg-core";
+import { sql } from "drizzle-orm";
 
 /** Counts active tenant items whose latest revision shares one semantic content hash. */
 export function questionDuplicateCountSql(

@@ -1,22 +1,22 @@
-import { canonicalJsonStringify } from '../canonical_json.ts';
-import type { MaterializedAssessmentExportArtifact } from '../export/assessment_export_artifact.ts';
-import type { AssessmentExportFinalReceiptId } from '../export/assessment_export_final_receipt.ts';
+import { canonicalJsonStringify } from "../canonical_json.ts";
+import type { MaterializedAssessmentExportArtifact } from "../export/assessment_export_artifact.ts";
+import type { AssessmentExportFinalReceiptId } from "../export/assessment_export_final_receipt.ts";
 import {
   type AssessmentExportRequirementSelection,
   parseAssessmentExportFinalReceiptId,
-} from '../export/assessment_export_http.ts';
+} from "../export/assessment_export_http.ts";
 import type {
   AssessmentExportAcknowledgementToken,
   AssessmentExportPreflightId,
-} from '../export/assessment_export_preflight.ts';
-import { parseHttpsOrigin } from '../http_url.ts';
-import { sha256Hex } from '../sha256.ts';
-import { parseCanonicalUuid } from '../uuid.ts';
+} from "../export/assessment_export_preflight.ts";
+import { parseHttpsOrigin } from "../http_url.ts";
+import { sha256Hex } from "../sha256.ts";
+import { parseCanonicalUuid } from "../uuid.ts";
 import {
   type CanvasConnectionId,
   type CanvasPublishTargetId,
   parseCanvasConnectionId,
-} from './canvas_connection_types.ts';
+} from "./canvas_connection_types.ts";
 
 declare const canvasPublishIdBrand: unique symbol;
 declare const canvasCourseIdBrand: unique symbol;
@@ -26,27 +26,27 @@ declare const canvasPublishTerminalCursorTokenBrand: unique symbol;
 
 /** Client-issued UUID that is also the durable idempotency identity of one Canvas publish. */
 export type CanvasPublishId = string & {
-  readonly [canvasPublishIdBrand]: 'CanvasPublishId';
+  readonly [canvasPublishIdBrand]: "CanvasPublishId";
 };
 
 /** Parsed opaque Canvas course or SIS course identifier. */
 export type CanvasCourseId = string & {
-  readonly [canvasCourseIdBrand]: 'CanvasCourseId';
+  readonly [canvasCourseIdBrand]: "CanvasCourseId";
 };
 
 /** Parsed numeric Canvas question-bank identifier. */
 export type CanvasQuestionBankId = string & {
-  readonly [canvasQuestionBankIdBrand]: 'CanvasQuestionBankId';
+  readonly [canvasQuestionBankIdBrand]: "CanvasQuestionBankId";
 };
 
 /** Parsed author-visible Canvas question-bank name. */
 export type CanvasQuestionBankName = string & {
-  readonly [canvasQuestionBankNameBrand]: 'CanvasQuestionBankName';
+  readonly [canvasQuestionBankNameBrand]: "CanvasQuestionBankName";
 };
 
 /** Canonical opaque token for terminal Canvas publish pagination. */
 export type CanvasPublishTerminalCursorToken = string & {
-  readonly [canvasPublishTerminalCursorTokenBrand]: 'CanvasPublishTerminalCursorToken';
+  readonly [canvasPublishTerminalCursorTokenBrand]: "CanvasPublishTerminalCursorToken";
 };
 
 /** Stable terminal-history position ordered by creation time and publish identity. */
@@ -58,16 +58,16 @@ export type CanvasPublishTerminalCursor = {
 /** Canvas destination selected explicitly by the author. */
 export type CanvasPublishDestination =
   | {
-    readonly _tag: 'Course';
-    readonly courseId: CanvasCourseId;
-  }
+      readonly _tag: "Course";
+      readonly courseId: CanvasCourseId;
+    }
   | {
-    readonly _tag: 'QuestionBank';
-    readonly courseId: CanvasCourseId;
-    readonly bank:
-      | { readonly _tag: 'Existing'; readonly questionBankId: CanvasQuestionBankId }
-      | { readonly _tag: 'New'; readonly questionBankName: CanvasQuestionBankName };
-  };
+      readonly _tag: "QuestionBank";
+      readonly courseId: CanvasCourseId;
+      readonly bank:
+        | { readonly _tag: "Existing"; readonly questionBankId: CanvasQuestionBankId }
+        | { readonly _tag: "New"; readonly questionBankName: CanvasQuestionBankName };
+    };
 
 /** Validated author request for one exact Canvas artifact and destination. */
 export type CanvasPublishRequest = {
@@ -107,33 +107,29 @@ export type CanvasPublishFailure = {
 
 /** Author-recorded outcome after checking Canvas for an uncertain migration create. */
 export type CanvasRemoteIdentityResolution = {
-  readonly outcome: 'import-found' | 'import-not-found';
+  readonly outcome: "import-found" | "import-not-found";
   readonly resolvedBy: string;
   readonly resolvedAt: Date;
 };
 
 /** Persistence phases used by the Canvas publish state machine. */
 export type CanvasPublishPhase =
-  | 'prepared'
-  | 'claiming-create'
-  | 'creating'
-  | 'uploading'
-  | 'observing'
-  | 'processing'
-  | 'retry-create'
-  | 'retry-upload'
-  | 'retry-observe'
-  | 'remote-identity-unknown'
-  | 'remote-identity-resolved'
-  | 'failed'
-  | 'published';
+  | "prepared"
+  | "claiming-create"
+  | "creating"
+  | "uploading"
+  | "observing"
+  | "processing"
+  | "retry-create"
+  | "retry-upload"
+  | "retry-observe"
+  | "remote-identity-unknown"
+  | "remote-identity-resolved"
+  | "failed"
+  | "published";
 
 /** Lease-owned phases in which one worker may contact Canvas. */
-export type ActiveCanvasPublishPhase =
-  | 'claiming-create'
-  | 'creating'
-  | 'uploading'
-  | 'observing';
+export type ActiveCanvasPublishPhase = "claiming-create" | "creating" | "uploading" | "observing";
 
 /** Canonical claim, ownership, and retry policy for one Canvas operation. */
 export type CanvasPublishOperationPolicy = {
@@ -147,117 +143,118 @@ export type CanvasPublishOperationPolicy = {
 /** Ordered operations and their canonical claim, ownership, and retry transitions. */
 export const CANVAS_PUBLISH_OPERATION_POLICIES = [
   {
-    operation: 'Create',
-    sourcePhases: ['prepared', 'retry-create', 'claiming-create'],
-    activePhase: 'claiming-create',
-    ownedPhases: ['claiming-create', 'creating'],
-    retryPhase: 'retry-create',
+    operation: "Create",
+    sourcePhases: ["prepared", "retry-create", "claiming-create"],
+    activePhase: "claiming-create",
+    ownedPhases: ["claiming-create", "creating"],
+    retryPhase: "retry-create",
   },
   {
-    operation: 'Upload',
-    sourcePhases: ['retry-upload', 'uploading'],
-    activePhase: 'uploading',
-    ownedPhases: ['uploading'],
-    retryPhase: 'retry-upload',
+    operation: "Upload",
+    sourcePhases: ["retry-upload", "uploading"],
+    activePhase: "uploading",
+    ownedPhases: ["uploading"],
+    retryPhase: "retry-upload",
   },
   {
-    operation: 'Observe',
-    sourcePhases: ['processing', 'retry-observe', 'observing'],
-    activePhase: 'observing',
-    ownedPhases: ['observing'],
-    retryPhase: 'retry-observe',
+    operation: "Observe",
+    sourcePhases: ["processing", "retry-observe", "observing"],
+    activePhase: "observing",
+    ownedPhases: ["observing"],
+    retryPhase: "retry-observe",
   },
 ] as const satisfies readonly CanvasPublishOperationPolicy[];
 
 /** Explicit resumable Canvas operation derived from the ordered policy source. */
-export type CanvasPublishOperation = typeof CANVAS_PUBLISH_OPERATION_POLICIES[number]['operation'];
+export type CanvasPublishOperation =
+  (typeof CANVAS_PUBLISH_OPERATION_POLICIES)[number]["operation"];
 
 /** Phases that must remain discoverable regardless of terminal-history pagination. */
 export const CANVAS_PUBLISH_ACTION_REQUIRED_PHASES = [
-  'prepared',
-  'claiming-create',
-  'creating',
-  'uploading',
-  'observing',
-  'processing',
-  'retry-create',
-  'retry-upload',
-  'retry-observe',
-  'remote-identity-unknown',
+  "prepared",
+  "claiming-create",
+  "creating",
+  "uploading",
+  "observing",
+  "processing",
+  "retry-create",
+  "retry-upload",
+  "retry-observe",
+  "remote-identity-unknown",
 ] as const satisfies readonly CanvasPublishPhase[];
 
 /** Terminal phases shown through bounded, cursor-paginated history. */
 export const CANVAS_PUBLISH_TERMINAL_PHASES = [
-  'remote-identity-resolved',
-  'failed',
-  'published',
+  "remote-identity-resolved",
+  "failed",
+  "published",
 ] as const satisfies readonly CanvasPublishPhase[];
 
 /** Returns the canonical transition policy for one derived Canvas operation. */
 export function canvasPublishOperationPolicy(
   operation: CanvasPublishOperation,
 ): CanvasPublishOperationPolicy {
-  const policy = CANVAS_PUBLISH_OPERATION_POLICIES.find((candidate) =>
-    candidate.operation === operation
+  const policy = CANVAS_PUBLISH_OPERATION_POLICIES.find(
+    (candidate) => candidate.operation === operation,
   );
-  if (!policy) throw new Error('Canvas publish operation policy is missing.');
+  if (!policy) throw new Error("Canvas publish operation policy is missing.");
   return policy;
 }
 
 /** Legal durable phases of one Canvas publish operation. */
 export type CanvasPublishState =
-  | { readonly _tag: 'Prepared' }
-  | { readonly _tag: 'ClaimingCreate'; readonly lease: CanvasPublishLease }
+  | { readonly _tag: "Prepared" }
+  | { readonly _tag: "ClaimingCreate"; readonly lease: CanvasPublishLease }
   | {
-    readonly _tag: 'Creating';
-    readonly lease: CanvasPublishLease;
-    readonly startedAt: Date;
-  }
+      readonly _tag: "Creating";
+      readonly lease: CanvasPublishLease;
+      readonly startedAt: Date;
+    }
   | {
-    readonly _tag: 'Uploading';
-    readonly lease: CanvasPublishLease;
-    readonly remote: CanvasPublishRemote;
-  }
+      readonly _tag: "Uploading";
+      readonly lease: CanvasPublishLease;
+      readonly remote: CanvasPublishRemote;
+    }
   | {
-    readonly _tag: 'Observing';
-    readonly lease: CanvasPublishLease;
-    readonly remote: CanvasPublishRemote;
-  }
-  | { readonly _tag: 'Processing'; readonly remote: CanvasPublishRemote }
-  | { readonly _tag: 'RetryCreate'; readonly failure: CanvasPublishFailure }
+      readonly _tag: "Observing";
+      readonly lease: CanvasPublishLease;
+      readonly remote: CanvasPublishRemote;
+    }
+  | { readonly _tag: "Processing"; readonly remote: CanvasPublishRemote }
+  | { readonly _tag: "RetryCreate"; readonly failure: CanvasPublishFailure }
   | {
-    readonly _tag: 'RetryUpload';
-    readonly failure: CanvasPublishFailure;
-    readonly remote: CanvasPublishRemote;
-  }
+      readonly _tag: "RetryUpload";
+      readonly failure: CanvasPublishFailure;
+      readonly remote: CanvasPublishRemote;
+    }
   | {
-    readonly _tag: 'RetryObserve';
-    readonly failure: CanvasPublishFailure;
-    readonly remote: CanvasPublishRemote;
-  }
+      readonly _tag: "RetryObserve";
+      readonly failure: CanvasPublishFailure;
+      readonly remote: CanvasPublishRemote;
+    }
   | {
-    readonly _tag: 'RemoteIdentityUnknown';
-    readonly failure: CanvasPublishFailure;
-    readonly startedAt: Date;
-  }
+      readonly _tag: "RemoteIdentityUnknown";
+      readonly failure: CanvasPublishFailure;
+      readonly startedAt: Date;
+    }
   | {
-    readonly _tag: 'RemoteIdentityResolved';
-    readonly failure: CanvasPublishFailure;
-    readonly startedAt: Date;
-    readonly resolution: CanvasRemoteIdentityResolution;
-  }
+      readonly _tag: "RemoteIdentityResolved";
+      readonly failure: CanvasPublishFailure;
+      readonly startedAt: Date;
+      readonly resolution: CanvasRemoteIdentityResolution;
+    }
   | {
-    readonly _tag: 'Failed';
-    readonly failure: CanvasPublishFailure;
-    readonly remote: CanvasPublishRemote | null;
-    readonly remoteCreationStartedAt: Date | null;
-  }
+      readonly _tag: "Failed";
+      readonly failure: CanvasPublishFailure;
+      readonly remote: CanvasPublishRemote | null;
+      readonly remoteCreationStartedAt: Date | null;
+    }
   | {
-    readonly _tag: 'Published';
-    readonly remote: CanvasPublishRemote;
-    readonly receipt: CanvasPublishReceipt;
-    readonly publishedAt: Date;
-  };
+      readonly _tag: "Published";
+      readonly remote: CanvasPublishRemote;
+      readonly receipt: CanvasPublishReceipt;
+      readonly publishedAt: Date;
+    };
 
 /** Durable Canvas-specific aggregate reconstructed at the persistence boundary. */
 export type CanvasPublishAttempt = {
@@ -279,18 +276,18 @@ export type CanvasPublishAttempt = {
 
 /** Immutable receipt created only after Canvas reports the import completed. */
 export type CanvasPublishReceipt = {
-  readonly schema: 'qflow.canvas-publish-receipt.v1';
+  readonly schema: "qflow.canvas-publish-receipt.v1";
   readonly publishId: CanvasPublishId;
   readonly exportReceiptId: AssessmentExportFinalReceiptId;
   readonly assessmentId: string;
   readonly publishedBy: string;
-  readonly connection: CanvasConnectionSnapshot & { readonly provider: 'canvas' };
+  readonly connection: CanvasConnectionSnapshot & { readonly provider: "canvas" };
   readonly targetId: CanvasPublishTargetId;
   readonly destination: CanvasPublishDestination;
-  readonly artifact: Omit<MaterializedAssessmentExportArtifact, 'storageKey'>;
+  readonly artifact: Omit<MaterializedAssessmentExportArtifact, "storageKey">;
   readonly remote: {
     readonly contentMigrationId: string;
-    readonly workflowState: 'completed';
+    readonly workflowState: "completed";
   };
   readonly attemptCount: number;
   readonly publishedAt: string;
@@ -306,7 +303,7 @@ export function parseCanvasPublishId(input: unknown): CanvasPublishId | null {
 
 /** Parses one bounded opaque Canvas course or SIS course identifier. */
 function parseCanvasCourseId(input: unknown): CanvasCourseId | null {
-  if (typeof input !== 'string') return null;
+  if (typeof input !== "string") return null;
   const courseId = input.trim();
   if (courseId.length === 0 || courseId.length > 255) return null;
   if (hasControlCharacter(courseId)) return null;
@@ -316,14 +313,14 @@ function parseCanvasCourseId(input: unknown): CanvasCourseId | null {
 
 /** Parses one numeric Canvas question-bank identifier. */
 function parseCanvasQuestionBankId(input: unknown): CanvasQuestionBankId | null {
-  if (typeof input !== 'string' || !/^[0-9]{1,30}$/.test(input)) return null;
+  if (typeof input !== "string" || !/^[0-9]{1,30}$/.test(input)) return null;
   // SAFETY: The numeric Canvas question-bank identity invariant is established above.
   return input as CanvasQuestionBankId;
 }
 
 /** Parses one bounded author-visible Canvas question-bank name. */
 function parseCanvasQuestionBankName(input: unknown): CanvasQuestionBankName | null {
-  if (typeof input !== 'string') return null;
+  if (typeof input !== "string") return null;
   const name = input.trim();
   if (name.length === 0 || name.length > 255 || hasControlCharacter(name)) return null;
   // SAFETY: Length, surrounding whitespace, and control-character invariants are established above.
@@ -335,25 +332,24 @@ export function parseCanvasPublishDestination(input: unknown): CanvasPublishDest
   const record = asRecord(input);
   const courseId = parseCanvasCourseId(record?.courseId);
   if (!record || courseId === null) return null;
-  if (record._tag === 'Course' && hasOnlyKeys(record, ['_tag', 'courseId'])) {
-    return { _tag: 'Course', courseId };
+  if (record._tag === "Course" && hasOnlyKeys(record, ["_tag", "courseId"])) {
+    return { _tag: "Course", courseId };
   }
-  if (
-    record._tag !== 'QuestionBank' || !hasOnlyKeys(record, ['_tag', 'courseId', 'bank'])
-  ) return null;
+  if (record._tag !== "QuestionBank" || !hasOnlyKeys(record, ["_tag", "courseId", "bank"]))
+    return null;
   const bank = asRecord(record.bank);
   if (!bank) return null;
   const questionBankId = parseCanvasQuestionBankId(bank.questionBankId);
-  if (bank._tag === 'Existing' && hasOnlyKeys(bank, ['_tag', 'questionBankId'])) {
+  if (bank._tag === "Existing" && hasOnlyKeys(bank, ["_tag", "questionBankId"])) {
     return questionBankId === null
       ? null
-      : { _tag: 'QuestionBank', courseId, bank: { _tag: 'Existing', questionBankId } };
+      : { _tag: "QuestionBank", courseId, bank: { _tag: "Existing", questionBankId } };
   }
   const questionBankName = parseCanvasQuestionBankName(bank.questionBankName);
-  if (bank._tag === 'New' && hasOnlyKeys(bank, ['_tag', 'questionBankName'])) {
+  if (bank._tag === "New" && hasOnlyKeys(bank, ["_tag", "questionBankName"])) {
     return questionBankName === null
       ? null
-      : { _tag: 'QuestionBank', courseId, bank: { _tag: 'New', questionBankName } };
+      : { _tag: "QuestionBank", courseId, bank: { _tag: "New", questionBankName } };
   }
   return null;
 }
@@ -371,9 +367,9 @@ export function formatCanvasPublishTerminalCursor(
 export function parseCanvasPublishTerminalCursor(
   input: unknown,
 ): CanvasPublishTerminalCursor | null {
-  if (typeof input !== 'string') return null;
-  const separator = input.indexOf('|');
-  if (separator <= 0 || separator !== input.lastIndexOf('|')) return null;
+  if (typeof input !== "string") return null;
+  const separator = input.indexOf("|");
+  if (separator <= 0 || separator !== input.lastIndexOf("|")) return null;
   const timestamp = input.slice(0, separator);
   const publishId = parseCanvasPublishId(input.slice(separator + 1));
   if (!publishId || !isIsoTimestamp(timestamp)) return null;
@@ -395,17 +391,17 @@ export function createCanvasPublishReceipt(input: {
   readonly attempt: CanvasPublishAttempt;
   readonly publishedAt: Date;
 }): CanvasPublishReceipt {
-  if (input.attempt.state._tag !== 'Observing') {
-    throw new Error('Only an observed Canvas publish can be completed.');
+  if (input.attempt.state._tag !== "Observing") {
+    throw new Error("Only an observed Canvas publish can be completed.");
   }
   const remote = input.attempt.state.remote;
   return {
-    schema: 'qflow.canvas-publish-receipt.v1',
+    schema: "qflow.canvas-publish-receipt.v1",
     publishId: input.attempt.id,
     exportReceiptId: input.attempt.exportReceiptId,
     assessmentId: input.attempt.assessmentId,
     publishedBy: input.attempt.createdBy,
-    connection: { ...input.attempt.connection, provider: 'canvas' },
+    connection: { ...input.attempt.connection, provider: "canvas" },
     targetId: input.attempt.targetId,
     destination: input.attempt.destination,
     artifact: {
@@ -416,7 +412,7 @@ export function createCanvasPublishReceipt(input: {
     },
     remote: {
       contentMigrationId: remote.contentMigrationId,
-      workflowState: 'completed',
+      workflowState: "completed",
     },
     attemptCount: input.attempt.attemptCount,
     publishedAt: input.publishedAt.toISOString(),
@@ -428,7 +424,7 @@ export function parseCanvasPublishReceipt(input: unknown): CanvasPublishReceipt 
   const record = asRecord(input);
   const publishId = parseCanvasPublishId(record?.publishId);
   const exportReceipt = parseAssessmentExportFinalReceiptId(
-    typeof record?.exportReceiptId === 'string' ? record.exportReceiptId : null,
+    typeof record?.exportReceiptId === "string" ? record.exportReceiptId : null,
   );
   const connectionRecord = asRecord(record?.connection);
   const connectionId = parseCanvasConnectionId(connectionRecord?.id);
@@ -438,49 +434,50 @@ export function parseCanvasPublishReceipt(input: unknown): CanvasPublishReceipt 
   const remote = asRecord(record?.remote);
   if (
     !record ||
-    record.schema !== 'qflow.canvas-publish-receipt.v1' ||
+    record.schema !== "qflow.canvas-publish-receipt.v1" ||
     !publishId ||
     !exportReceipt.ok ||
-    typeof record.assessmentId !== 'string' ||
-    typeof record.publishedBy !== 'string' ||
+    typeof record.assessmentId !== "string" ||
+    typeof record.publishedBy !== "string" ||
     !connectionRecord ||
     !connectionId ||
-    connectionRecord.provider !== 'canvas' ||
-    typeof connectionRecord.name !== 'string' ||
+    connectionRecord.provider !== "canvas" ||
+    typeof connectionRecord.name !== "string" ||
     connectionRecord.name.length === 0 ||
     !connectionBaseUrl ||
-    (record.targetId !== 'canvas-classic' && record.targetId !== 'canvas-new-quizzes') ||
+    (record.targetId !== "canvas-classic" && record.targetId !== "canvas-new-quizzes") ||
     !destination ||
     !artifact ||
-    typeof artifact.filename !== 'string' ||
+    typeof artifact.filename !== "string" ||
     artifact.filename.length === 0 ||
-    typeof artifact.mediaType !== 'string' ||
+    typeof artifact.mediaType !== "string" ||
     artifact.mediaType.length === 0 ||
-    typeof artifact.sha256 !== 'string' ||
+    typeof artifact.sha256 !== "string" ||
     !/^[0-9a-f]{64}$/.test(artifact.sha256) ||
-    typeof artifact.byteLength !== 'number' ||
+    typeof artifact.byteLength !== "number" ||
     !Number.isSafeInteger(artifact.byteLength) ||
     artifact.byteLength < 0 ||
     !remote ||
-    typeof remote.contentMigrationId !== 'string' ||
+    typeof remote.contentMigrationId !== "string" ||
     remote.contentMigrationId.length === 0 ||
-    remote.workflowState !== 'completed' ||
-    typeof record.attemptCount !== 'number' ||
+    remote.workflowState !== "completed" ||
+    typeof record.attemptCount !== "number" ||
     !Number.isSafeInteger(record.attemptCount) ||
     record.attemptCount < 1 ||
-    typeof record.publishedAt !== 'string' ||
+    typeof record.publishedAt !== "string" ||
     !isIsoTimestamp(record.publishedAt) ||
-    (record.targetId === 'canvas-new-quizzes' && destination._tag === 'QuestionBank')
-  ) return null;
+    (record.targetId === "canvas-new-quizzes" && destination._tag === "QuestionBank")
+  )
+    return null;
   return {
-    schema: 'qflow.canvas-publish-receipt.v1',
+    schema: "qflow.canvas-publish-receipt.v1",
     publishId,
     exportReceiptId: exportReceipt.receiptId,
     assessmentId: record.assessmentId,
     publishedBy: record.publishedBy,
     connection: {
       id: connectionId,
-      provider: 'canvas',
+      provider: "canvas",
       name: connectionRecord.name,
       baseUrl: connectionBaseUrl,
     },
@@ -494,7 +491,7 @@ export function parseCanvasPublishReceipt(input: unknown): CanvasPublishReceipt 
     },
     remote: {
       contentMigrationId: remote.contentMigrationId,
-      workflowState: 'completed',
+      workflowState: "completed",
     },
     attemptCount: record.attemptCount,
     publishedAt: record.publishedAt,
@@ -522,7 +519,7 @@ function hasOnlyKeys(record: Record<string, unknown>, allowed: readonly string[]
 }
 
 function asRecord(input: unknown): Record<string, unknown> | null {
-  if (typeof input !== 'object' || input === null || Array.isArray(input)) return null;
+  if (typeof input !== "object" || input === null || Array.isArray(input)) return null;
   // SAFETY: The value is known to be a non-null, non-array object with unknown properties.
   return input as Record<string, unknown>;
 }

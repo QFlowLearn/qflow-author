@@ -22,8 +22,8 @@ export const MAX_SOURCE_ARCHIVE_EXPANDED_BYTES = 16 * 1024 * 1024;
 export const MAX_SOURCE_MULTIPART_OVERHEAD_BYTES = 1024 * 1024;
 
 /** Maximum raw bytes consumed from one source-intake request body. */
-export const MAX_SOURCE_REQUEST_BYTES = MAX_SOURCE_BATCH_BYTES +
-  MAX_SOURCE_MULTIPART_OVERHEAD_BYTES;
+export const MAX_SOURCE_REQUEST_BYTES =
+  MAX_SOURCE_BATCH_BYTES + MAX_SOURCE_MULTIPART_OVERHEAD_BYTES;
 
 /** Maximum bytes accepted for one AI generation source. */
 export const MAX_GENERATION_FILE_BYTES = 10 * 1024 * 1024;
@@ -35,7 +35,7 @@ export const MAX_SOURCE_TEXT_CHARS = 12_000;
 export function formatSourceByteLimit(bytes: number): string {
   const megabytes = bytes / (1024 * 1024);
   if (!Number.isSafeInteger(megabytes) || megabytes <= 0) {
-    throw new Error('Source byte limits must be positive whole megabytes.');
+    throw new Error("Source byte limits must be positive whole megabytes.");
   }
   return `${megabytes} MB`;
 }

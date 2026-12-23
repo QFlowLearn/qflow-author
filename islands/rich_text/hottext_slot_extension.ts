@@ -1,6 +1,6 @@
-import { defineCommands, defineNodeSpec, type Extension, insertNode, union } from '@prosekit/core';
-import type { ProseMirrorNode } from '@prosekit/pm/model';
-import { HOTTEXT_MARKER_ATTR } from '../../lib/types/hottext.ts';
+import { defineCommands, defineNodeSpec, type Extension, insertNode, union } from "@prosekit/core";
+import type { ProseMirrorNode } from "@prosekit/pm/model";
+import { HOTTEXT_MARKER_ATTR } from "../../lib/types/hottext.ts";
 
 export type HottextSlotAttrs = {
   slotId: string;
@@ -18,16 +18,16 @@ export type HottextSlotExtension = Extension<{
 
 export function defineHottextSlot(): HottextSlotExtension {
   const node = defineNodeSpec({
-    name: 'hottextSlot',
+    name: "hottextSlot",
     inline: true,
-    group: 'inline',
+    group: "inline",
     atom: true,
     selectable: true,
     draggable: false,
-    marks: '',
+    marks: "",
     attrs: {
-      slotId: { default: '' },
-      label: { default: '' },
+      slotId: { default: "" },
+      label: { default: "" },
     },
     parseDOM: [
       {
@@ -36,8 +36,8 @@ export function defineHottextSlot(): HottextSlotExtension {
           if (!(dom instanceof HTMLElement)) return false;
           const slotId = dom.getAttribute(HOTTEXT_MARKER_ATTR)?.trim();
           if (!slotId) return false;
-          const label = dom.getAttribute('data-qti-label')?.trim() || dom.textContent?.trim() ||
-            slotId;
+          const label =
+            dom.getAttribute("data-qti-label")?.trim() || dom.textContent?.trim() || slotId;
           return {
             slotId,
             label,
@@ -47,18 +47,14 @@ export function defineHottextSlot(): HottextSlotExtension {
     ],
     toDOM: (node: ProseMirrorNode) => {
       const { slotId, label } = node.attrs as HottextSlotAttrs;
-      const classes = [
-        'qti-hottext-marker',
-        'ds-badge',
-        'ds-badge-ghost',
-      ].join(' ');
+      const classes = ["qti-hottext-marker", "ds-badge", "ds-badge-ghost"].join(" ");
       return [
-        'span',
+        "span",
         {
           [HOTTEXT_MARKER_ATTR]: slotId,
-          'data-qti-label': label,
+          "data-qti-label": label,
           class: classes,
-          contenteditable: 'false',
+          contenteditable: "false",
         },
         label || slotId,
       ];
@@ -70,7 +66,7 @@ export function defineHottextSlot(): HottextSlotExtension {
       const slotId = attrs.slotId?.trim();
       if (!slotId) return () => false;
       return insertNode({
-        type: 'hottextSlot',
+        type: "hottextSlot",
         attrs: {
           slotId,
           label: attrs.label?.trim() || slotId,

@@ -1,12 +1,12 @@
-import { and, eq, inArray, sql } from 'drizzle-orm';
-import type { DbReadConnection } from '../db.ts';
-import { questionRevisions } from '../db/question_schema.ts';
-import type { EnrichmentResult } from './bank_enrichment_contract.ts';
+import { and, eq, inArray, sql } from "drizzle-orm";
+import type { DbReadConnection } from "../db.ts";
+import { questionRevisions } from "../db/question_schema.ts";
+import type { EnrichmentResult } from "./bank_enrichment_contract.ts";
 import {
   type EnrichmentInputFailure,
   type EnrichmentQuestion,
   prepareEnrichmentQuestion,
-} from './bank_enrichment_input.ts';
+} from "./bank_enrichment_input.ts";
 
 /** Pinned content parsed independently from the question's latest revision. */
 export type EnrichmentSource = {
@@ -23,18 +23,23 @@ export async function enrichmentExampleSourcesExist(
 ): Promise<boolean> {
   if (!refs.length) return true;
   if (refs.length > 20) return false;
-  const rows = await database.select({
-    id: questionRevisions.id,
-    questionId: questionRevisions.questionId,
-  })
-    .from(questionRevisions).where(
+  const rows = await database
+    .select({
+      id: questionRevisions.id,
+      questionId: questionRevisions.questionId,
+    })
+    .from(questionRevisions)
+    .where(
       and(
         eq(questionRevisions.tenantId, tenantId),
-        inArray(questionRevisions.id, refs.map((ref) => ref.revisionId)),
+        inArray(
+          questionRevisions.id,
+          refs.map((ref) => ref.revisionId),
+        ),
       ),
     );
   return refs.every((ref) =>
-    rows.some((row) => row.id === ref.revisionId && row.questionId === ref.questionId)
+    rows.some((row) => row.id === ref.revisionId && row.questionId === ref.questionId),
   );
 }
 
@@ -45,28 +50,33 @@ export async function loadEnrichmentSources(
   refs: readonly { readonly questionId: string; readonly revisionId: string }[],
 ): Promise<readonly EnrichmentSource[]> {
   if (!refs.length) return [];
-  if (refs.length > 20) throw new Error('Enrichment source batch exceeds twenty items.');
-  const rows = await database.select({
-    id: questionRevisions.id,
-    questionId: questionRevisions.questionId,
-    bytes: sql<number>`octet_length(${questionRevisions.body}::text)`.mapWith(Number),
-    body: sql<
-      unknown
-    >`CASE WHEN octet_length(${questionRevisions.body}::text) <= 16384 THEN ${questionRevisions.body} ELSE NULL END`,
-  }).from(questionRevisions).where(
-    and(
-      eq(questionRevisions.tenantId, tenantId),
-      inArray(questionRevisions.id, refs.map((r) => r.revisionId)),
-    ),
-  );
+  if (refs.length > 20) throw new Error("Enrichment source batch exceeds twenty items.");
+  const rows = await database
+    .select({
+      id: questionRevisions.id,
+      questionId: questionRevisions.questionId,
+      bytes: sql<number>`octet_length(${questionRevisions.body}::text)`.mapWith(Number),
+      body: sql<unknown>`CASE WHEN octet_length(${questionRevisions.body}::text) <= 16384 THEN ${questionRevisions.body} ELSE NULL END`,
+    })
+    .from(questionRevisions)
+    .where(
+      and(
+        eq(questionRevisions.tenantId, tenantId),
+        inArray(
+          questionRevisions.id,
+          refs.map((r) => r.revisionId),
+        ),
+      ),
+    );
   return refs.map((ref) => {
     const row = rows.find((r) => r.id === ref.revisionId && r.questionId === ref.questionId);
-    if (!row) throw new Error('A pinned enrichment revision is missing.');
+    if (!row) throw new Error("A pinned enrichment revision is missing.");
     return {
       ...ref,
-      content: row.bytes > 16384
-        ? { ok: false, code: 'input_too_large' }
-        : prepareEnrichmentQuestion(ref.questionId, ref.revisionId, row.body),
+      content:
+        row.bytes > 16384
+          ? { ok: false, code: "input_too_large" }
+          : prepareEnrichmentQuestion(ref.questionId, ref.revisionId, row.body),
     };
   });
 }

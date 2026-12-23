@@ -1,6 +1,6 @@
-import { assessmentQuestionPlacements } from '../../lib/assessment_content.ts';
-import { useCallback, useRef, useState } from 'preact/hooks';
-import type { Part } from '../../islands/assessment_builder/types.ts';
+import { assessmentQuestionPlacements } from "../../lib/assessment_content.ts";
+import { useCallback, useRef, useState } from "preact/hooks";
+import type { Part } from "../../islands/assessment_builder/types.ts";
 
 /** A captured order write can replay confirmed own mutations that finish while it is pending. */
 export type CapturedAssessmentParts = {
@@ -9,10 +9,7 @@ export type CapturedAssessmentParts = {
   readonly release: () => void;
 };
 
-export function useAssessmentParts(input: {
-  assessmentId: string;
-  parts: Part[];
-}) {
+export function useAssessmentParts(input: { assessmentId: string; parts: Part[] }) {
   const [parts, renderParts] = useState<Part[]>(() => structuredClone(input.parts));
   const confirmed = useRef(parts);
   const pending = useRef<{ updates: Array<(parts: Part[]) => Part[]> } | null>(null);
@@ -23,7 +20,7 @@ export function useAssessmentParts(input: {
     renderParts(confirmed.current);
   }, []);
   const captureOrder = useCallback((): CapturedAssessmentParts => {
-    if (pending.current) throw new Error('An assessment order write is already pending.');
+    if (pending.current) throw new Error("An assessment order write is already pending.");
     const capture: { updates: Array<(parts: Part[]) => Part[]> } = { updates: [] };
     pending.current = capture;
     return {
@@ -60,11 +57,7 @@ export function useAssessmentParts(input: {
     });
   }
 
-  function findItemNumber(
-    partId?: string,
-    placementId?: string,
-    itemId?: string,
-  ): string | null {
+  function findItemNumber(partId?: string, placementId?: string, itemId?: string): string | null {
     if (partId) {
       const partIndex = parts.findIndex((part) => part.id === partId);
       if (partIndex >= 0) {

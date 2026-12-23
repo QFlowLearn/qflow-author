@@ -1,37 +1,37 @@
-import { importOrganizationTransfers } from '../services/question_organization_transfer.ts';
-import { registerOrganizationIntake } from '../services/question_organization_intake.ts';
-import { filePublishedBankQuestionsInTransaction } from '../services/bank_collections.ts';
+import { importOrganizationTransfers } from "../services/question_organization_transfer.ts";
+import { registerOrganizationIntake } from "../services/question_organization_intake.ts";
+import { filePublishedBankQuestionsInTransaction } from "../services/bank_collections.ts";
 import type {
   MigrationCommittedDestination,
   ReadyMigrationDestination,
-} from './migration_destination.ts';
-import { assetKey } from '../asset_refs.ts';
-import { saveAssessmentInTransaction } from '../services/assessment_records.ts';
+} from "./migration_destination.ts";
+import { assetKey } from "../asset_refs.ts";
+import { saveAssessmentInTransaction } from "../services/assessment_records.ts";
 import {
   type QuestionTransaction,
   saveImportedQuestionRevisionsInTransaction,
-} from '../services/questions.ts';
-import { cleanupObjectKeys, type ObjectCleanupFailure } from '../object_storage_compensation.ts';
-import type { ObjectWriteLifecycle } from '../storage_contract.ts';
-import type { RequestContext } from '../tenants.ts';
-import { insertStagedUploadInTransaction, stageUpload } from '../uploads.ts';
-import { uuidV5 } from '../uuid_v5.ts';
-import { sha256Hex } from '../sha256.ts';
-import { summarizeImportWarnings } from './import_warnings.ts';
+} from "../services/questions.ts";
+import { cleanupObjectKeys, type ObjectCleanupFailure } from "../object_storage_compensation.ts";
+import type { ObjectWriteLifecycle } from "../storage_contract.ts";
+import type { RequestContext } from "../tenants.ts";
+import { insertStagedUploadInTransaction, stageUpload } from "../uploads.ts";
+import { uuidV5 } from "../uuid_v5.ts";
+import { sha256Hex } from "../sha256.ts";
+import { summarizeImportWarnings } from "./import_warnings.ts";
 import {
   collectReferencedPackageAssetKeys,
   rewriteImportedPartOptions,
   rewriteImportedStandaloneContent,
-} from './package_asset_references.ts';
-import { normalizePath } from './package_paths.ts';
-import type { ImportResult } from './types.ts';
+} from "./package_asset_references.ts";
+import { normalizePath } from "./package_paths.ts";
+import type { ImportResult } from "./types.ts";
 import {
   prepareVerifiedImportedQuestionRevision,
   type ReviewedAssetUpload,
   type VerifiedImportedQuestionRevision,
-} from './imported_question_revision.ts';
-import type { ReviewedMigrationQuestionSnapshot } from './migration_item_content.ts';
-import { mapConcurrentBounded } from '../bounded_concurrency.ts';
+} from "./imported_question_revision.ts";
+import type { ReviewedMigrationQuestionSnapshot } from "./migration_item_content.ts";
+import { mapConcurrentBounded } from "../bounded_concurrency.ts";
 
 /** Content staged outside a database transaction for one idempotent conversion commit. */
 export type StagedImportAssets = ReadonlyMap<string, ReviewedAssetUpload>;
@@ -54,7 +54,7 @@ const QUESTION_PREPARATION_CONCURRENCY = 4;
 
 /** Signals that import objects remain after a failed operation and compensating cleanup. */
 export class ImportAssetCleanupRequiredError extends Error {
-  readonly _tag = 'ImportAssetCleanupRequiredError' as const;
+  readonly _tag = "ImportAssetCleanupRequiredError" as const;
 
   constructor(
     readonly idempotencyKey: string,
@@ -64,21 +64,21 @@ export class ImportAssetCleanupRequiredError extends Error {
   ) {
     super(
       operationCause === undefined
-        ? 'Import asset cleanup failed.'
-        : 'Import asset operation and object cleanup both failed.',
+        ? "Import asset cleanup failed."
+        : "Import asset operation and object cleanup both failed.",
       operationCause === undefined ? undefined : { cause: operationCause },
     );
-    this.name = 'ImportAssetCleanupRequiredError';
+    this.name = "ImportAssetCleanupRequiredError";
   }
 }
 
 /** The reviewed question changed while its expensive revision preparation was in flight. */
 export class ImportQuestionPreparationInvalidatedError extends Error {
-  readonly _tag = 'ImportQuestionPreparationInvalidatedError' as const;
+  readonly _tag = "ImportQuestionPreparationInvalidatedError" as const;
 
   constructor(readonly href: string) {
-    super('The migration changed while its question revisions were being prepared.');
-    this.name = 'ImportQuestionPreparationInvalidatedError';
+    super("The migration changed while its question revisions were being prepared.");
+    this.name = "ImportQuestionPreparationInvalidatedError";
   }
 }
 
@@ -119,11 +119,7 @@ function requirePreparedImportQuestionRevision(
   if (!prepared) {
     throw new Error(`Conversion item is missing its prepared question revision: ${href}`);
   }
-  assertPreparedImportQuestionIsCurrent(
-    href,
-    prepared.acceptedSnapshotHash,
-    acceptedSnapshotHash,
-  );
+  assertPreparedImportQuestionIsCurrent(href, prepared.acceptedSnapshotHash, acceptedSnapshotHash);
   return prepared.revision;
 }
 
@@ -145,10 +141,7 @@ export async function stageImportAssets(
     for (const key of referencedAssets) {
       const asset = assetLookup.get(key);
       if (!asset) throw new Error(`Referenced package asset is missing: ${key}`);
-      const uploadId = await uuidV5(
-        input.attemptId,
-        `conversion:${ctx.tenantId}:asset:${key}`,
-      );
+      const uploadId = await uuidV5(input.attemptId, `conversion:${ctx.tenantId}:asset:${key}`);
       const sourceSha256 = await sha256Hex(asset.data);
       const stored = await stageUpload(ctx, asset.data, {
         id: uploadId,
@@ -244,11 +237,11 @@ export async function commitImportResultInTransaction(
     pendingQuestions.map(({ preparedQuestionRevision }) => preparedQuestionRevision),
   );
   if (savedQuestions.length !== pendingQuestions.length) {
-    throw new Error('Question revision batch returned an unexpected result count.');
+    throw new Error("Question revision batch returned an unexpected result count.");
   }
   for (const [index, { item, normalizedHref, snapshot }] of pendingQuestions.entries()) {
     const result = savedQuestions[index];
-    if (destination._tag === 'Assessment') {
+    if (destination._tag === "Assessment") {
       itemMapping.set(normalizedHref, {
         itemId: result.questionId,
         rev: result.revision,
@@ -267,17 +260,19 @@ export async function commitImportResultInTransaction(
     ctx,
     pendingQuestions.flatMap(({ preparedQuestionRevision }, index) =>
       preparedQuestionRevision.organization
-        ? [{
-          questionId: savedQuestions[index].questionId,
-          revisionId: savedQuestions[index].revisionId,
-          transfer: preparedQuestionRevision.organization,
-        }]
-        : []
+        ? [
+            {
+              questionId: savedQuestions[index].questionId,
+              revisionId: savedQuestions[index].revisionId,
+              transfer: preparedQuestionRevision.organization,
+            },
+          ]
+        : [],
     ),
     new Date(),
   );
 
-  if (destination._tag === 'WorkspaceBank') {
+  if (destination._tag === "WorkspaceBank") {
     if (destination.collectionId !== null) {
       await filePublishedBankQuestionsInTransaction(
         tx,
@@ -291,7 +286,7 @@ export async function commitImportResultInTransaction(
       const sectionIds = new Set<string>();
       for (const group of parsed.organizationGroups) {
         if (!group.id.trim() || group.id.length > 256 || sectionIds.has(group.id)) {
-          throw new Error('Imported section identity is invalid or repeated.');
+          throw new Error("Imported section identity is invalid or repeated.");
         }
         sectionIds.add(group.id);
         for (const sourceHref of group.hrefs) {
@@ -311,9 +306,10 @@ export async function commitImportResultInTransaction(
           const sectionKey = sectionByHref.get(normalizePath(item.href));
           return {
             questionId: savedQuestions[index].questionId,
-            source: typeof sectionKey === 'string'
-              ? { sourceId: snapshot.context.sourceArtifact.id, sectionKey }
-              : null,
+            source:
+              typeof sectionKey === "string"
+                ? { sourceId: snapshot.context.sourceArtifact.id, sectionKey }
+                : null,
           };
         }),
         new Date(),
@@ -326,7 +322,7 @@ export async function commitImportResultInTransaction(
     id: crypto.randomUUID(),
     title: part.title,
     placements: part.placements.map((placement) => {
-      if ('content' in placement) {
+      if ("content" in placement) {
         return {
           id: crypto.randomUUID(),
           content: rewriteImportedStandaloneContent(placement.content, assetUploads),
@@ -346,10 +342,10 @@ export async function commitImportResultInTransaction(
     }),
     options: rewriteImportedPartOptions(part.options, assetUploads),
   }));
-  if (!storedParts.length) throw new Error('Conversion commit requires at least one part.');
+  if (!storedParts.length) throw new Error("Conversion commit requires at least one part.");
 
   const totalItems = storedParts.reduce(
-    (sum, part) => sum + part.placements.filter((placement) => 'itemId' in placement).length,
+    (sum, part) => sum + part.placements.filter((placement) => "itemId" in placement).length,
     0,
   );
   const assessmentId = crypto.randomUUID();
@@ -358,7 +354,7 @@ export async function commitImportResultInTransaction(
     title: parsed.title,
     brief: `Imported from ${sourceName}`,
     targetCount: totalItems,
-    tags: ['imported'],
+    tags: ["imported"],
     metadata: {
       importSource: sourceName,
       importWarnings: summarizeImportWarnings(importWarnings),
@@ -367,7 +363,7 @@ export async function commitImportResultInTransaction(
     parts: storedParts,
   });
 
-  return { destination: { _tag: 'Assessment', assessmentId }, itemResults };
+  return { destination: { _tag: "Assessment", assessmentId }, itemResults };
 }
 
 function requireBlueprintTargetId(value: string | null, title: string): string {

@@ -1,26 +1,27 @@
-import { eq } from 'drizzle-orm';
-import type { DbReadConnection } from '../db.ts';
-import { assessmentParts, assessmentPlacements } from '../db/schema.ts';
-import { projectJsonPersistenceObject } from '../canonical_json.ts';
-import type { AssessmentPart } from './assessment_structure.ts';
-import { parseAssessmentStandaloneContent } from '../assessment_standalone_content.ts';
+import { eq } from "drizzle-orm";
+import type { DbReadConnection } from "../db.ts";
+import { assessmentParts, assessmentPlacements } from "../db/schema.ts";
+import { projectJsonPersistenceObject } from "../canonical_json.ts";
+import type { AssessmentPart } from "./assessment_structure.ts";
+import { parseAssessmentStandaloneContent } from "../assessment_standalone_content.ts";
 
 /** Read actual persisted parts in canonical order after the caller establishes tenant ownership. */
 export async function readAssessmentParts(
   database: DbReadConnection,
   id: string,
 ): Promise<AssessmentPart[]> {
-  const partRows = await database.select({
-    partId: assessmentParts.id,
-    partTitle: assessmentParts.title,
-    partOptions: assessmentParts.options,
-    placementId: assessmentPlacements.id,
-    questionId: assessmentPlacements.questionId,
-    content: assessmentPlacements.content,
-    pinnedRevision: assessmentPlacements.pinnedRevision,
-    blueprintTargetId: assessmentPlacements.blueprintTargetId,
-    fixed: assessmentPlacements.fixed,
-  })
+  const partRows = await database
+    .select({
+      partId: assessmentParts.id,
+      partTitle: assessmentParts.title,
+      partOptions: assessmentParts.options,
+      placementId: assessmentPlacements.id,
+      questionId: assessmentPlacements.questionId,
+      content: assessmentPlacements.content,
+      pinnedRevision: assessmentPlacements.pinnedRevision,
+      blueprintTargetId: assessmentPlacements.blueprintTargetId,
+      fixed: assessmentPlacements.fixed,
+    })
     .from(assessmentParts)
     .leftJoin(assessmentPlacements, eq(assessmentPlacements.assessmentPartId, assessmentParts.id))
     .where(eq(assessmentParts.assessmentId, id))
@@ -40,18 +41,20 @@ export async function readAssessmentParts(
     if (partRow.placementId && partRow.questionId === null) {
       const parsed = parseAssessmentStandaloneContent(partRow.content);
       if (
-        !parsed.ok || partRow.fixed !== true || partRow.pinnedRevision !== null ||
+        !parsed.ok ||
+        partRow.fixed !== true ||
+        partRow.pinnedRevision !== null ||
         partRow.blueprintTargetId !== null
       ) {
-        throw new Error('Persisted assessment text placement is invalid.');
+        throw new Error("Persisted assessment text placement is invalid.");
       }
       part.placements.push({ id: partRow.placementId, content: parsed.content, fixed: true });
     } else if (partRow.placementId && partRow.questionId) {
       if (partRow.content !== null) {
-        throw new Error('Persisted question placement has competing content.');
+        throw new Error("Persisted question placement has competing content.");
       }
-      if (typeof partRow.fixed !== 'boolean') {
-        throw new Error('Persisted placement fixed-position setting must be a boolean.');
+      if (typeof partRow.fixed !== "boolean") {
+        throw new Error("Persisted placement fixed-position setting must be a boolean.");
       }
       part.placements.push({
         id: partRow.placementId,
@@ -66,8 +69,8 @@ export async function readAssessmentParts(
 }
 
 function parseStoredOptions(value: Record<string, unknown>): Record<string, unknown> {
-  if (value === null || typeof value !== 'object' || Array.isArray(value)) {
-    throw new Error('Persisted assessment part settings must be an object.');
+  if (value === null || typeof value !== "object" || Array.isArray(value)) {
+    throw new Error("Persisted assessment part settings must be an object.");
   }
   return projectJsonPersistenceObject(value);
 }

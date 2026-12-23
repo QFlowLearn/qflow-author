@@ -1,42 +1,42 @@
-import { parse } from '@formatjs/icu-messageformat-parser';
-import { INTERFACE_LOCALES, parseInterfaceLocale } from '../lib/i18n/locale.ts';
+import { parse } from "@formatjs/icu-messageformat-parser";
+import { INTERFACE_LOCALES, parseInterfaceLocale } from "../lib/i18n/locale.ts";
 
 /** Return duplicate object-property paths in a JSON source string. */
 export function findDuplicateJsonKeys(source: string): ReadonlyArray<string> {
   const duplicates: string[] = [];
   let index = 0;
   const whitespace = () => {
-    while (/\s/.test(source[index] ?? '')) index++;
+    while (/\s/.test(source[index] ?? "")) index++;
   };
   const stringValue = (): string => {
     const start = index;
-    if (source[index] !== '"') throw new SyntaxError('expected JSON string');
+    if (source[index] !== '"') throw new SyntaxError("expected JSON string");
     index++;
     while (index < source.length) {
-      if (source[index] === '\\') index += 2;
+      if (source[index] === "\\") index += 2;
       else if (source[index++] === '"') {
         return JSON.parse(source.slice(start, index)) as string;
       }
     }
-    throw new SyntaxError('unterminated JSON string');
+    throw new SyntaxError("unterminated JSON string");
   };
   const value = (path: string): void => {
     whitespace();
-    if (source[index] === '{') return object(path);
-    if (source[index] === '[') return array(path);
+    if (source[index] === "{") return object(path);
+    if (source[index] === "[") return array(path);
     if (source[index] === '"') {
       stringValue();
       return;
     }
     const start = index;
     while (index < source.length && !/[\s,}\]]/.test(source[index])) index++;
-    if (start === index) throw new SyntaxError('expected JSON value');
+    if (start === index) throw new SyntaxError("expected JSON value");
   };
   const object = (path: string): void => {
     index++;
     whitespace();
     const keys = new Set<string>();
-    if (source[index] === '}') {
+    if (source[index] === "}") {
       index++;
       return;
     }
@@ -47,41 +47,41 @@ export function findDuplicateJsonKeys(source: string): ReadonlyArray<string> {
       if (keys.has(key)) duplicates.push(keyPath);
       keys.add(key);
       whitespace();
-      if (source[index++] !== ':') throw new SyntaxError('expected JSON colon');
+      if (source[index++] !== ":") throw new SyntaxError("expected JSON colon");
       value(keyPath);
       whitespace();
-      if (source[index] === '}') {
+      if (source[index] === "}") {
         index++;
         return;
       }
-      if (source[index++] !== ',') throw new SyntaxError('expected JSON comma');
+      if (source[index++] !== ",") throw new SyntaxError("expected JSON comma");
     }
-    throw new SyntaxError('unterminated JSON object');
+    throw new SyntaxError("unterminated JSON object");
   };
   const array = (path: string): void => {
     index++;
     whitespace();
     let item = 0;
-    if (source[index] === ']') {
+    if (source[index] === "]") {
       index++;
       return;
     }
     while (index < source.length) {
       value(`${path}[${item++}]`);
       whitespace();
-      if (source[index] === ']') {
+      if (source[index] === "]") {
         index++;
         return;
       }
-      if (source[index++] !== ',') throw new SyntaxError('expected JSON comma');
+      if (source[index++] !== ",") throw new SyntaxError("expected JSON comma");
       whitespace();
     }
-    throw new SyntaxError('unterminated JSON array');
+    throw new SyntaxError("unterminated JSON array");
   };
   whitespace();
-  value('');
+  value("");
   whitespace();
-  if (index !== source.length) throw new SyntaxError('unexpected JSON data');
+  if (index !== source.length) throw new SyntaxError("unexpected JSON data");
   return duplicates;
 }
 
@@ -91,16 +91,21 @@ export function validateCatalogData(
   catalogsValue: unknown,
 ): ReadonlyArray<string> {
   const isRecord = (value: unknown): value is Record<string, unknown> =>
-    typeof value === 'object' && value !== null && !Array.isArray(value);
-  if (!isRecord(contextValue)) return ['context: top-level value must be an object'];
-  if (!isRecord(catalogsValue)) return ['catalogs: top-level value must be an object'];
+    typeof value === "object" && value !== null && !Array.isArray(value);
+  if (!isRecord(contextValue)) return ["context: top-level value must be an object"];
+  if (!isRecord(catalogsValue)) return ["catalogs: top-level value must be an object"];
   const diagnostics: string[] = [];
   for (const [id, value] of Object.entries(contextValue)) {
     if (
-      !isRecord(value) || typeof value.screen !== 'string' || !value.screen.trim() ||
-      typeof value.meaning !== 'string' || !value.meaning.trim() ||
-      typeof value.interpolation !== 'string' || !value.interpolation.trim()
-    ) diagnostics.push(`${id}: invalid context shape`);
+      !isRecord(value) ||
+      typeof value.screen !== "string" ||
+      !value.screen.trim() ||
+      typeof value.meaning !== "string" ||
+      !value.meaning.trim() ||
+      typeof value.interpolation !== "string" ||
+      !value.interpolation.trim()
+    )
+      diagnostics.push(`${id}: invalid context shape`);
   }
   const locales = Object.keys(catalogsValue);
   for (const locale of INTERFACE_LOCALES) {
@@ -111,8 +116,8 @@ export function validateCatalogData(
       diagnostics.push(`${locale}: unsupported locale`);
     }
   }
-  const base = isRecord(catalogsValue['en-US']) ? catalogsValue['en-US'] : null;
-  if (!base) diagnostics.push('catalogs: missing en-US');
+  const base = isRecord(catalogsValue["en-US"]) ? catalogsValue["en-US"] : null;
+  if (!base) diagnostics.push("catalogs: missing en-US");
   for (const locale of locales) {
     const namespaces = catalogsValue[locale];
     if (!isRecord(namespaces)) {
@@ -154,10 +159,10 @@ export function validateCatalogData(
       }
       for (const id of Object.keys(messages)) {
         const value = messages[id];
-        if (typeof value !== 'string' || !value.trim()) {
+        if (typeof value !== "string" || !value.trim()) {
           diagnostics.push(`${locale}/${namespace}/${id}: empty/non-string message`);
         }
-        if (typeof value === 'string') {
+        if (typeof value === "string") {
           if (value.trim() === id) {
             diagnostics.push(`${locale}/${namespace}/${id}: message equals its ID`);
           }
@@ -169,12 +174,12 @@ export function validateCatalogData(
         }
         if (!(id in contextValue)) diagnostics.push(`${id}: missing context`);
         const source = baseMessages?.[id];
-        if (typeof value === 'string' && typeof source === 'string') {
+        if (typeof value === "string" && typeof source === "string") {
           try {
             const signature = (input: string): string => {
               const stableData = (value: unknown): unknown => {
                 if (Array.isArray(value)) return value.map(stableData);
-                if (typeof value !== 'object' || value === null) return value;
+                if (typeof value !== "object" || value === null) return value;
                 return Object.fromEntries(
                   Object.entries(value)
                     .sort(([a], [b]) => a.localeCompare(b))
@@ -191,30 +196,30 @@ export function validateCatalogData(
               }
 
               function normalizeElement(part: unknown): Record<string, unknown> | null {
-                if (typeof part !== 'object' || part === null) return null;
-                const type = Reflect.get(part, 'type');
+                if (typeof part !== "object" || part === null) return null;
+                const type = Reflect.get(part, "type");
                 // Literal text and source ordering are intentionally excluded: translators may
                 // reorder prose and placeholders while preserving the semantic contract.
                 if (type === 0) return null;
                 const out: Record<string, unknown> = { type };
-                const value = Reflect.get(part, 'value');
-                if (typeof value === 'string') out.value = value;
-                for (const key of ['offset', 'pluralType']) {
+                const value = Reflect.get(part, "value");
+                if (typeof value === "string") out.value = value;
+                for (const key of ["offset", "pluralType"]) {
                   const item = Reflect.get(part, key);
                   if (item !== undefined) out[key] = item;
                 }
-                const style = Reflect.get(part, 'style');
+                const style = Reflect.get(part, "style");
                 if (style !== undefined) out.style = stableData(style);
-                const options = Reflect.get(part, 'options');
-                if (typeof options === 'object' && options !== null) {
+                const options = Reflect.get(part, "options");
+                if (typeof options === "object" && options !== null) {
                   out.options = Object.fromEntries(
                     Object.entries(options)
                       .sort(([a], [b]) => a.localeCompare(b))
                       .map(([key, item]) => [
                         key,
                         normalizeList(
-                          typeof item === 'object' && item !== null
-                            ? Reflect.get(item, 'value')
+                          typeof item === "object" && item !== null
+                            ? Reflect.get(item, "value")
                             : [],
                         ),
                       ]),
@@ -228,7 +233,9 @@ export function validateCatalogData(
             if (signature(value) !== signature(source)) {
               diagnostics.push(`${locale}/${namespace}/${id}: ICU contract mismatch`);
             }
-          } catch (_error: unknown) { /* invalid syntax is reported above */ }
+          } catch (_error: unknown) {
+            /* invalid syntax is reported above */
+          }
         }
       }
       for (const id of Object.keys(baseMessages)) {
@@ -238,11 +245,13 @@ export function validateCatalogData(
   }
   for (const id of Object.keys(contextValue)) {
     if (
-      !locales.some((locale) =>
-        isRecord(catalogsValue[locale]) &&
-        Object.values(catalogsValue[locale]).some((ns) => isRecord(ns) && id in ns)
+      !locales.some(
+        (locale) =>
+          isRecord(catalogsValue[locale]) &&
+          Object.values(catalogsValue[locale]).some((ns) => isRecord(ns) && id in ns),
       )
-    ) diagnostics.push(`${id}: orphan context`);
+    )
+      diagnostics.push(`${id}: orphan context`);
   }
   return diagnostics;
 }

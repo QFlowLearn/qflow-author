@@ -1,5 +1,5 @@
-import type { InterfaceLocale } from './locale.ts';
-import type { MessageCatalog } from './messages.ts';
+import type { InterfaceLocale } from "./locale.ts";
+import type { MessageCatalog } from "./messages.ts";
 
 /** JSON-serializable island payload containing only requested namespaces. */
 export type I18nPayload = Readonly<{ locale: InterfaceLocale; namespaces: MessageCatalog }>;

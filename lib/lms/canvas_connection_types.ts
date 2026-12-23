@@ -1,19 +1,19 @@
-import type { SelectableAssessmentExportTargetId } from '../export/assessment_export_targets.ts';
-import { parseHttpsOrigin } from '../http_url.ts';
-import type { Redacted } from '../redacted.ts';
-import { parseCanonicalUuid } from '../uuid.ts';
+import type { SelectableAssessmentExportTargetId } from "../export/assessment_export_targets.ts";
+import { parseHttpsOrigin } from "../http_url.ts";
+import type { Redacted } from "../redacted.ts";
+import { parseCanonicalUuid } from "../uuid.ts";
 
 declare const canvasConnectionIdBrand: unique symbol;
 
 /** Stable identifier for one tenant-owned Canvas installation. */
 export type CanvasConnectionId = string & {
-  readonly [canvasConnectionIdBrand]: 'CanvasConnectionId';
+  readonly [canvasConnectionIdBrand]: "CanvasConnectionId";
 };
 
 /** Canvas export contracts supported by direct publishing. */
 export type CanvasPublishTargetId = Extract<
   SelectableAssessmentExportTargetId,
-  'canvas-classic' | 'canvas-new-quizzes'
+  "canvas-classic" | "canvas-new-quizzes"
 >;
 
 /** Public Canvas connection facts available to an authorized workspace member. */
@@ -31,7 +31,7 @@ export type AuthorizedCanvasConnection = CanvasConnection & {
 
 /** Workspace settings projection for one Canvas installation. */
 export type CanvasConnectionSettings = CanvasConnection & {
-  readonly lifecycleState: 'active' | 'disabled';
+  readonly lifecycleState: "active" | "disabled";
   readonly currentUserAuthorized: boolean;
   readonly credentialVersion: number;
 };
@@ -45,21 +45,21 @@ export type StoredCanvasConnection = {
   readonly clientId: string;
   readonly encryptedClientSecret: string;
   readonly credentialVersion: number;
-  readonly lifecycleState: 'active' | 'disabled';
+  readonly lifecycleState: "active" | "disabled";
 };
 
 /** Safe Canvas failure classifications that never carry credentials or provider payloads. */
 export type CanvasConnectionFailureTag =
-  | 'CanvasConnectionNotFound'
-  | 'CanvasAuthorizationRequired'
-  | 'CanvasAuthorizationStateInvalid'
-  | 'CanvasOAuthRequestFailed'
-  | 'CanvasCredentialInvalid'
-  | 'CanvasConfigurationInvalid'
-  | 'CanvasInputInvalid'
-  | 'CanvasAdministrationDenied'
-  | 'CanvasPersistenceUnavailable'
-  | 'CanvasCredentialRotationConflict';
+  | "CanvasConnectionNotFound"
+  | "CanvasAuthorizationRequired"
+  | "CanvasAuthorizationStateInvalid"
+  | "CanvasOAuthRequestFailed"
+  | "CanvasCredentialInvalid"
+  | "CanvasConfigurationInvalid"
+  | "CanvasInputInvalid"
+  | "CanvasAdministrationDenied"
+  | "CanvasPersistenceUnavailable"
+  | "CanvasCredentialRotationConflict";
 
 /** One safe Canvas failure narrowed to the tags an operation can produce. */
 export type CanvasConnectionFailure<
@@ -88,20 +88,20 @@ export type CanvasAuthorizationState = {
   readonly returnPath: string;
 };
 
-const CANVAS_TARGETS = ['canvas-classic', 'canvas-new-quizzes'] as const;
+const CANVAS_TARGETS = ["canvas-classic", "canvas-new-quizzes"] as const;
 
 const FAILURE_MESSAGES = {
-  CanvasConnectionNotFound: 'The selected Canvas connection is not available.',
-  CanvasAuthorizationRequired: 'Connect your Canvas account before publishing.',
-  CanvasAuthorizationStateInvalid: 'This Canvas authorization request is invalid or expired.',
-  CanvasOAuthRequestFailed: 'Canvas could not authorize this connection.',
-  CanvasCredentialInvalid: 'The Canvas connection credentials could not be used.',
-  CanvasConfigurationInvalid: 'Canvas credential encryption is not configured correctly.',
-  CanvasInputInvalid: 'The Canvas connection details are invalid.',
-  CanvasAdministrationDenied: 'Only workspace admins can manage Canvas sites.',
-  CanvasPersistenceUnavailable: 'QFlowLearn could not access saved Canvas connection data.',
+  CanvasConnectionNotFound: "The selected Canvas connection is not available.",
+  CanvasAuthorizationRequired: "Connect your Canvas account before publishing.",
+  CanvasAuthorizationStateInvalid: "This Canvas authorization request is invalid or expired.",
+  CanvasOAuthRequestFailed: "Canvas could not authorize this connection.",
+  CanvasCredentialInvalid: "The Canvas connection credentials could not be used.",
+  CanvasConfigurationInvalid: "Canvas credential encryption is not configured correctly.",
+  CanvasInputInvalid: "The Canvas connection details are invalid.",
+  CanvasAdministrationDenied: "Only workspace admins can manage Canvas sites.",
+  CanvasPersistenceUnavailable: "QFlowLearn could not access saved Canvas connection data.",
   CanvasCredentialRotationConflict:
-    'The Canvas developer key changed after this page loaded. Reload and try again.',
+    "The Canvas developer key changed after this page loaded. Reload and try again.",
 } as const satisfies Record<CanvasConnectionFailureTag, string>;
 
 /** Build one catalog-owned Canvas failure. */
@@ -121,26 +121,30 @@ export function parseCanvasConnectionId(input: unknown): CanvasConnectionId | nu
 }
 
 /** Parse and validate one persisted Canvas connection row. */
-export function parseStoredCanvasConnection(
-  row: {
-    readonly id: string;
-    readonly tenantId: string;
-    readonly name: string;
-    readonly baseUrl: string;
-    readonly clientId: string;
-    readonly encryptedClientSecret: string;
-    readonly credentialVersion: number;
-    readonly lifecycleState: string;
-  },
-): StoredCanvasConnection {
+export function parseStoredCanvasConnection(row: {
+  readonly id: string;
+  readonly tenantId: string;
+  readonly name: string;
+  readonly baseUrl: string;
+  readonly clientId: string;
+  readonly encryptedClientSecret: string;
+  readonly credentialVersion: number;
+  readonly lifecycleState: string;
+}): StoredCanvasConnection {
   const id = parseCanvasConnectionId(row.id);
   const baseUrl = parseHttpsOrigin(row.baseUrl);
   if (
-    !id || !baseUrl || !row.tenantId || !row.name || !row.clientId ||
+    !id ||
+    !baseUrl ||
+    !row.tenantId ||
+    !row.name ||
+    !row.clientId ||
     !row.encryptedClientSecret ||
-    !Number.isSafeInteger(row.credentialVersion) || row.credentialVersion < 1 ||
-    (row.lifecycleState !== 'active' && row.lifecycleState !== 'disabled')
-  ) throw new Error('Persisted Canvas connection is invalid.');
+    !Number.isSafeInteger(row.credentialVersion) ||
+    row.credentialVersion < 1 ||
+    (row.lifecycleState !== "active" && row.lifecycleState !== "disabled")
+  )
+    throw new Error("Persisted Canvas connection is invalid.");
   return { ...row, id, baseUrl, lifecycleState: row.lifecycleState };
 }
 

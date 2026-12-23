@@ -1,5 +1,5 @@
-import { and, eq, lt, or } from 'drizzle-orm';
-import { db } from '../db.ts';
+import { and, eq, lt, or } from "drizzle-orm";
+import { db } from "../db.ts";
 import {
   authIdentities,
   authLoginAttempts,
@@ -8,73 +8,74 @@ import {
   tenants,
   userPasswords,
   users,
-} from '../db/schema.ts';
-import type { Role } from '../roles.ts';
+} from "../db/schema.ts";
+import type { Role } from "../roles.ts";
 import {
   hashPassword,
   PASSWORD_MAX_LENGTH,
   passwordHashNeedsUpgrade,
   verifyPassword,
-} from './auth_crypto.ts';
+} from "./auth_crypto.ts";
 import {
   clearPasswordLoginFailures,
   preparePasswordLoginAttempt,
   recordPasswordLoginFailure,
-} from './auth_rate_limit.ts';
-import { type AccountTenantResolution, resolveAccountTenant } from './account_tenant.ts';
-import { isValidEmail, normalizeEmail } from './email_address.ts';
+} from "./auth_rate_limit.ts";
+import { type AccountTenantResolution, resolveAccountTenant } from "./account_tenant.ts";
+import { isValidEmail, normalizeEmail } from "./email_address.ts";
 
 const AUTH_STATE_RETENTION_MS = 7 * 24 * 60 * 60 * 1000;
 const DUMMY_PASSWORD_HASH =
-  'pbkdf2$100000$AAAAAAAAAAAAAAAAAAAAAA$AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA';
+  "pbkdf2$100000$AAAAAAAAAAAAAAAAAAAAAA$AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA";
 
 export type AuthResult =
   | { ok: true; userId: string; tenantId: string; mustChangePassword: boolean }
-  | { ok: false; code: 'sso_required'; tenantId: string }
+  | { ok: false; code: "sso_required"; tenantId: string }
   | {
-    ok: false;
-    code:
-      | 'invalid'
-      | 'locked'
-      | 'no_membership'
-      | 'tenant_mismatch'
-      | 'ambiguous_membership'
-      | 'unknown';
-  };
+      ok: false;
+      code:
+        | "invalid"
+        | "locked"
+        | "no_membership"
+        | "tenant_mismatch"
+        | "ambiguous_membership"
+        | "unknown";
+    };
 
 /** Deterministic account and tenant lookup used by authentication orchestration. */
 export type TenantForEmailResult =
   | {
-    readonly ok: true;
-    readonly userId: string;
-    readonly tenantId: string;
-    readonly loginPolicy: 'allow_password' | 'prefer_sso' | 'require_sso';
-  }
+      readonly ok: true;
+      readonly userId: string;
+      readonly tenantId: string;
+      readonly loginPolicy: "allow_password" | "prefer_sso" | "require_sso";
+    }
   | {
-    readonly ok: false;
-    readonly code:
-      | 'account_not_found'
-      | 'no_membership'
-      | 'tenant_mismatch'
-      | 'ambiguous_membership';
-  };
+      readonly ok: false;
+      readonly code:
+        | "account_not_found"
+        | "no_membership"
+        | "tenant_mismatch"
+        | "ambiguous_membership";
+    };
 
 export type CreateTenantUserResult =
   | { ok: true; userId: string; tempPassword: string }
-  | { ok: false; code: 'invalid_email' | 'exists' | 'unknown' };
+  | { ok: false; code: "invalid_email" | "exists" | "unknown" };
 
 export async function resolveTenantForEmail(
   email: string,
   hostTenantId: string | null,
 ): Promise<TenantForEmailResult> {
   const emailNormalized = normalizeEmail(email);
-  if (!emailNormalized) return { ok: false, code: 'account_not_found' };
-  const rows = await db.select({ userId: users.id })
+  if (!emailNormalized) return { ok: false, code: "account_not_found" };
+  const rows = await db
+    .select({ userId: users.id })
     .from(users)
     .where(eq(users.emailNormalized, emailNormalized))
     .limit(1);
   const account = rows[0];
-  if (!account) return { ok: false, code: 'account_not_found' };
+  if (!account) return { ok: false, code: "account_not_found" };
 
   const resolution = await resolveAccountTenant(db, {
     userId: account.userId,
@@ -90,8 +91,8 @@ export async function resolveTenantForEmail(
 }
 
 function generateTempPassword(): string {
-  const letters = 'ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnopqrstuvwxyz';
-  const digits = '23456789';
+  const letters = "ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnopqrstuvwxyz";
+  const digits = "23456789";
   const pool = letters + digits;
   const chars = [randomChar(letters), randomChar(digits)];
   for (let i = 0; i < 16; i++) chars.push(randomChar(pool));
@@ -99,7 +100,7 @@ function generateTempPassword(): string {
     const j = Math.floor(randomNumber() * (i + 1));
     [chars[i], chars[j]] = [chars[j], chars[i]];
   }
-  return chars.join('');
+  return chars.join("");
 }
 
 function randomChar(source: string): string {
@@ -119,15 +120,16 @@ export async function createTenantUser(input: {
   role: Role;
   displayName?: string | null;
 }): Promise<CreateTenantUserResult> {
-  const email = String(input.email ?? '').trim();
+  const email = String(input.email ?? "").trim();
   const emailNormalized = normalizeEmail(email);
-  if (!isValidEmail(emailNormalized)) return { ok: false, code: 'invalid_email' };
+  if (!isValidEmail(emailNormalized)) return { ok: false, code: "invalid_email" };
 
-  const existing = await db.select({ id: users.id })
+  const existing = await db
+    .select({ id: users.id })
     .from(users)
     .where(eq(users.emailNormalized, emailNormalized))
     .limit(1);
-  if (existing.length) return { ok: false, code: 'exists' };
+  if (existing.length) return { ok: false, code: "exists" };
 
   const userId = crypto.randomUUID();
   const displayName = input.displayName?.trim() || null;
@@ -142,7 +144,7 @@ export async function createTenantUser(input: {
         emailNormalized,
         displayName,
         mustChangePassword: true,
-        authProvider: 'local',
+        authProvider: "local",
         authProviderId: emailNormalized,
       });
       await tx.insert(userPasswords).values({
@@ -152,7 +154,7 @@ export async function createTenantUser(input: {
       await tx.insert(authIdentities).values({
         id: crypto.randomUUID(),
         userId,
-        provider: 'local',
+        provider: "local",
         providerId: emailNormalized,
         email,
       });
@@ -165,13 +167,13 @@ export async function createTenantUser(input: {
     });
     return { ok: true, userId, tempPassword };
   } catch (_err) {
-    return { ok: false, code: 'unknown' };
+    return { ok: false, code: "unknown" };
   }
 }
 
 export async function ensureTenantForUser(userId: string, name?: string): Promise<string> {
   const tenantId = crypto.randomUUID();
-  const tenantName = name?.trim() || 'Workspace';
+  const tenantName = name?.trim() || "Workspace";
   const slug = `t-${tenantId.slice(0, 8)}`;
 
   await db.transaction(async (tx) => {
@@ -184,7 +186,7 @@ export async function ensureTenantForUser(userId: string, name?: string): Promis
       id: crypto.randomUUID(),
       tenantId,
       userId,
-      role: 'owner',
+      role: "owner",
     });
   });
 
@@ -203,19 +205,20 @@ export async function authenticateWithPassword(input: {
     attemptOrigin: input.attemptOrigin,
   });
   if (!loginAttempt.allowed) {
-    return { ok: false, code: 'locked' };
+    return { ok: false, code: "locked" };
   }
 
   if (passwordExceedsHashInputLimit(input.password)) {
     await recordPasswordLoginFailure(loginAttempt.attempt);
-    return { ok: false, code: 'invalid' };
+    return { ok: false, code: "invalid" };
   }
 
-  const userRows = await db.select({
-    id: users.id,
-    mustChangePassword: users.mustChangePassword,
-    passwordHash: userPasswords.passwordHash,
-  })
+  const userRows = await db
+    .select({
+      id: users.id,
+      mustChangePassword: users.mustChangePassword,
+      passwordHash: userPasswords.passwordHash,
+    })
     .from(users)
     .leftJoin(userPasswords, eq(userPasswords.userId, users.id))
     .where(eq(users.emailNormalized, emailNormalized))
@@ -225,7 +228,7 @@ export async function authenticateWithPassword(input: {
   const passwordMatches = await verifyPassword(input.password, currentPasswordHash);
   if (!account || !account.passwordHash || !passwordMatches) {
     await recordPasswordLoginFailure(loginAttempt.attempt);
-    return { ok: false, code: 'invalid' };
+    return { ok: false, code: "invalid" };
   }
   const userId = account.id;
   const mustChangePassword = account.mustChangePassword ?? false;
@@ -234,16 +237,18 @@ export async function authenticateWithPassword(input: {
     hostTenantId: input.hostTenantId,
   });
   if (!tenant.ok) return tenant;
-  if (tenant.value.loginPolicy === 'require_sso') {
-    return { ok: false, code: 'sso_required', tenantId: tenant.value.tenantId };
+  if (tenant.value.loginPolicy === "require_sso") {
+    return { ok: false, code: "sso_required", tenantId: tenant.value.tenantId };
   }
   await clearPasswordLoginFailures(loginAttempt.attempt);
   if (passwordHashNeedsUpgrade(currentPasswordHash)) {
     const passwordHash = await hashPassword(input.password);
-    await db.update(userPasswords).set({ passwordHash, updatedAt: new Date() }).where(and(
-      eq(userPasswords.userId, userId),
-      eq(userPasswords.passwordHash, currentPasswordHash),
-    ));
+    await db
+      .update(userPasswords)
+      .set({ passwordHash, updatedAt: new Date() })
+      .where(
+        and(eq(userPasswords.userId, userId), eq(userPasswords.passwordHash, currentPasswordHash)),
+      );
   }
   return { ok: true, userId, tenantId: tenant.value.tenantId, mustChangePassword };
 }
@@ -269,12 +274,14 @@ function passwordExceedsHashInputLimit(password: string): boolean {
 export async function pruneAuthState(now = new Date()): Promise<void> {
   const retentionCutoff = new Date(now.getTime() - AUTH_STATE_RETENTION_MS);
   await db.transaction(async (tx) => {
-    await tx.delete(passwordResetTokens).where(or(
-      lt(passwordResetTokens.expiresAt, retentionCutoff),
-      lt(passwordResetTokens.consumedAt, retentionCutoff),
-    ));
-    await tx.delete(authLoginAttempts).where(
-      lt(authLoginAttempts.lastAttemptAt, retentionCutoff),
-    );
+    await tx
+      .delete(passwordResetTokens)
+      .where(
+        or(
+          lt(passwordResetTokens.expiresAt, retentionCutoff),
+          lt(passwordResetTokens.consumedAt, retentionCutoff),
+        ),
+      );
+    await tx.delete(authLoginAttempts).where(lt(authLoginAttempts.lastAttemptAt, retentionCutoff));
   });
 }

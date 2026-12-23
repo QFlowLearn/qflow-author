@@ -1,10 +1,10 @@
-import { ensureDemoPresidents } from '../../../demo_presidents_seed.ts';
-import { defineHttpRoute, type HttpRequest } from '../../route.ts';
-import { requireAuthContext } from '../../../tenants.ts';
+import { ensureDemoPresidents } from "../../../demo_presidents_seed.ts";
+import { defineHttpRoute, type HttpRequest } from "../../route.ts";
+import { requireAuthContext } from "../../../tenants.ts";
 
 // Creates a sample assessment with a few items about US Presidents
 /** Shared route contract preserving the existing server-rendered page behavior. */
-export const demoPresidentsPageRoute = defineHttpRoute('/demo/presidents', {
+export const demoPresidentsPageRoute = defineHttpRoute("/demo/presidents", {
   GET: handleGET,
   HEAD: handleGET,
 });

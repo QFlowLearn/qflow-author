@@ -6,12 +6,16 @@ export type PrintConfirmation = {
   readonly markingSha256: string;
 };
 export function parsePrintConfirmation(input: unknown): PrintConfirmation | null {
-  if (!input || typeof input !== 'object' || Array.isArray(input)) return null;
+  if (!input || typeof input !== "object" || Array.isArray(input)) return null;
   const value = Object.fromEntries(Object.entries(input));
   if (
-    Object.keys(value).length !== 4 || !hash(value.candidateDigest) || !hash(value.sourceDigest) ||
-    !hash(value.studentSha256) || !hash(value.markingSha256)
-  ) return null;
+    Object.keys(value).length !== 4 ||
+    !hash(value.candidateDigest) ||
+    !hash(value.sourceDigest) ||
+    !hash(value.studentSha256) ||
+    !hash(value.markingSha256)
+  )
+    return null;
   return {
     candidateDigest: value.candidateDigest,
     sourceDigest: value.sourceDigest,
@@ -21,5 +25,5 @@ export function parsePrintConfirmation(input: unknown): PrintConfirmation | null
 }
 
 function hash(value: unknown): value is string {
-  return typeof value === 'string' && /^[0-9a-f]{64}$/.test(value);
+  return typeof value === "string" && /^[0-9a-f]{64}$/.test(value);
 }

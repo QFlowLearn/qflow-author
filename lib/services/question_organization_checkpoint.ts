@@ -1,17 +1,17 @@
-import { and, eq, inArray, sql } from 'drizzle-orm';
+import { and, eq, inArray, sql } from "drizzle-orm";
 import {
   organizationAttempts,
   organizationItems,
   organizationRuns,
-} from '../db/question_organization_schema.ts';
-import { authorizeEnrichment } from './bank_enrichment_access.ts';
-import { applyOrganizationItems } from './question_organization_apply.ts';
-import type { OrganizationRun } from './question_organization_read.ts';
+} from "../db/question_organization_schema.ts";
+import { authorizeEnrichment } from "./bank_enrichment_access.ts";
+import { applyOrganizationItems } from "./question_organization_apply.ts";
+import type { OrganizationRun } from "./question_organization_read.ts";
 import type {
   ClaimedItem,
   ItemOutcome,
   OrganizationWorkerServices,
-} from './question_organization_work.ts';
+} from "./question_organization_work.ts";
 
 /** Commit all receipts and their usage allocations atomically before applying any changes. */
 export async function checkpointOrganizationBatch(
@@ -21,15 +21,27 @@ export async function checkpointOrganizationBatch(
 ): Promise<void> {
   const { database, now } = services;
   await database.transaction(async (tx) => {
-    if (!await authorizeEnrichment(tx, context.ctx, 'manage_content')) return;
-    const [run] = await tx.select().from(organizationRuns).where(
-      eq(organizationRuns.id, context.run.id),
-    ).for('update');
-    if (run.state !== 'queued' || run.executionId !== context.run.executionId) return;
-    const items = await tx.select().from(organizationItems).where(and(
-      eq(organizationItems.runId, context.run.id),
-      inArray(organizationItems.questionId, results.map((r) => r.claim.item.questionId)),
-    )).orderBy(organizationItems.questionId).for('update');
+    if (!(await authorizeEnrichment(tx, context.ctx, "manage_content"))) return;
+    const [run] = await tx
+      .select()
+      .from(organizationRuns)
+      .where(eq(organizationRuns.id, context.run.id))
+      .for("update");
+    if (run.state !== "queued" || run.executionId !== context.run.executionId) return;
+    const items = await tx
+      .select()
+      .from(organizationItems)
+      .where(
+        and(
+          eq(organizationItems.runId, context.run.id),
+          inArray(
+            organizationItems.questionId,
+            results.map((r) => r.claim.item.questionId),
+          ),
+        ),
+      )
+      .orderBy(organizationItems.questionId)
+      .for("update");
     const itemWrites: {
       questionId: string;
       state: string;
@@ -40,24 +52,26 @@ export async function checkpointOrganizationBatch(
     }[] = [];
     const attemptWrites: {
       id: string;
-      state: 'uncertain' | 'received' | 'skipped';
+      state: "uncertain" | "received" | "skipped";
       chargedMicros: number | null;
       code: string | null;
     }[] = [];
     for (const { claim, outcome } of results) {
       const item = items.find((i) => i.questionId === claim.item.questionId);
-      if (!item) throw new Error('Organization checkpoint item missing.');
+      if (!item) throw new Error("Organization checkpoint item missing.");
       if (
-        !['processing', 'received'].includes(item.state) ||
-        item.leaseToken !== claim.leaseToken || !item.leaseExpiresAt ||
+        !["processing", "received"].includes(item.state) ||
+        item.leaseToken !== claim.leaseToken ||
+        !item.leaseExpiresAt ||
         item.leaseExpiresAt <= now()
-      ) continue;
-      if (outcome.kind === 'failure') {
+      )
+        continue;
+      if (outcome.kind === "failure") {
         if (claim.reservation) {
-          const notSubmitted = ['input_too_large', 'unsupported_example'].includes(outcome.code);
+          const notSubmitted = ["input_too_large", "unsupported_example"].includes(outcome.code);
           attemptWrites.push({
             id: claim.leaseToken,
-            state: notSubmitted ? 'skipped' : 'uncertain',
+            state: notSubmitted ? "skipped" : "uncertain",
             chargedMicros: notSubmitted ? 0 : null,
             code: outcome.code,
           });
@@ -65,9 +79,10 @@ export async function checkpointOrganizationBatch(
         }
         itemWrites.push({
           questionId: item.questionId,
-          state: item.attempts < 3 && ['provider_failed', 'aborted'].includes(outcome.code)
-            ? 'pending'
-            : 'failed',
+          state:
+            item.attempts < 3 && ["provider_failed", "aborted"].includes(outcome.code)
+              ? "pending"
+              : "failed",
           decision: item.decision,
           detail: outcome.code,
           leaseToken: null,
@@ -75,13 +90,13 @@ export async function checkpointOrganizationBatch(
         });
         continue;
       }
-      if (item.state === 'received') continue;
-      if (outcome.kind !== 'decision') {
-        throw new Error('Organization completed without a decision.');
+      if (item.state === "received") continue;
+      if (outcome.kind !== "decision") {
+        throw new Error("Organization completed without a decision.");
       }
       itemWrites.push({
         questionId: item.questionId,
-        state: 'received',
+        state: "received",
         decision: outcome.value,
         detail: null,
         leaseToken: item.leaseToken,
@@ -91,7 +106,7 @@ export async function checkpointOrganizationBatch(
       if (claim.reservation) {
         attemptWrites.push({
           id: claim.leaseToken,
-          state: outcome.value.kind === 'clef' ? 'received' : 'skipped',
+          state: outcome.value.kind === "clef" ? "received" : "skipped",
           chargedMicros: outcome.chargedMicros,
           code: null,
         });
@@ -123,13 +138,14 @@ export async function checkpointOrganizationBatch(
           AND ${organizationAttempts.id} = patch.id
       `);
     }
-    await tx.update(organizationRuns).set({ reservedMicros: run.reservedMicros }).where(
-      eq(organizationRuns.id, run.id),
-    );
+    await tx
+      .update(organizationRuns)
+      .set({ reservedMicros: run.reservedMicros })
+      .where(eq(organizationRuns.id, run.id));
   });
   // The receipt commits before application. A crash here reuses it without another model call.
   await database.transaction(async (tx) => {
-    if (await authorizeEnrichment(tx, context.ctx, 'manage_content')) {
+    if (await authorizeEnrichment(tx, context.ctx, "manage_content")) {
       await applyOrganizationItems(
         tx,
         context,

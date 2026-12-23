@@ -1,4 +1,4 @@
-import type { OrganizationDecision } from './services/question_organization_decision.ts';
+import type { OrganizationDecision } from "./services/question_organization_decision.ts";
 
 /** Keep model work and the instructor's review work separately bounded. */
 export const ORGANIZATION_PREVIEW_POOL_LIMIT = 100;
@@ -17,15 +17,16 @@ export type OrganizationReviewCandidate = OrganizationSampleCandidate & {
 };
 export type OrganizationReviewSelection = {
   readonly questionId: string;
-  readonly reason: 'uncertain' | 'coverage';
+  readonly reason: "uncertain" | "coverage";
 };
 
 /** Round-robin source groups so a large source cannot crowd smaller sources out of the pool. */
 export function selectOrganizationPreviewPool(
   candidates: readonly OrganizationSampleCandidate[],
 ): readonly string[] {
-  return acrossGroups(candidates, (item) => item.sourceKey, ORGANIZATION_PREVIEW_POOL_LIMIT)
-    .map((item) => item.questionId);
+  return acrossGroups(candidates, (item) => item.sourceKey, ORGANIZATION_PREVIEW_POOL_LIMIT).map(
+    (item) => item.questionId,
+  );
 }
 
 /** Half ambiguous model results, then broad source/topic coverage without repeated questions. */
@@ -33,9 +34,9 @@ export function selectOrganizationReview(
   candidates: readonly OrganizationReviewCandidate[],
 ): readonly OrganizationReviewSelection[] {
   const limit = Math.min(ORGANIZATION_REVIEW_LIMIT, candidates.length);
-  const uncertain = candidates.filter((c) =>
-    c.decision?.kind === 'clef' && ['previewed', 'unassigned'].includes(c.state)
-  ).toSorted((a, b) => ambiguity(b) - ambiguity(a) || stableOrder(a, b))
+  const uncertain = candidates
+    .filter((c) => c.decision?.kind === "clef" && ["previewed", "unassigned"].includes(c.state))
+    .toSorted((a, b) => ambiguity(b) - ambiguity(a) || stableOrder(a, b))
     .slice(0, Math.floor(limit / 2));
   const chosen = new Set(uncertain.map((c) => c.questionId));
   const remaining = candidates.filter((c) => !chosen.has(c.questionId));
@@ -44,31 +45,34 @@ export function selectOrganizationReview(
     remaining,
     (c) => {
       const decision = c.decision;
-      const topic = decision?.kind === 'clef'
-        ? decision.receipt.topicId
-        : decision?.kind === 'source' || decision?.kind === 'preserved'
-        ? decision.topicId
-        : null;
+      const topic =
+        decision?.kind === "clef"
+          ? decision.receipt.topicId
+          : decision?.kind === "source" || decision?.kind === "preserved"
+            ? decision.topicId
+            : null;
       return JSON.stringify([c.sourceKey, topic, topic === null ? c.state : null]);
     },
     limit - uncertain.length,
     (a, b) => ambiguity(a) - ambiguity(b) || stableOrder(a, b),
   );
   return [
-    ...uncertain.map((c) => ({ questionId: c.questionId, reason: 'uncertain' as const })),
-    ...coverage.map((c) => ({ questionId: c.questionId, reason: 'coverage' as const })),
+    ...uncertain.map((c) => ({ questionId: c.questionId, reason: "uncertain" as const })),
+    ...coverage.map((c) => ({ questionId: c.questionId, reason: "coverage" as const })),
   ];
 }
 
 function ambiguity(candidate: OrganizationReviewCandidate): number {
-  if (candidate.decision?.kind !== 'clef') return 0;
+  if (candidate.decision?.kind !== "clef") return 0;
   const values = Object.values(candidate.decision.receipt.probabilities);
   const total = values.reduce((sum, value) => sum + value, 0);
   // Receipts allow a small rounding tolerance; normalize before computing entropy.
-  return -values.reduce((sum, value) => {
-    const p = value / total;
-    return sum + (p > 0 ? p * Math.log(p) : 0);
-  }, 0) / Math.log(values.length);
+  return (
+    -values.reduce((sum, value) => {
+      const p = value / total;
+      return sum + (p > 0 ? p * Math.log(p) : 0);
+    }, 0) / Math.log(values.length)
+  );
 }
 function stableOrder(a: OrganizationSampleCandidate, b: OrganizationSampleCandidate): number {
   return a.orderKey.localeCompare(b.orderKey) || a.questionId.localeCompare(b.questionId);

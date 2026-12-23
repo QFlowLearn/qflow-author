@@ -1,7 +1,23 @@
 {
-  "explicitAnyCount": 78,
+  "explicitAnyCount": 13,
   "asNeverCount": 0,
   "maxFileLines": 750,
   "largeFileWarningLines": 600,
-  "grandfatheredLargeFiles": {}
+  "grandfatheredLargeFiles": {
+    "islands/assessment_builder/AssessmentExportPreflight.tsx": 751,
+    "islands/AssessmentBuilder.tsx": 777,
+    "islands/drivers/right_rail/sections.tsx": 751,
+    "lib/services/questions.ts": 768,
+    "tests/assessment_arrange_settings_browser_test.ts": 838,
+    "tests/assessment_authoring_async_browser_test.tsx": 796,
+    "tests/assessment_canvas_move_browser_test.ts": 829,
+    "tests/assessment_export_i18n_browser_test.ts": 809,
+    "tests/assessment_settings_browser_test.ts": 818,
+    "tests/auth_locale_i18n_browser_test.tsx": 751,
+    "tests/bank_enrichment_jobs_test.ts": 793,
+    "tests/bank_releases_transaction_test.ts": 761,
+    "tests/canvas_publish_integration_test.ts": 780,
+    "tests/release_artifacts_transaction_test.ts": 771,
+    "tests/workflow_dispatch_test.ts": 776
+  }
 }

@@ -2,7 +2,7 @@ import {
   parseUploadApiError,
   type UploadApiErrorCode,
   type UploadApiErrorParams,
-} from '../http/upload_api_contract.ts';
+} from "../http/upload_api_contract.ts";
 
 /** Metadata returned after a file is stored in QFlow. */
 export type UploadedFile = {
@@ -14,7 +14,7 @@ export type UploadedFile = {
   readonly createdAt: string;
 };
 
-export type UploadRequestErrorCode = UploadApiErrorCode | 'request_failed' | 'invalid_response';
+export type UploadRequestErrorCode = UploadApiErrorCode | "request_failed" | "invalid_response";
 
 export class UploadRequestError extends Error {
   readonly code: UploadRequestErrorCode;
@@ -22,7 +22,7 @@ export class UploadRequestError extends Error {
 
   constructor(code: UploadRequestErrorCode, params?: UploadApiErrorParams) {
     super(code);
-    this.name = 'UploadRequestError';
+    this.name = "UploadRequestError";
     this.code = code;
     this.params = params;
   }
@@ -31,12 +31,12 @@ export class UploadRequestError extends Error {
 /** Upload one authoring asset and return its tenant-scoped URL and metadata. */
 export async function uploadFile(file: File): Promise<UploadedFile> {
   const body = new FormData();
-  body.append('file', file, file.name);
+  body.append("file", file, file.name);
   let response: Response;
   try {
-    response = await fetch('/api/uploads', { method: 'POST', body });
+    response = await fetch("/api/uploads", { method: "POST", body });
   } catch (_error: unknown) {
-    throw new UploadRequestError('request_failed');
+    throw new UploadRequestError("request_failed");
   }
 
   let payload: unknown = null;
@@ -49,33 +49,33 @@ export async function uploadFile(file: File): Promise<UploadedFile> {
   if (!response.ok) {
     const failure = parseUploadApiError(payload);
     throw failure
-      ? new UploadRequestError(failure.code, 'params' in failure ? failure.params : undefined)
-      : new UploadRequestError('request_failed');
+      ? new UploadRequestError(failure.code, "params" in failure ? failure.params : undefined)
+      : new UploadRequestError("request_failed");
   }
 
   const uploaded = parseUploadedFile(payload);
   if (!uploaded) {
-    throw new UploadRequestError('invalid_response');
+    throw new UploadRequestError("invalid_response");
   }
   return uploaded;
 }
 
 function parseUploadedFile(input: unknown): UploadedFile | null {
-  if (typeof input !== 'object' || input === null || Array.isArray(input)) return null;
+  if (typeof input !== "object" || input === null || Array.isArray(input)) return null;
   if (
-    !('id' in input) ||
-    typeof input.id !== 'string' ||
-    !('name' in input) ||
-    typeof input.name !== 'string' ||
-    !('type' in input) ||
-    typeof input.type !== 'string' ||
-    !('size' in input) ||
-    typeof input.size !== 'number' ||
-    !('url' in input) ||
-    typeof input.url !== 'string' ||
+    !("id" in input) ||
+    typeof input.id !== "string" ||
+    !("name" in input) ||
+    typeof input.name !== "string" ||
+    !("type" in input) ||
+    typeof input.type !== "string" ||
+    !("size" in input) ||
+    typeof input.size !== "number" ||
+    !("url" in input) ||
+    typeof input.url !== "string" ||
     !input.url ||
-    !('createdAt' in input) ||
-    typeof input.createdAt !== 'string'
+    !("createdAt" in input) ||
+    typeof input.createdAt !== "string"
   ) {
     return null;
   }

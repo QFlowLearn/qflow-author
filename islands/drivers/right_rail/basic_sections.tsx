@@ -1,10 +1,10 @@
-import { useDomId } from '../../../lib/rendering/island_context.tsx';
-import type { FunctionalComponent } from 'preact';
-import { useEffect, useRef, useState } from 'preact/hooks';
-import Input from '../../../components/ui/Input.tsx';
-import { ToggleField } from './fields.tsx';
-import type { RightRailControls } from './types.ts';
-import { useI18n } from '../../../lib/i18n/context.tsx';
+import { useDomId } from "../../../lib/rendering/island_context.tsx";
+import type { FunctionalComponent } from "preact";
+import { useEffect, useRef, useState } from "preact/hooks";
+import Input from "../../../components/ui/Input.tsx";
+import { ToggleField } from "./fields.tsx";
+import type { RightRailControls } from "./types.ts";
+import { useI18n } from "../../../lib/i18n/context.tsx";
 
 type SectionProps = { controls: RightRailControls };
 
@@ -14,15 +14,15 @@ export const ShuffleSection: FunctionalComponent<SectionProps> = ({ controls }) 
   return (
     <>
       <ToggleField
-        label={t('driver.rightRail.shuffle')}
+        label={t("driver.rightRail.shuffle")}
         control={controls.shuffle}
-        tooltip={t('driver.rightRail.shuffleHelp')}
+        tooltip={t("driver.rightRail.shuffleHelp")}
       />
       {controls.allowPins && controls.shuffle.value && (
-        <div class='relative ml-2 pl-4'>
-          <span class='absolute left-0 top-1 bottom-1 w-px bg-base-300/60' />
-          <span class='absolute left-0 top-1/2 h-px w-3 -translate-y-1/2 bg-base-300/60' />
-          <ToggleField label={t('driver.rightRail.allowPins')} control={controls.allowPins} />
+        <div class="relative ml-2 pl-4">
+          <span class="absolute left-0 top-1 bottom-1 w-px bg-base-300/60" />
+          <span class="absolute left-0 top-1/2 h-px w-3 -translate-y-1/2 bg-base-300/60" />
+          <ToggleField label={t("driver.rightRail.allowPins")} control={controls.allowPins} />
         </div>
       )}
     </>
@@ -31,8 +31,8 @@ export const ShuffleSection: FunctionalComponent<SectionProps> = ({ controls }) 
 
 export const ItemLanguageSection: FunctionalComponent<SectionProps> = ({ controls }) => {
   const control = controls.itemLanguage;
-  const [value, setValue] = useState(control?.value ?? '');
-  const [error, setError] = useState<'required' | 'invalid' | undefined>();
+  const [value, setValue] = useState(control?.value ?? "");
+  const [error, setError] = useState<"required" | "invalid" | undefined>();
   const previousValue = useRef(control?.value);
   const instanceId = useDomId();
   useEffect(() => {
@@ -49,7 +49,7 @@ export const ItemLanguageSection: FunctionalComponent<SectionProps> = ({ control
   const helpId = `item-language-help-${instanceId}`;
   const describedBy = error ? `${helpId} ${errorId}` : helpId;
   return (
-    <div class='flex flex-col gap-1'>
+    <div class="flex flex-col gap-1">
       <label for={inputId}>{control.messages.label}</label>
       <Input
         id={inputId}
@@ -61,12 +61,14 @@ export const ItemLanguageSection: FunctionalComponent<SectionProps> = ({ control
           if (result.ok) setValue(result.value);
         }}
         aria-describedby={describedBy}
-        aria-invalid={error ? 'true' : undefined}
+        aria-invalid={error ? "true" : undefined}
       />
-      <span id={helpId} class='text-xs text-base-content/60'>{control.messages.help}</span>
+      <span id={helpId} class="text-xs text-base-content/60">
+        {control.messages.help}
+      </span>
       {error && (
-        <span id={errorId} role='alert' class='text-xs text-error'>
-          {error === 'required' ? control.messages.required : control.messages.invalid}
+        <span id={errorId} role="alert" class="text-xs text-error">
+          {error === "required" ? control.messages.required : control.messages.invalid}
         </span>
       )}
     </div>

@@ -3,7 +3,7 @@ import {
   type EnrichmentDefinition,
   type EnrichmentDimension,
   validEnrichmentReplacementMap,
-} from './bank_enrichment_contract.ts';
+} from "./bank_enrichment_contract.ts";
 
 /** Identify merged/removed categories; the affected selection is independent of which fields a run updates. */
 export function enrichmentRemovedValues(

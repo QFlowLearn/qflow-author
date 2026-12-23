@@ -1,9 +1,9 @@
-import { useEffect, useRef, useState } from 'preact/hooks';
-import type { AssessmentBlueprint } from '../../lib/assessment_blueprint.ts';
-import type { A11yIssue } from '../../lib/a11y_checks.ts';
-import { collectQuestionReviewSuggestionsFromAnalysis } from '../../lib/question_review.ts';
-import type { QuestionReviewSuggestion } from '../../lib/question_review_types.ts';
-import type { Draft } from '../../lib/types/draft.ts';
+import { useEffect, useRef, useState } from "preact/hooks";
+import type { AssessmentBlueprint } from "../../lib/assessment_blueprint.ts";
+import type { A11yIssue } from "../../lib/a11y_checks.ts";
+import { collectQuestionReviewSuggestionsFromAnalysis } from "../../lib/question_review.ts";
+import type { QuestionReviewSuggestion } from "../../lib/question_review_types.ts";
+import type { Draft } from "../../lib/types/draft.ts";
 
 /** Quiet period before advisory question review runs after an input change. */
 const QUESTION_REVIEW_DEBOUNCE_MS = 160;
@@ -31,11 +31,11 @@ export function useDeferredQuestionReview({
   const [suggestions, setSuggestions] = useState<readonly QuestionReviewSuggestion[]>(() =>
     enabled
       ? collectQuestionReviewSuggestionsFromAnalysis(draft, a11yIssues, {
-        blueprint,
-        blueprintTargetId,
-        aiSuggestions,
-      })
-      : []
+          blueprint,
+          blueprintTargetId,
+          aiSuggestions,
+        })
+      : [],
   );
 
   useEffect(() => {

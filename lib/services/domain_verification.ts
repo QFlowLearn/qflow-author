@@ -1,12 +1,12 @@
-import { resolveDomainAddresses, resolveDomainTxt } from '../adapters/domain_dns.ts';
-import { and, eq } from 'drizzle-orm';
-import { encodeBase64Url } from '../base64.ts';
-import { awaitWithAbortSignal, type CancellableOptions } from '../cancellation.ts';
-import { db } from '../db.ts';
-import { ssoDomainVerifications } from '../db/schema.ts';
-import { parseSsoDomain, type SsoDomain } from '../sso_domain.ts';
+import { resolveDomainAddresses, resolveDomainTxt } from "../adapters/domain_dns.ts";
+import { and, eq } from "drizzle-orm";
+import { encodeBase64Url } from "../base64.ts";
+import { awaitWithAbortSignal, type CancellableOptions } from "../cancellation.ts";
+import { db } from "../db.ts";
+import { ssoDomainVerifications } from "../db/schema.ts";
+import { parseSsoDomain, type SsoDomain } from "../sso_domain.ts";
 
-const DOMAIN_VERIFICATION_METHODS = ['dns', 'https'] as const;
+const DOMAIN_VERIFICATION_METHODS = ["dns", "https"] as const;
 export type DomainVerificationMethod = (typeof DOMAIN_VERIFICATION_METHODS)[number];
 
 export type DomainVerificationRecord = {
@@ -22,11 +22,11 @@ export type DomainVerificationRecord = {
 
 /** A user-correctable domain-ownership verification failure. */
 export class DomainOwnershipVerificationError extends Error {
-  readonly _tag = 'DomainOwnershipVerificationError' as const;
+  readonly _tag = "DomainOwnershipVerificationError" as const;
 }
 
-type DnsResolver = (domain: string, recordType: 'TXT') => Promise<Array<string | string[]>>;
-type AddressResolver = (domain: string, recordType: 'A' | 'AAAA') => Promise<string[]>;
+type DnsResolver = (domain: string, recordType: "TXT") => Promise<Array<string | string[]>>;
+type AddressResolver = (domain: string, recordType: "A" | "AAAA") => Promise<string[]>;
 type HttpFetcher = typeof fetch;
 
 const DOMAIN_VERIFICATION_TIMEOUT_MS = 5_000;
@@ -42,16 +42,18 @@ export type DomainOwnershipVerifierDependencies = {
 export async function listDomainVerificationsForTenant(
   tenantId: string,
 ): Promise<DomainVerificationRecord[]> {
-  const rows = await db.select({
-    tenantId: ssoDomainVerifications.tenantId,
-    domain: ssoDomainVerifications.domain,
-    verificationToken: ssoDomainVerifications.verificationToken,
-    dnsVerifiedAt: ssoDomainVerifications.dnsVerifiedAt,
-    httpsVerifiedAt: ssoDomainVerifications.httpsVerifiedAt,
-    verifiedAt: ssoDomainVerifications.verifiedAt,
-    createdAt: ssoDomainVerifications.createdAt,
-    updatedAt: ssoDomainVerifications.updatedAt,
-  }).from(ssoDomainVerifications)
+  const rows = await db
+    .select({
+      tenantId: ssoDomainVerifications.tenantId,
+      domain: ssoDomainVerifications.domain,
+      verificationToken: ssoDomainVerifications.verificationToken,
+      dnsVerifiedAt: ssoDomainVerifications.dnsVerifiedAt,
+      httpsVerifiedAt: ssoDomainVerifications.httpsVerifiedAt,
+      verifiedAt: ssoDomainVerifications.verifiedAt,
+      createdAt: ssoDomainVerifications.createdAt,
+      updatedAt: ssoDomainVerifications.updatedAt,
+    })
+    .from(ssoDomainVerifications)
     .where(eq(ssoDomainVerifications.tenantId, tenantId));
 
   return rows.map(parseDomainVerificationRow);
@@ -61,20 +63,21 @@ async function getDomainVerificationRecord(
   tenantId: string,
   domain: SsoDomain,
 ): Promise<DomainVerificationRecord | null> {
-  const rows = await db.select({
-    tenantId: ssoDomainVerifications.tenantId,
-    domain: ssoDomainVerifications.domain,
-    verificationToken: ssoDomainVerifications.verificationToken,
-    dnsVerifiedAt: ssoDomainVerifications.dnsVerifiedAt,
-    httpsVerifiedAt: ssoDomainVerifications.httpsVerifiedAt,
-    verifiedAt: ssoDomainVerifications.verifiedAt,
-    createdAt: ssoDomainVerifications.createdAt,
-    updatedAt: ssoDomainVerifications.updatedAt,
-  }).from(ssoDomainVerifications)
-    .where(and(
-      eq(ssoDomainVerifications.tenantId, tenantId),
-      eq(ssoDomainVerifications.domain, domain),
-    ))
+  const rows = await db
+    .select({
+      tenantId: ssoDomainVerifications.tenantId,
+      domain: ssoDomainVerifications.domain,
+      verificationToken: ssoDomainVerifications.verificationToken,
+      dnsVerifiedAt: ssoDomainVerifications.dnsVerifiedAt,
+      httpsVerifiedAt: ssoDomainVerifications.httpsVerifiedAt,
+      verifiedAt: ssoDomainVerifications.verifiedAt,
+      createdAt: ssoDomainVerifications.createdAt,
+      updatedAt: ssoDomainVerifications.updatedAt,
+    })
+    .from(ssoDomainVerifications)
+    .where(
+      and(eq(ssoDomainVerifications.tenantId, tenantId), eq(ssoDomainVerifications.domain, domain)),
+    )
     .limit(1);
 
   const row = rows[0];
@@ -89,32 +92,33 @@ export async function ensureDomainVerificationChallenge(
   const token = existing?.verificationToken ?? generateVerificationToken();
   const now = new Date();
 
-  await db.insert(ssoDomainVerifications).values({
-    tenantId,
-    domain,
-    verificationToken: token,
-    dnsVerifiedAt: existing?.dnsVerifiedAt ?? null,
-    httpsVerifiedAt: existing?.httpsVerifiedAt ?? null,
-    verifiedAt: existing?.verifiedAt ?? null,
-    createdAt: existing?.createdAt ?? now,
-    updatedAt: now,
-  }).onConflictDoUpdate({
-    target: [ssoDomainVerifications.tenantId, ssoDomainVerifications.domain],
-    set: {
+  await db
+    .insert(ssoDomainVerifications)
+    .values({
+      tenantId,
+      domain,
       verificationToken: token,
+      dnsVerifiedAt: existing?.dnsVerifiedAt ?? null,
+      httpsVerifiedAt: existing?.httpsVerifiedAt ?? null,
+      verifiedAt: existing?.verifiedAt ?? null,
+      createdAt: existing?.createdAt ?? now,
       updatedAt: now,
-    },
-  });
+    })
+    .onConflictDoUpdate({
+      target: [ssoDomainVerifications.tenantId, ssoDomainVerifications.domain],
+      set: {
+        verificationToken: token,
+        updatedAt: now,
+      },
+    });
 
   const record = await getDomainVerificationRecord(tenantId, domain);
-  if (!record) throw new Error('Unable to load domain verification challenge.');
+  if (!record) throw new Error("Unable to load domain verification challenge.");
   return record;
 }
 
 /** Create a domain-ownership verifier with explicit DNS and HTTP boundaries. */
-export function createDomainOwnershipVerifier(
-  dependencies: DomainOwnershipVerifierDependencies,
-) {
+export function createDomainOwnershipVerifier(dependencies: DomainOwnershipVerifierDependencies) {
   return async function verifyDomainOwnership(
     tenantId: string,
     domain: SsoDomain,
@@ -122,7 +126,7 @@ export function createDomainOwnershipVerifier(
     options: CancellableOptions = {},
   ): Promise<DomainVerificationRecord> {
     if (!DOMAIN_VERIFICATION_METHODS.includes(method)) {
-      throw new Error('Invalid verification method.');
+      throw new Error("Invalid verification method.");
     }
 
     const record = await ensureDomainVerificationChallenge(tenantId, domain);
@@ -132,15 +136,16 @@ export function createDomainOwnershipVerifier(
     const signal = options.signal ? AbortSignal.any([options.signal, deadline]) : deadline;
     let ok = false;
     try {
-      ok = method === 'dns'
-        ? await verifyByDns(domain, token, dependencies.dnsResolver, { signal })
-        : await verifyByHttps(
-          domain,
-          token,
-          dependencies.addressResolver,
-          dependencies.httpFetcher,
-          { signal },
-        );
+      ok =
+        method === "dns"
+          ? await verifyByDns(domain, token, dependencies.dnsResolver, { signal })
+          : await verifyByHttps(
+              domain,
+              token,
+              dependencies.addressResolver,
+              dependencies.httpFetcher,
+              { signal },
+            );
     } catch (cause: unknown) {
       if (options.signal?.aborted) {
         throw options.signal.reason ?? cause;
@@ -149,25 +154,30 @@ export function createDomainOwnershipVerifier(
 
     if (!ok) {
       throw new DomainOwnershipVerificationError(
-        method === 'dns'
-          ? 'DNS TXT verification failed. Add the expected TXT value and retry.'
-          : 'HTTPS verification failed. Serve the expected token at /.well-known/qflow-domain-verification.txt and retry.',
+        method === "dns"
+          ? "DNS TXT verification failed. Add the expected TXT value and retry."
+          : "HTTPS verification failed. Serve the expected token at /.well-known/qflow-domain-verification.txt and retry.",
       );
     }
 
     const now = new Date();
-    await db.update(ssoDomainVerifications).set({
-      dnsVerifiedAt: method === 'dns' ? now : record.dnsVerifiedAt,
-      httpsVerifiedAt: method === 'https' ? now : record.httpsVerifiedAt,
-      verifiedAt: now,
-      updatedAt: now,
-    }).where(and(
-      eq(ssoDomainVerifications.tenantId, tenantId),
-      eq(ssoDomainVerifications.domain, domain),
-    ));
+    await db
+      .update(ssoDomainVerifications)
+      .set({
+        dnsVerifiedAt: method === "dns" ? now : record.dnsVerifiedAt,
+        httpsVerifiedAt: method === "https" ? now : record.httpsVerifiedAt,
+        verifiedAt: now,
+        updatedAt: now,
+      })
+      .where(
+        and(
+          eq(ssoDomainVerifications.tenantId, tenantId),
+          eq(ssoDomainVerifications.domain, domain),
+        ),
+      );
 
     const updated = await getDomainVerificationRecord(tenantId, domain);
-    if (!updated) throw new Error('Unable to load verified domain.');
+    if (!updated) throw new Error("Unable to load verified domain.");
     return updated;
   };
 }
@@ -187,20 +197,18 @@ export async function isTenantDomainVerified(
   return Boolean(record?.verifiedAt);
 }
 
-function parseDomainVerificationRow(
-  row: {
-    tenantId: string;
-    domain: string;
-    verificationToken: string;
-    dnsVerifiedAt: Date | null;
-    httpsVerifiedAt: Date | null;
-    verifiedAt: Date | null;
-    createdAt: Date | null;
-    updatedAt: Date | null;
-  },
-): DomainVerificationRecord {
+function parseDomainVerificationRow(row: {
+  tenantId: string;
+  domain: string;
+  verificationToken: string;
+  dnsVerifiedAt: Date | null;
+  httpsVerifiedAt: Date | null;
+  verifiedAt: Date | null;
+  createdAt: Date | null;
+  updatedAt: Date | null;
+}): DomainVerificationRecord {
   const domain = parseSsoDomain(row.domain);
-  if (!domain) throw new Error('Persisted domain verification is invalid.');
+  if (!domain) throw new Error("Persisted domain verification is invalid.");
   return {
     tenantId: row.tenantId,
     domain,
@@ -229,7 +237,7 @@ async function verifyByDns(
 ): Promise<boolean> {
   let records: Array<string | string[]>;
   try {
-    records = await awaitWithAbortSignal(dnsResolver(domain, 'TXT'), options);
+    records = await awaitWithAbortSignal(dnsResolver(domain, "TXT"), options);
   } catch (cause: unknown) {
     if (options.signal?.aborted) throw cause;
     return false;
@@ -237,7 +245,7 @@ async function verifyByDns(
 
   const expected = new Set(expectedTokenValues(token));
   for (const record of records) {
-    const text = Array.isArray(record) ? record.join('') : String(record);
+    const text = Array.isArray(record) ? record.join("") : String(record);
     const normalized = text.trim();
     if (expected.has(normalized)) return true;
   }
@@ -251,7 +259,7 @@ async function verifyByHttps(
   httpFetcher: HttpFetcher,
   options: CancellableOptions,
 ): Promise<boolean> {
-  const url = new URL('/.well-known/qflow-domain-verification.txt', `https://${domain}`);
+  const url = new URL("/.well-known/qflow-domain-verification.txt", `https://${domain}`);
   if (url.hostname !== domain) return false;
 
   try {
@@ -264,8 +272,8 @@ async function verifyByHttps(
     }
 
     const res = await httpFetcher(url, {
-      method: 'GET',
-      redirect: 'manual',
+      method: "GET",
+      redirect: "manual",
       signal: options.signal,
     });
     if (!res.ok) return false;
@@ -283,10 +291,10 @@ async function resolveHostAddresses(
   addressResolver: AddressResolver,
 ): Promise<string[]> {
   const results = await Promise.allSettled([
-    addressResolver(domain, 'A'),
-    addressResolver(domain, 'AAAA'),
+    addressResolver(domain, "A"),
+    addressResolver(domain, "AAAA"),
   ]);
-  return results.flatMap((result) => result.status === 'fulfilled' ? result.value : []);
+  return results.flatMap((result) => (result.status === "fulfilled" ? result.value : []));
 }
 
 function isPublicIpAddress(address: string): boolean {
@@ -294,23 +302,23 @@ function isPublicIpAddress(address: string): boolean {
   if (ipv4) return isPublicIpv4Address(ipv4);
 
   const normalized = address.toLowerCase();
-  if (!normalized.includes(':')) return false;
+  if (!normalized.includes(":")) return false;
   const mappedIpv4 = normalized.match(/::ffff:(\d+\.\d+\.\d+\.\d+)$/)?.[1];
   if (mappedIpv4) {
     const parsed = parseIpv4Address(mappedIpv4);
     return parsed !== null && isPublicIpv4Address(parsed);
   }
 
-  const firstGroup = Number.parseInt(normalized.split(':', 1)[0] || '0', 16);
+  const firstGroup = Number.parseInt(normalized.split(":", 1)[0] || "0", 16);
   if (!Number.isFinite(firstGroup) || firstGroup < 0x2000 || firstGroup > 0x3fff) return false;
-  if (normalized.startsWith('2001:db8:')) return false;
+  if (normalized.startsWith("2001:db8:")) return false;
   return true;
 }
 
 function parseIpv4Address(address: string): [number, number, number, number] | null {
-  const parts = address.split('.');
+  const parts = address.split(".");
   if (parts.length !== 4) return null;
-  const octets = parts.map((part) => /^\d{1,3}$/.test(part) ? Number(part) : -1);
+  const octets = parts.map((part) => (/^\d{1,3}$/.test(part) ? Number(part) : -1));
   if (octets.some((octet) => octet < 0 || octet > 255)) return null;
   return [octets[0], octets[1], octets[2], octets[3]];
 }
@@ -330,9 +338,9 @@ function isPublicIpv4Address([a, b, c]: [number, number, number, number]): boole
 }
 
 async function readBoundedText(response: Response, maxBytes: number): Promise<string | null> {
-  const declaredLength = Number(response.headers.get('content-length'));
+  const declaredLength = Number(response.headers.get("content-length"));
   if (Number.isFinite(declaredLength) && declaredLength > maxBytes) return null;
-  if (!response.body) return '';
+  if (!response.body) return "";
 
   const reader = response.body.getReader();
   const chunks: Uint8Array[] = [];
@@ -354,5 +362,5 @@ async function readBoundedText(response: Response, maxBytes: number): Promise<st
     body.set(chunk, offset);
     offset += chunk.byteLength;
   }
-  return new TextDecoder('utf-8', { fatal: true }).decode(body).trim();
+  return new TextDecoder("utf-8", { fatal: true }).decode(body).trim();
 }

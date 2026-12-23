@@ -1,11 +1,11 @@
-import { and, eq, isNull } from 'drizzle-orm';
-import type { QflowDatabaseTransaction } from '../db.ts';
-import { authSessions } from '../db/schema.ts';
-import { generateAuthToken, hashAuthToken } from './auth_crypto.ts';
+import { and, eq, isNull } from "drizzle-orm";
+import type { QflowDatabaseTransaction } from "../db.ts";
+import { authSessions } from "../db/schema.ts";
+import { generateAuthToken, hashAuthToken } from "./auth_crypto.ts";
 
 const SESSION_TTL_MS = 30 * 24 * 60 * 60 * 1000;
 
-type AuthSessionStore = Pick<QflowDatabaseTransaction, 'insert' | 'update'>;
+type AuthSessionStore = Pick<QflowDatabaseTransaction, "insert" | "update">;
 
 /** A generated session secret plus the persistence record containing only its hash. */
 export type PreparedAuthSession = {
@@ -58,8 +58,8 @@ export async function revokeActiveAuthSessions(
   userId: string,
   revokedAt: Date,
 ): Promise<void> {
-  await store.update(authSessions).set({ revokedAt }).where(and(
-    eq(authSessions.userId, userId),
-    isNull(authSessions.revokedAt),
-  ));
+  await store
+    .update(authSessions)
+    .set({ revokedAt })
+    .where(and(eq(authSessions.userId, userId), isNull(authSessions.revokedAt)));
 }

@@ -1,30 +1,30 @@
-import { and, eq } from 'drizzle-orm';
-import type { QflowDatabase, QflowDatabaseTransaction } from '../db.ts';
-import { assessmentPrintPacks, assessments, workflowDispatches } from '../db/schema.ts';
-import type { RequestContext } from '../tenants.ts';
-import type { ObjectStorage } from '../storage_contract.ts';
-import type { PrintConfiguration, PrintPreflight, PrintResult } from '../print/print_contract.ts';
-import { canonicalJsonStringify } from '../canonical_json.ts';
-import { parsePrintPack, type PrintPack, printPackIdentityValid } from '../print/print_pack.ts';
-import { preflightPrint, printImageReferences } from '../print/print_preflight.ts';
+import { and, eq } from "drizzle-orm";
+import type { QflowDatabase, QflowDatabaseTransaction } from "../db.ts";
+import { assessmentPrintPacks, assessments, workflowDispatches } from "../db/schema.ts";
+import type { RequestContext } from "../tenants.ts";
+import type { ObjectStorage } from "../storage_contract.ts";
+import type { PrintConfiguration, PrintPreflight, PrintResult } from "../print/print_contract.ts";
+import { canonicalJsonStringify } from "../canonical_json.ts";
+import { parsePrintPack, type PrintPack, printPackIdentityValid } from "../print/print_pack.ts";
+import { preflightPrint, printImageReferences } from "../print/print_preflight.ts";
 import {
   PRINT_RENDERER_ID,
   PRINT_TEMPLATE_VERSION,
   type PrintAsset,
   type PrintSnapshot,
   printSourceDigest,
-} from '../print/print_snapshot.ts';
+} from "../print/print_snapshot.ts";
 import {
   cleanupPrintAssets,
   type PreparedPrintAsset,
   preparePrintAssets,
   retainPrintAssets,
-} from './assessment_print_assets.ts';
-import { readPrintSource, readPrintSourceInTransaction } from './assessment_print_source.ts';
+} from "./assessment_print_assets.ts";
+import { readPrintSource, readPrintSourceInTransaction } from "./assessment_print_source.ts";
 import {
   hasWorkspaceCapability,
   lockWorkspaceAndRequireAuthority,
-} from './workspace_authorization.ts';
+} from "./workspace_authorization.ts";
 
 /** Explicit persistence and object capabilities, shared by HTTP and runtime tests. */
 export type PrintServices = {
@@ -65,26 +65,31 @@ export async function createPrintPreview(
   configuration: PrintConfiguration,
   deps: PrintServices,
 ): Promise<PrintResult<{ readonly pack: PrintPack | null; readonly preflight: PrintPreflight }>> {
-  if (!await hasWorkspaceCapability(ctx, 'manage_content', deps.database)) {
-    return { ok: false, code: 'forbidden' };
+  if (!(await hasWorkspaceCapability(ctx, "manage_content", deps.database))) {
+    return { ok: false, code: "forbidden" };
   }
-  const [prior] = await deps.database.select().from(assessmentPrintPacks).where(
-    and(
-      eq(assessmentPrintPacks.tenantId, ctx.tenantId),
-      eq(assessmentPrintPacks.operationId, operationId),
-    ),
-  );
+  const [prior] = await deps.database
+    .select()
+    .from(assessmentPrintPacks)
+    .where(
+      and(
+        eq(assessmentPrintPacks.tenantId, ctx.tenantId),
+        eq(assessmentPrintPacks.operationId, operationId),
+      ),
+    );
   if (prior) {
     const pack = parsePrintPack(prior);
-    if (!pack || !await printPackIdentityValid(pack)) {
-      return { ok: false, code: 'snapshot_corrupt' };
+    if (!pack || !(await printPackIdentityValid(pack))) {
+      return { ok: false, code: "snapshot_corrupt" };
     }
     if (
-      pack.actorId !== ctx.userId || pack.assessmentId !== assessmentId ||
+      pack.actorId !== ctx.userId ||
+      pack.assessmentId !== assessmentId ||
       canonicalJsonStringify(pack.snapshot.configuration) !== canonicalJsonStringify(configuration)
-    ) return { ok: false, code: 'operation_conflict' };
+    )
+      return { ok: false, code: "operation_conflict" };
     const inspected = preflightPrint(pack.snapshot.source, configuration);
-    if (pack.state !== 'preparing') {
+    if (pack.state !== "preparing") {
       return { ok: true, value: { pack, preflight: inspected.preflight } };
     }
     const prepared = await preparePrintAssets(
@@ -94,27 +99,33 @@ export async function createPrintPreview(
     );
     if (
       prepared.problems.size ||
-      await printSourceDigest(pack.snapshot.source, configuration, prepared.assets) !==
+      (await printSourceDigest(pack.snapshot.source, configuration, prepared.assets)) !==
         pack.snapshot.sourceDigest
     ) {
-      const terminal = await deps.database.update(assessmentPrintPacks).set({
-        state: 'failed',
-        failureCode: 'stale_preview',
-      }).where(
-        and(eq(assessmentPrintPacks.id, pack.id), eq(assessmentPrintPacks.state, 'preparing')),
-      ).returning({ id: assessmentPrintPacks.id });
+      const terminal = await deps.database
+        .update(assessmentPrintPacks)
+        .set({
+          state: "failed",
+          failureCode: "stale_preview",
+        })
+        .where(
+          and(eq(assessmentPrintPacks.id, pack.id), eq(assessmentPrintPacks.state, "preparing")),
+        )
+        .returning({ id: assessmentPrintPacks.id });
       if (terminal.length) {
         await cleanupPrintAssets(ctx, pack.id, pack.snapshot.assets, deps.storage);
       }
-      return { ok: false, code: 'stale_preview' };
+      return { ok: false, code: "stale_preview" };
     }
     return await retainAndQueue(ctx, pack, prepared.assets, inspected.preflight, deps);
   }
   const inspected = await inspectPrint(ctx, assessmentId, configuration, deps);
   if (!inspected.ok) return inspected;
   const { source, prepared, preflight, digest } = inspected.value;
-  if (preflight.outcome !== 'ready') return { ok: true, value: { pack: null, preflight } };
-  const id = deps.newId(), executionId = deps.newId(), createdAt = deps.now();
+  if (preflight.outcome !== "ready") return { ok: true, value: { pack: null, preflight } };
+  const id = deps.newId(),
+    executionId = deps.newId(),
+    createdAt = deps.now();
   const assets: PrintAsset[] = prepared.map((asset) => ({
     reference: asset.reference,
     sourceSha256: asset.sourceSha256,
@@ -127,7 +138,7 @@ export async function createPrintPreview(
     height: asset.image.height,
   }));
   const snapshot: PrintSnapshot = {
-    schema: 'qflow.print-snapshot.v1',
+    schema: "qflow.print-snapshot.v1",
     id,
     tenantId: ctx.tenantId,
     form: `QF-${id.toUpperCase()}`,
@@ -141,45 +152,52 @@ export async function createPrintPreview(
   };
   const reservation = await deps.database.transaction(
     async (tx): Promise<PrintResult<{ readonly pack: PrintPack; readonly fresh: boolean }>> => {
-      if (!await lockPrintAssessment(tx, ctx, assessmentId)) {
-        return { ok: false, code: 'forbidden' };
+      if (!(await lockPrintAssessment(tx, ctx, assessmentId))) {
+        return { ok: false, code: "forbidden" };
       }
-      const [prior] = await tx.select().from(assessmentPrintPacks).where(
-        and(
-          eq(assessmentPrintPacks.tenantId, ctx.tenantId),
-          eq(assessmentPrintPacks.operationId, operationId),
-        ),
-      );
+      const [prior] = await tx
+        .select()
+        .from(assessmentPrintPacks)
+        .where(
+          and(
+            eq(assessmentPrintPacks.tenantId, ctx.tenantId),
+            eq(assessmentPrintPacks.operationId, operationId),
+          ),
+        );
       if (prior) {
         if (
-          prior.actorId !== ctx.userId || prior.assessmentId !== assessmentId ||
+          prior.actorId !== ctx.userId ||
+          prior.assessmentId !== assessmentId ||
           prior.sourceDigest !== digest
-        ) return { ok: false, code: 'operation_conflict' };
+        )
+          return { ok: false, code: "operation_conflict" };
         const pack = parsePrintPack(prior);
         return pack
           ? { ok: true, value: { pack, fresh: false } }
-          : { ok: false, code: 'snapshot_corrupt' };
+          : { ok: false, code: "snapshot_corrupt" };
       }
       const current = await readPrintSourceInTransaction(tx, ctx, assessmentId);
-      if (
-        !current.ok || await printSourceDigest(current.value, configuration, assets) !== digest
-      ) return { ok: false, code: 'stale_preview' };
-      const [row] = await tx.insert(assessmentPrintPacks).values({
-        id,
-        tenantId: ctx.tenantId,
-        assessmentId,
-        actorId: ctx.userId,
-        operationId,
-        sourceDigest: digest,
-        snapshot,
-        state: 'preparing',
-        workflowExecutionId: executionId,
-        createdAt,
-      }).returning();
+      if (!current.ok || (await printSourceDigest(current.value, configuration, assets)) !== digest)
+        return { ok: false, code: "stale_preview" };
+      const [row] = await tx
+        .insert(assessmentPrintPacks)
+        .values({
+          id,
+          tenantId: ctx.tenantId,
+          assessmentId,
+          actorId: ctx.userId,
+          operationId,
+          sourceDigest: digest,
+          snapshot,
+          state: "preparing",
+          workflowExecutionId: executionId,
+          createdAt,
+        })
+        .returning();
       const pack = row && parsePrintPack(row);
       return pack
         ? { ok: true, value: { pack, fresh: true } }
-        : { ok: false, code: 'snapshot_corrupt' };
+        : { ok: false, code: "snapshot_corrupt" };
     },
   );
   if (!reservation.ok) return reservation;
@@ -194,23 +212,26 @@ export async function getPrintPreview(
   ctx: RequestContext,
   assessmentId: string,
   id: string,
-  deps: Pick<PrintServices, 'database'>,
+  deps: Pick<PrintServices, "database">,
 ): Promise<PrintResult<PrintPack>> {
-  if (!await hasWorkspaceCapability(ctx, 'manage_content', deps.database)) {
-    return { ok: false, code: 'forbidden' };
+  if (!(await hasWorkspaceCapability(ctx, "manage_content", deps.database))) {
+    return { ok: false, code: "forbidden" };
   }
-  const [row] = await deps.database.select().from(assessmentPrintPacks).where(
-    and(
-      eq(assessmentPrintPacks.tenantId, ctx.tenantId),
-      eq(assessmentPrintPacks.assessmentId, assessmentId),
-      eq(assessmentPrintPacks.id, id),
-    ),
-  );
-  if (!row) return { ok: false, code: 'not_found' };
+  const [row] = await deps.database
+    .select()
+    .from(assessmentPrintPacks)
+    .where(
+      and(
+        eq(assessmentPrintPacks.tenantId, ctx.tenantId),
+        eq(assessmentPrintPacks.assessmentId, assessmentId),
+        eq(assessmentPrintPacks.id, id),
+      ),
+    );
+  if (!row) return { ok: false, code: "not_found" };
   const pack = parsePrintPack(row);
-  return pack && await printPackIdentityValid(pack)
+  return pack && (await printPackIdentityValid(pack))
     ? { ok: true, value: pack }
-    : { ok: false, code: 'snapshot_corrupt' };
+    : { ok: false, code: "snapshot_corrupt" };
 }
 
 /** Reuse the existing workspace and assessment serialization boundary. */
@@ -219,12 +240,14 @@ export async function lockPrintAssessment(
   ctx: RequestContext,
   assessmentId: string,
 ): Promise<boolean> {
-  if (!await lockWorkspaceAndRequireAuthority(tx, ctx, { capability: 'manage_content' })) {
+  if (!(await lockWorkspaceAndRequireAuthority(tx, ctx, { capability: "manage_content" }))) {
     return false;
   }
-  const [assessment] = await tx.select({ id: assessments.id }).from(assessments).where(
-    and(eq(assessments.tenantId, ctx.tenantId), eq(assessments.id, assessmentId)),
-  ).for('update');
+  const [assessment] = await tx
+    .select({ id: assessments.id })
+    .from(assessments)
+    .where(and(eq(assessments.tenantId, ctx.tenantId), eq(assessments.id, assessmentId)))
+    .for("update");
   return assessment !== undefined;
 }
 
@@ -238,52 +261,59 @@ async function retainAndQueue(
   const { id, assessmentId, snapshot } = pack,
     { sourceDigest: digest, assets, configuration } = snapshot;
   const executionId = pack.workflowExecutionId;
-  if (!executionId) return { ok: false, code: 'snapshot_corrupt' };
+  if (!executionId) return { ok: false, code: "snapshot_corrupt" };
   const createdAt = new Date(snapshot.createdAt);
-  if (!await retainPrintAssets(ctx, id, prepared, deps.storage)) {
-    const terminal = await deps.database.update(assessmentPrintPacks).set({
-      state: 'failed',
-      failureCode: 'storage_failed',
-    })
-      .where(and(eq(assessmentPrintPacks.id, id), eq(assessmentPrintPacks.state, 'preparing')))
+  if (!(await retainPrintAssets(ctx, id, prepared, deps.storage))) {
+    const terminal = await deps.database
+      .update(assessmentPrintPacks)
+      .set({
+        state: "failed",
+        failureCode: "storage_failed",
+      })
+      .where(and(eq(assessmentPrintPacks.id, id), eq(assessmentPrintPacks.state, "preparing")))
       .returning({ id: assessmentPrintPacks.id });
     if (terminal.length) await cleanupPrintAssets(ctx, id, assets, deps.storage);
-    return { ok: false, code: 'storage_failed' };
+    return { ok: false, code: "storage_failed" };
   }
   type Outcome = {
-    readonly result: PrintResult<
-      { readonly pack: PrintPack | null; readonly preflight: PrintPreflight }
-    >;
+    readonly result: PrintResult<{
+      readonly pack: PrintPack | null;
+      readonly preflight: PrintPreflight;
+    }>;
     readonly cleanup: boolean;
   };
   const queued = await deps.database.transaction(async (tx): Promise<Outcome> => {
-    const fail = async (code: 'forbidden' | 'stale_preview'): Promise<Outcome> => {
-      const terminal = await tx.update(assessmentPrintPacks).set({
-        state: 'failed',
-        failureCode: code,
-      })
-        .where(and(eq(assessmentPrintPacks.id, id), eq(assessmentPrintPacks.state, 'preparing')))
+    const fail = async (code: "forbidden" | "stale_preview"): Promise<Outcome> => {
+      const terminal = await tx
+        .update(assessmentPrintPacks)
+        .set({
+          state: "failed",
+          failureCode: code,
+        })
+        .where(and(eq(assessmentPrintPacks.id, id), eq(assessmentPrintPacks.state, "preparing")))
         .returning({ id: assessmentPrintPacks.id });
       return {
-        result: { ok: false, code: terminal.length ? code : 'not_ready' },
+        result: { ok: false, code: terminal.length ? code : "not_ready" },
         cleanup: terminal.length > 0,
       };
     };
-    if (!await lockPrintAssessment(tx, ctx, assessmentId)) return await fail('forbidden');
+    if (!(await lockPrintAssessment(tx, ctx, assessmentId))) return await fail("forbidden");
     const current = await readPrintSourceInTransaction(tx, ctx, assessmentId);
-    if (!current.ok || await printSourceDigest(current.value, configuration, assets) !== digest) {
-      return await fail('stale_preview');
+    if (!current.ok || (await printSourceDigest(current.value, configuration, assets)) !== digest) {
+      return await fail("stale_preview");
     }
-    const [row] = await tx.update(assessmentPrintPacks).set({ state: 'queued' }).where(
-      and(eq(assessmentPrintPacks.id, id), eq(assessmentPrintPacks.state, 'preparing')),
-    ).returning();
-    if (!row) return { result: { ok: false, code: 'not_ready' }, cleanup: false };
+    const [row] = await tx
+      .update(assessmentPrintPacks)
+      .set({ state: "queued" })
+      .where(and(eq(assessmentPrintPacks.id, id), eq(assessmentPrintPacks.state, "preparing")))
+      .returning();
+    if (!row) return { result: { ok: false, code: "not_ready" }, cleanup: false };
     await tx.insert(workflowDispatches).values({
       id: executionId,
-      kind: 'assessment_print',
+      kind: "assessment_print",
       jobId: id,
       tenantId: ctx.tenantId,
-      state: 'pending',
+      state: "pending",
       createdAt,
       updatedAt: createdAt,
     });
@@ -291,7 +321,7 @@ async function retainAndQueue(
     return {
       result: saved
         ? { ok: true, value: { pack: saved, preflight } }
-        : { ok: false, code: 'snapshot_corrupt' },
+        : { ok: false, code: "snapshot_corrupt" },
       cleanup: false,
     };
   });

@@ -1,15 +1,15 @@
-import { requireAssessmentAnswerFeedbackRelease } from './assessment.ts';
-import { AssessmentExportError } from './assessment_export_error.ts';
-import type { QtiTranscodeDiagnostic } from '@longsightgroup/qti3-transcoder';
+import { requireAssessmentAnswerFeedbackRelease } from "./assessment.ts";
+import { AssessmentExportError } from "./assessment_export_error.ts";
+import type { QtiTranscodeDiagnostic } from "@longsightgroup/qti3-transcoder";
 
-import { db } from '../db.ts';
-import { collectPackageAssets } from '../package_export.ts';
-import type { QtiValidationResult } from '../qti_validate.ts';
-import type { AssessmentRecord } from '../services/assessment_records.ts';
-import type { RequestContext } from '../tenants.ts';
-import { getUpload, type StoredUpload, uploadIdFromUrl } from '../uploads.ts';
-import type { FieldIssue } from '../validation_fields.ts';
-import { toFieldIssues } from '../validation_fields.ts';
+import { db } from "../db.ts";
+import { collectPackageAssets } from "../package_export.ts";
+import type { QtiValidationResult } from "../qti_validate.ts";
+import type { AssessmentRecord } from "../services/assessment_records.ts";
+import type { RequestContext } from "../tenants.ts";
+import { getUpload, type StoredUpload, uploadIdFromUrl } from "../uploads.ts";
+import type { FieldIssue } from "../validation_fields.ts";
+import { toFieldIssues } from "../validation_fields.ts";
 import {
   type AssessmentExportDocument,
   type AssessmentExportPackageInput,
@@ -18,75 +18,72 @@ import {
   convertQti3AssessmentPackage,
   toAssessmentExportSelectionDocument,
   validateAssessmentItemExports,
-} from './assessment.ts';
+} from "./assessment.ts";
 import {
   type AssessmentExportFidelityReceipt,
   createAssessmentExportFidelityReceipt,
-} from './assessment_export_receipt.ts';
+} from "./assessment_export_receipt.ts";
 import {
   type AssessmentCanonicalRevisionId,
   type AssessmentExportPreflight,
   createAssessmentCanonicalRevisionId,
   createAssessmentExportPreflight,
   createBuildBlockedAssessmentExportPreflight,
-} from './assessment_export_preflight.ts';
-import type { AssessmentExportRequirements } from './assessment_export_requirements.ts';
+} from "./assessment_export_preflight.ts";
+import type { AssessmentExportRequirements } from "./assessment_export_requirements.ts";
 import {
   resolveAssessmentExportTarget,
   type SelectableAssessmentExportTarget,
-} from './assessment_export_targets.ts';
+} from "./assessment_export_targets.ts";
 import {
   type AssessmentItemExportMapResult,
   loadAssessmentItemExports,
-} from './assessment_loader.ts';
-import { validateQti3Accessibility } from '../qti3_accessibility.ts';
+} from "./assessment_loader.ts";
+import { validateQti3Accessibility } from "../qti3_accessibility.ts";
 
 type AssessmentPackageFailureBody =
   | {
-    readonly error: 'DestinationNotRegistered';
-    readonly message: string;
-    readonly requestedTargetId: string | null;
-  }
+      readonly error: "DestinationNotRegistered";
+      readonly message: string;
+      readonly requestedTargetId: string | null;
+    }
   | {
-    readonly error: 'CanonicalSourceUnavailable';
-    readonly message: string;
-  }
+      readonly error: "CanonicalSourceUnavailable";
+      readonly message: string;
+    }
   | {
-    readonly error: 'PackageAssetResolutionFailed';
-    readonly message: string;
-  }
+      readonly error: "PackageAssetResolutionFailed";
+      readonly message: string;
+    }
   | {
-    readonly error: 'CanonicalValidationFailed';
-    readonly message: string;
-    readonly issues: readonly FieldIssue[];
-  }
+      readonly error: "CanonicalValidationFailed";
+      readonly message: string;
+      readonly issues: readonly FieldIssue[];
+    }
   | {
-    readonly error: 'TargetConversionFailed';
-    readonly code: Extract<
-      AssessmentPackageConversionResult,
-      { readonly ok: false }
-    >['code'];
-    readonly message: string;
-    readonly diagnostics: readonly QtiTranscodeDiagnostic[];
-  };
+      readonly error: "TargetConversionFailed";
+      readonly code: Extract<AssessmentPackageConversionResult, { readonly ok: false }>["code"];
+      readonly message: string;
+      readonly diagnostics: readonly QtiTranscodeDiagnostic[];
+    };
 
 type AssessmentPackageBuildResult =
   | {
-    readonly ok: true;
-    readonly artifact: {
-      readonly bytes: Uint8Array;
-      readonly filename: string;
-      readonly mediaType: string;
-    };
-    readonly receipt: AssessmentExportFidelityReceipt;
-    readonly preflight: AssessmentExportPreflight;
-  }
+      readonly ok: true;
+      readonly artifact: {
+        readonly bytes: Uint8Array;
+        readonly filename: string;
+        readonly mediaType: string;
+      };
+      readonly receipt: AssessmentExportFidelityReceipt;
+      readonly preflight: AssessmentExportPreflight;
+    }
   | {
-    readonly ok: false;
-    readonly status: 400 | 422;
-    readonly body: AssessmentPackageFailureBody;
-    readonly preflight: AssessmentExportPreflight | null;
-  };
+      readonly ok: false;
+      readonly status: 400 | 422;
+      readonly body: AssessmentPackageFailureBody;
+      readonly preflight: AssessmentExportPreflight | null;
+    };
 
 type PreparedAssessmentExport = {
   readonly document: AssessmentExportDocument;
@@ -114,9 +111,9 @@ export async function buildAssessmentPackage(
       status: 400,
       preflight: null,
       body: {
-        error: 'DestinationNotRegistered',
+        error: "DestinationNotRegistered",
         message: `Assessment export target "${
-          resolvedTarget.error.requestedTargetId ?? ''
+          resolvedTarget.error.requestedTargetId ?? ""
         }" is not registered.`,
         requestedTargetId: resolvedTarget.error.requestedTargetId,
       },
@@ -134,7 +131,7 @@ export async function buildAssessmentPackage(
         status: 422,
         preflight: null,
         body: {
-          error: 'CanonicalSourceUnavailable',
+          error: "CanonicalSourceUnavailable",
           message: cause.message,
         },
       };
@@ -154,17 +151,13 @@ export async function buildAssessmentPackage(
     return {
       ok: false,
       status: 422,
-      preflight: await createBlockedPreflight(
-        input,
-        target,
-        prepared,
-        canonicalRevisionId,
-        ['qflow.preflight.canonical_validation_failed'],
-      ),
+      preflight: await createBlockedPreflight(input, target, prepared, canonicalRevisionId, [
+        "qflow.preflight.canonical_validation_failed",
+      ]),
       body: {
-        error: 'CanonicalValidationFailed',
+        error: "CanonicalValidationFailed",
         message:
-          'Assessment failed internal validation. Fix the issues before exporting a package.',
+          "Assessment failed internal validation. Fix the issues before exporting a package.",
         issues: toFieldIssues(validation.errors),
       },
     };
@@ -172,7 +165,7 @@ export async function buildAssessmentPackage(
 
   const collected = await collectPackageAssets(
     {
-      _tag: 'Assessment',
+      _tag: "Assessment",
       assessmentXml: prepared.assessmentXml,
       itemsXml: prepared.itemExports.itemsXml,
     },
@@ -180,7 +173,7 @@ export async function buildAssessmentPackage(
       getUploadId: uploadIdFromUrl,
       getUpload: async (uploadId) => {
         const result = await getUpload(input.auth, uploadId);
-        return result.status === 'ok' ? result.upload : null;
+        return result.status === "ok" ? result.upload : null;
       },
       readUploadFile: input.readUploadBytes,
     },
@@ -213,19 +206,13 @@ export async function buildAssessmentPackage(
     return {
       ok: false,
       status: 422,
-      preflight: await createBlockedPreflight(
-        input,
-        target,
-        prepared,
-        canonicalRevisionId,
-        [
-          'qflow.preflight.target_conversion_failed',
-          converted.code,
-          ...converted.diagnostics.map((diagnostic) => diagnostic.code),
-        ],
-      ),
+      preflight: await createBlockedPreflight(input, target, prepared, canonicalRevisionId, [
+        "qflow.preflight.target_conversion_failed",
+        converted.code,
+        ...converted.diagnostics.map((diagnostic) => diagnostic.code),
+      ]),
       body: {
-        error: 'TargetConversionFailed',
+        error: "TargetConversionFailed",
         code: converted.code,
         message: `Assessment could not be exported as ${target.label}.`,
         diagnostics: converted.diagnostics,
@@ -246,7 +233,7 @@ export async function buildAssessmentPackage(
     transcodeEvidence: converted.transcodeEvidence,
     accessibility: validateQti3Accessibility(rewrittenXml),
     additionalPackageDiagnosticCodes: prepared.itemExports.omittedOrganizationItemIds.length
-      ? ['qflow.export.stale_organization_omitted']
+      ? ["qflow.export.stale_organization_omitted"]
       : [],
   });
   const preflight = await createAssessmentExportPreflight({
@@ -276,14 +263,10 @@ async function assetResolutionFailure(
   return {
     ok: false,
     status: 422,
-    preflight: await createBlockedPreflight(
-      input,
-      target,
-      prepared,
-      canonicalRevisionId,
-      ['qflow.preflight.asset_resolution_failed'],
-    ),
-    body: { error: 'PackageAssetResolutionFailed', message },
+    preflight: await createBlockedPreflight(input, target, prepared, canonicalRevisionId, [
+      "qflow.preflight.asset_resolution_failed",
+    ]),
+    body: { error: "PackageAssetResolutionFailed", message },
   };
 }
 
@@ -308,7 +291,7 @@ function buildArtifactFilename(
   assessmentId: string,
   target: SelectableAssessmentExportTarget,
 ): string {
-  const safeAssessmentId = assessmentId.replaceAll(/[^a-zA-Z0-9._-]/g, '-');
+  const safeAssessmentId = assessmentId.replaceAll(/[^a-zA-Z0-9._-]/g, "-");
   return `assessment-${safeAssessmentId}-${target.artifact.filenameSuffix}`;
 }
 
@@ -331,9 +314,9 @@ async function prepareAssessmentExport(
 function buildPackageInput(
   prepared: PreparedAssessmentExport,
   itemsXml: Readonly<Record<string, string>>,
-  assets: AssessmentExportPackageInput['assets'],
-  assetIdsByItem: AssessmentExportPackageInput['assetIdsByItem'],
-  standardsByItem: AssessmentExportPackageInput['standardsByItem'],
+  assets: AssessmentExportPackageInput["assets"],
+  assetIdsByItem: AssessmentExportPackageInput["assetIdsByItem"],
+  standardsByItem: AssessmentExportPackageInput["standardsByItem"],
   assessmentXml: string,
   assessmentAssetIds: readonly string[],
 ): AssessmentExportPackageInput {

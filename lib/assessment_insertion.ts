@@ -4,10 +4,11 @@ export function insertAssessmentPlacements<T extends { readonly id: string }>(
   additions: readonly T[],
   beforePlacementId?: string,
 ): T[] {
-  const index = beforePlacementId === undefined
-    ? placements.length
-    : placements.findIndex((placement) => placement.id === beforePlacementId);
-  if (index < 0) throw new Error('Insertion placement is missing from the assessment part.');
+  const index =
+    beforePlacementId === undefined
+      ? placements.length
+      : placements.findIndex((placement) => placement.id === beforePlacementId);
+  if (index < 0) throw new Error("Insertion placement is missing from the assessment part.");
   return [...placements.slice(0, index), ...additions, ...placements.slice(index)];
 }
 
@@ -17,6 +18,6 @@ export function assessmentPlacementFollowing(
   sourcePlacementId: string,
 ): string | undefined {
   const index = placements.findIndex((placement) => placement.id === sourcePlacementId);
-  if (index < 0) throw new Error('Duplication source is missing from the assessment part.');
+  if (index < 0) throw new Error("Duplication source is missing from the assessment part.");
   return placements[index + 1]?.id;
 }

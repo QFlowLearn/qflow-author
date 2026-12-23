@@ -1,5 +1,5 @@
-import { DOMParser as XmldomParser, XMLSerializer } from '@xmldom/xmldom';
-import { normalizeXmlForParsing } from '../xml.ts';
+import { DOMParser as XmldomParser, XMLSerializer } from "@xmldom/xmldom";
+import { normalizeXmlForParsing } from "../xml.ts";
 
 /**
  * Shared XML DOM helpers for package import adapters.
@@ -10,7 +10,7 @@ const parser = new XmldomParser();
 export const serializer = new XMLSerializer();
 
 export function parseXml(xml: string, context: string): Document {
-  const doc = parser.parseFromString(normalizeXmlForParsing(xml), 'text/xml');
+  const doc = parser.parseFromString(normalizeXmlForParsing(xml), "text/xml");
   if (!doc || !doc.documentElement) throw new Error(`Failed to parse XML (${context})`);
   return doc;
 }
@@ -28,7 +28,7 @@ export function parseXmlStrict(xml: string, context: string): Document {
       diagnostics.push(`${level}: ${String(message)}`);
     },
   });
-  const doc = strictParser.parseFromString(normalizeXmlForParsing(xml), 'text/xml');
+  const doc = strictParser.parseFromString(normalizeXmlForParsing(xml), "text/xml");
   if (!doc || !doc.documentElement || diagnostics.length > 0) {
     throw new Error(`Failed to parse well-formed XML (${context})`);
   }
@@ -36,7 +36,7 @@ export function parseXmlStrict(xml: string, context: string): Document {
 }
 
 export function serializeChildren(el: Element): string {
-  let out = '';
+  let out = "";
   for (let i = 0; i < el.childNodes.length; i++) {
     out += serializer.serializeToString(el.childNodes[i] as Node);
   }
@@ -44,7 +44,7 @@ export function serializeChildren(el: Element): string {
 }
 
 export function toNumber(value: string | null | undefined): number | null {
-  if (value == null || value === '') return null;
+  if (value == null || value === "") return null;
   const num = Number(value);
   return Number.isFinite(num) ? num : null;
 }
@@ -67,7 +67,7 @@ export function childElements(node: Element | Document): Element[] {
 
 /** Return an element's lowercase local name without a namespace prefix. */
 export function localName(el: Element | null | undefined): string {
-  return el?.localName?.toLowerCase() ?? '';
+  return el?.localName?.toLowerCase() ?? "";
 }
 
 /** Find the first direct child with the requested local name. */

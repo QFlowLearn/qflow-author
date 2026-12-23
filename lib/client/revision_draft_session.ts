@@ -5,7 +5,7 @@ export type RevisionDraftSessionQueue = {
   readonly finishPublish: (published: boolean) => void;
 };
 
-export type RevisionDraftSessionFailureCode = 'save_failed';
+export type RevisionDraftSessionFailureCode = "save_failed";
 
 /**
  * Owns the ordering contract between autosave and publish.
@@ -23,17 +23,19 @@ export function createRevisionDraftSessionQueue(
   function enqueueAutosave(): void {
     if (publishing) return;
     const previous = pending ?? Promise.resolve();
-    const next = previous.then(async () => {
-      try {
-        await saveLatest();
-      } catch (_cause: unknown) {
-        if (!publishing) {
-          reportSaveError('save_failed');
+    const next = previous
+      .then(async () => {
+        try {
+          await saveLatest();
+        } catch (_cause: unknown) {
+          if (!publishing) {
+            reportSaveError("save_failed");
+          }
         }
-      }
-    }).finally(() => {
-      if (pending === next) pending = null;
-    });
+      })
+      .finally(() => {
+        if (pending === next) pending = null;
+      });
     pending = next;
   }
 

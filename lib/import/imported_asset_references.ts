@@ -1,4 +1,4 @@
-import { ASSET_ATTR_REGEX, packageAssetKey, QTI_FILE_HREF_REGEX } from '../asset_refs.ts';
+import { ASSET_ATTR_REGEX, packageAssetKey, QTI_FILE_HREF_REGEX } from "../asset_refs.ts";
 
 export function collectImportedAssetReferenceKeys(
   value: unknown,
@@ -41,11 +41,11 @@ export function rewriteImportedAssetReferences(
 }
 
 function visitStrings(value: unknown, visit: (value: string) => void): void {
-  if (typeof value === 'string') {
+  if (typeof value === "string") {
     visit(value);
   } else if (Array.isArray(value)) {
     value.forEach((entry) => visitStrings(entry, visit));
-  } else if (value && typeof value === 'object' && !(value instanceof Uint8Array)) {
+  } else if (value && typeof value === "object" && !(value instanceof Uint8Array)) {
     Object.values(value as Record<string, unknown>).forEach((entry) => visitStrings(entry, visit));
   }
 }

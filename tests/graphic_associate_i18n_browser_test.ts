@@ -1,39 +1,42 @@
-import { expect, test as testCase } from 'vitest';
+import { expect, test as testCase } from "vitest";
 
-import { type FetchFixtureServer, startFetchServer } from './helpers/fetch_server.ts';
-import { runCommand } from '../tools/process_command.ts';
-import { fileURLToPath } from 'node:url';
-import * as _fs from 'node:fs/promises';
-import * as _path from 'node:path';
-import * as _os from 'node:os';
-import * as _fsSync from 'node:fs';
+import { type FetchFixtureServer, startFetchServer } from "./helpers/fetch_server.ts";
+import { runCommand } from "../tools/process_command.ts";
+import { fileURLToPath } from "node:url";
+import * as _fs from "node:fs/promises";
+import * as _path from "node:path";
+import * as _os from "node:os";
+import * as _fsSync from "node:fs";
 
-import { catalogForLocale } from '../lib/i18n/catalogs.ts';
-import { createI18n } from '../lib/i18n/messages.ts';
-import { createI18nPayload } from '../lib/i18n/payload.ts';
-import type { InterfaceLocale } from '../lib/i18n/locale.ts';
+import { catalogForLocale } from "../lib/i18n/catalogs.ts";
+import { createI18n } from "../lib/i18n/messages.ts";
+import { createI18nPayload } from "../lib/i18n/payload.ts";
+import type { InterfaceLocale } from "../lib/i18n/locale.ts";
 
-const locales: readonly InterfaceLocale[] = ['en-US', 'en-GB', 'es-ES', 'es-419'];
+const locales: readonly InterfaceLocale[] = ["en-US", "en-GB", "es-ES", "es-419"];
 const hotspots = [
-  { id: 'ZONE-A', shape: 'circle', coords: '120,90,18', matchMax: 2 },
-  { id: 'ZONE-B', shape: 'rect', coords: '10,20,30,40', matchMax: 2 },
-  { id: 'ZONE-C', shape: 'poly', coords: '1,2,3,4,5,6', matchMax: 2 },
+  { id: "ZONE-A", shape: "circle", coords: "120,90,18", matchMax: 2 },
+  { id: "ZONE-B", shape: "rect", coords: "10,20,30,40", matchMax: 2 },
+  { id: "ZONE-C", shape: "poly", coords: "1,2,3,4,5,6", matchMax: 2 },
 ];
 
-testCase('Graphic Associate browser UI localizes and preserves interaction contracts', {
-  skip: process.env['QFLOW_BROWSER_TESTS'] !== '1',
-}, async function () {
-  const { chromium } = await import('playwright');
-  let temp: string | null = null;
-  let server: FetchFixtureServer | null = null;
-  let browser: Awaited<ReturnType<typeof chromium.launch>> | null = null;
-  try {
-    temp = await _fs.mkdtemp(_path.join(process.cwd(), '.graphic-associate-browser-'));
-    const entry = `${temp}/entry.tsx`;
-    const bundle = `${temp}/bundle.js`;
-    await _fs.writeFile(
-      entry,
-      `
+testCase(
+  "Graphic Associate browser UI localizes and preserves interaction contracts",
+  {
+    skip: process.env["QFLOW_BROWSER_TESTS"] !== "1",
+  },
+  async function () {
+    const { chromium } = await import("playwright");
+    let temp: string | null = null;
+    let server: FetchFixtureServer | null = null;
+    let browser: Awaited<ReturnType<typeof chromium.launch>> | null = null;
+    try {
+      temp = await _fs.mkdtemp(_path.join(process.cwd(), ".graphic-associate-browser-"));
+      const entry = `${temp}/entry.tsx`;
+      const bundle = `${temp}/bundle.js`;
+      await _fs.writeFile(
+        entry,
+        `
 import { h, render } from "preact";
 import { useState } from "preact/hooks";
 import { I18nProvider } from "${process.cwd()}/lib/i18n/context.tsx";
@@ -60,246 +63,273 @@ function App({config}) {
 }
 globalThis.mount=c=>render(h(App,{config:c}),document.getElementById('root')); globalThis.mount(globalThis.__CONFIG__);
 `,
-      'utf8',
-    );
-    const built = await runCommand(fileURLToPath(import.meta.resolve('esbuild/bin/esbuild')), [
-      entry,
-      '--bundle',
-      '--format=esm',
-      '--jsx=automatic',
-      '--jsx-import-source=preact',
-      `--outfile=${bundle}`,
-    ], { cwd: process.cwd() });
-    if (!(built.success)) expect.unreachable(new TextDecoder().decode(built.stderr));
-    const bundleText = await _fs.readFile(bundle, 'utf8');
-    for (
-      const marker of [
-        'catalogForLocale',
-        'lib/i18n/catalogs.ts',
-        'playerMessageCatalogForLocale',
-      ]
-    ) {
-      if (bundleText.includes(marker)) {
-        expect.unreachable('Expected !bundleText.includes(marker)');
-      }
-    }
-    for (const locale of locales) {
-      const sample = createI18n(
-        locale,
-        createI18nPayload(locale, catalogForLocale(locale), ['authoring']).namespaces,
-      ).t('driver.graphicAssociatePrompt');
-      if (bundleText.includes(sample)) {
-        expect.unreachable('Expected !bundleText.includes(sample)');
-      }
-    }
-    const configs = new Map(locales.map((locale) => [locale, {
-      payload: createI18nPayload(locale, catalogForLocale(locale), ['authoring']),
-      state: {
-        background: {
-          source: 'data:image/png;base64,TECHNICAL-SOURCE',
-          alt: 'AUTHORED-ALT-漢字',
-          longDescription: 'AUTHORED-DESC',
-          mimeType: 'image/png',
-          width: 640,
-          height: 480,
-        },
-        hotspots,
-        pairs: [{ sourceId: 'ZONE-A', targetId: 'ZONE-B' }],
-        maxAssociations: 3,
-      },
-    }]));
-    const json = (value: unknown) => JSON.stringify(value).replaceAll('<', '\\u003c');
-    server = await startFetchServer((request) => {
-      const url = new URL(request.url);
-      const config = configs.get(url.searchParams.get('locale') as InterfaceLocale);
-      if (url.pathname === '/bundle.js') {
-        return new Response(_fsSync.readFileSync(bundle, 'utf8'), {
-          headers: { 'content-type': 'text/javascript' },
-        });
-      }
-      if (!config) return new Response('bad locale', { status: 400 });
-      return new Response(
-        `<!doctype html><html lang="${
-          url.searchParams.get('locale')
-        }"><body><div id="root"></div><script>globalThis.__CONFIG__=${
-          json(config)
-        }</script><script type="module" src="/bundle.js"></script></body></html>`,
-        { headers: { 'content-type': 'text/html; charset=utf-8' } },
+        "utf8",
       );
-    });
-    browser = await chromium.launch();
-    const address = new URL(server.origin);
-    for (const locale of locales) {
-      const page: import('playwright').Page = await browser.newPage();
-      try {
-        const i18n = createI18n(locale, configs.get(locale)!.payload.namespaces);
-        await page.goto(`http://${address.hostname}:${address.port}/?locale=${locale}`, {
-          waitUntil: 'domcontentloaded',
-        });
-        await page.getByText(i18n.t('driver.graphicAssociateHotspots'), { exact: true })
-          .waitFor();
-        const body = page.locator('body');
-        const text = await body.innerText();
-        expect(JSON.parse(await page.locator('[data-captures]').innerText())).toStrictEqual([]);
-        expect(JSON.parse(await page.locator('[data-state]').innerText())).toStrictEqual({
-          background: {
-            source: 'data:image/png;base64,TECHNICAL-SOURCE',
-            alt: 'AUTHORED-ALT-漢字',
-            longDescription: 'AUTHORED-DESC',
-            mimeType: 'image/png',
-            width: 640,
-            height: 480,
-          },
-          hotspots,
-          pairs: [{ sourceId: 'ZONE-A', targetId: 'ZONE-B' }],
-          maxAssociations: 3,
-        });
-        expect(await page.getByPlaceholder(i18n.t('driver.graphicAssociatePrompt')).count())
-          .toStrictEqual(1);
-        for (
-          const key of [
-            'graphicAssociateBackgroundSource',
-            'graphicAssociateBackgroundAlt',
-            'graphicAssociateHotspots',
-            'graphicAssociateAddHotspot',
-            'graphicAssociateHotspotsHelp',
-            'graphicAssociateId',
-            'graphicAssociateShape',
-            'graphicAssociateCoords',
-            'graphicAssociateMaxLinks',
-            'graphicAssociateHotspotEditor',
-            'graphicAssociateEditingHotspot',
-            'graphicAssociateCorrectPairs',
-            'graphicAssociateUnorderedPairHelp',
-          ] as const
-        ) expect(text).toContain(i18n.t(`driver.${key}`, { id: 'ZONE-A' }));
-        expect(text).toContain('AUTHORED-ALT-漢字');
-        expect(text).toContain('AUTHORED-DESC');
-        expect(text).toContain('TECHNICAL-SOURCE');
-        expect(text).toContain('120,90,18');
-        expect(await page.locator('[data-state]').innerText()).toContain('"matchMax":2');
-        expect(
-          await page.getByRole('checkbox', {
-            name: i18n.t('driver.pairLabel', { source: 'ZONE-A', target: 'ZONE-B' }),
-            exact: true,
-          }).count(),
-        ).toStrictEqual(1);
-        if (!(!text.includes('driver.') && !/\{(?:count|plural|select)[^}]*\}/.test(text))) {
-          expect.unreachable(
-            "Expected !text.includes('driver.') && !/\\{(?:count|plural|select)[^}]*\\}/.test(text)",
-          );
+      const built = await runCommand(
+        fileURLToPath(import.meta.resolve("esbuild/bin/esbuild")),
+        [
+          entry,
+          "--bundle",
+          "--format=esm",
+          "--jsx=automatic",
+          "--jsx-import-source=preact",
+          `--outfile=${bundle}`,
+        ],
+        { cwd: process.cwd() },
+      );
+      if (!built.success) expect.unreachable(new TextDecoder().decode(built.stderr));
+      const bundleText = await _fs.readFile(bundle, "utf8");
+      for (const marker of [
+        "catalogForLocale",
+        "lib/i18n/catalogs.ts",
+        "playerMessageCatalogForLocale",
+      ]) {
+        if (bundleText.includes(marker)) {
+          expect.unreachable("Expected !bundleText.includes(marker)");
         }
-        if (locale === 'es-ES' || locale === 'es-419') {
-          for (
-            const phrase of [
-              'Background image',
-              'Background alt text',
-              'Background long description',
-              'Background MIME type',
-              'Background width',
-              'Background height',
-              'Add hotspot',
-              'Define hotspot shapes visually below',
-              'Shape',
-              'Coords',
-              'Max links',
-              'Maximum links for hotspot',
-              'Hotspot editor',
-              'Editing hotspot',
-              'Correct pairs',
-              'Pairing is unordered',
-            ]
-          ) if (text.includes(phrase)) expect.unreachable('Expected !text.includes(phrase)');
-          if (text.split('\n').some((line) => line === 'Edit' || line === 'Remove')) {
+      }
+      for (const locale of locales) {
+        const sample = createI18n(
+          locale,
+          createI18nPayload(locale, catalogForLocale(locale), ["authoring"]).namespaces,
+        ).t("driver.graphicAssociatePrompt");
+        if (bundleText.includes(sample)) {
+          expect.unreachable("Expected !bundleText.includes(sample)");
+        }
+      }
+      const configs = new Map(
+        locales.map((locale) => [
+          locale,
+          {
+            payload: createI18nPayload(locale, catalogForLocale(locale), ["authoring"]),
+            state: {
+              background: {
+                source: "data:image/png;base64,TECHNICAL-SOURCE",
+                alt: "AUTHORED-ALT-漢字",
+                longDescription: "AUTHORED-DESC",
+                mimeType: "image/png",
+                width: 640,
+                height: 480,
+              },
+              hotspots,
+              pairs: [{ sourceId: "ZONE-A", targetId: "ZONE-B" }],
+              maxAssociations: 3,
+            },
+          },
+        ]),
+      );
+      const json = (value: unknown) => JSON.stringify(value).replaceAll("<", "\\u003c");
+      server = await startFetchServer((request) => {
+        const url = new URL(request.url);
+        const config = configs.get(url.searchParams.get("locale") as InterfaceLocale);
+        if (url.pathname === "/bundle.js") {
+          return new Response(_fsSync.readFileSync(bundle, "utf8"), {
+            headers: { "content-type": "text/javascript" },
+          });
+        }
+        if (!config) return new Response("bad locale", { status: 400 });
+        return new Response(
+          `<!doctype html><html lang="${url.searchParams.get(
+            "locale",
+          )}"><body><div id="root"></div><script>globalThis.__CONFIG__=${json(
+            config,
+          )}</script><script type="module" src="/bundle.js"></script></body></html>`,
+          { headers: { "content-type": "text/html; charset=utf-8" } },
+        );
+      });
+      browser = await chromium.launch();
+      const address = new URL(server.origin);
+      for (const locale of locales) {
+        const page: import("playwright").Page = await browser.newPage();
+        try {
+          const i18n = createI18n(locale, configs.get(locale)!.payload.namespaces);
+          await page.goto(`http://${address.hostname}:${address.port}/?locale=${locale}`, {
+            waitUntil: "domcontentloaded",
+          });
+          await page
+            .getByText(i18n.t("driver.graphicAssociateHotspots"), { exact: true })
+            .waitFor();
+          const body = page.locator("body");
+          const text = await body.innerText();
+          expect(JSON.parse(await page.locator("[data-captures]").innerText())).toStrictEqual([]);
+          expect(JSON.parse(await page.locator("[data-state]").innerText())).toStrictEqual({
+            background: {
+              source: "data:image/png;base64,TECHNICAL-SOURCE",
+              alt: "AUTHORED-ALT-漢字",
+              longDescription: "AUTHORED-DESC",
+              mimeType: "image/png",
+              width: 640,
+              height: 480,
+            },
+            hotspots,
+            pairs: [{ sourceId: "ZONE-A", targetId: "ZONE-B" }],
+            maxAssociations: 3,
+          });
+          expect(
+            await page.getByPlaceholder(i18n.t("driver.graphicAssociatePrompt")).count(),
+          ).toStrictEqual(1);
+          for (const key of [
+            "graphicAssociateBackgroundSource",
+            "graphicAssociateBackgroundAlt",
+            "graphicAssociateHotspots",
+            "graphicAssociateAddHotspot",
+            "graphicAssociateHotspotsHelp",
+            "graphicAssociateId",
+            "graphicAssociateShape",
+            "graphicAssociateCoords",
+            "graphicAssociateMaxLinks",
+            "graphicAssociateHotspotEditor",
+            "graphicAssociateEditingHotspot",
+            "graphicAssociateCorrectPairs",
+            "graphicAssociateUnorderedPairHelp",
+          ] as const)
+            expect(text).toContain(i18n.t(`driver.${key}`, { id: "ZONE-A" }));
+          expect(text).toContain("AUTHORED-ALT-漢字");
+          expect(text).toContain("AUTHORED-DESC");
+          expect(text).toContain("TECHNICAL-SOURCE");
+          expect(text).toContain("120,90,18");
+          expect(await page.locator("[data-state]").innerText()).toContain('"matchMax":2');
+          expect(
+            await page
+              .getByRole("checkbox", {
+                name: i18n.t("driver.pairLabel", { source: "ZONE-A", target: "ZONE-B" }),
+                exact: true,
+              })
+              .count(),
+          ).toStrictEqual(1);
+          if (!(!text.includes("driver.") && !/\{(?:count|plural|select)[^}]*\}/.test(text))) {
             expect.unreachable(
-              "Expected !text.split('\\n').some((line) => line === 'Edit' || line === 'Remove')",
+              "Expected !text.includes('driver.') && !/\\{(?:count|plural|select)[^}]*\\}/.test(text)",
             );
           }
-        }
-        await page.getByRole('button', {
-          name: `+ ${i18n.t('driver.graphicAssociateAddHotspot')}`,
-          exact: true,
-        }).click();
-        const pair = page.getByRole('checkbox', {
-          name: i18n.t('driver.pairLabel', { source: 'ZONE-A', target: 'ZONE-C' }),
-          exact: true,
-        });
-        await pair.check();
-        expect(await page.locator('[data-captures]').innerText()).toContain('"name":"pair"');
-        await page.getByText(i18n.t('driver.graphicAssociateShape'), { exact: true }).first()
-          .locator('..').locator('select').selectOption('rect');
-        await page.locator(
-          'input[aria-label="' + i18n.t('driver.graphicAssociateMaximumLinks', { id: 'ZONE-A' }) +
-            '"]',
-        ).fill('4');
-        await page.getByText(i18n.t('driver.graphicAssociateId'), { exact: true }).first()
-          .locator('..').locator('input').fill('EDITED-ID');
-        await page.getByRole('button', {
-          name: i18n.t('driver.graphicAssociateEditHotspot', { number: 2 }),
-          exact: true,
-        }).click();
-        const editOne = page.getByRole('button', {
-          name: i18n.t('driver.graphicAssociateEditHotspot', { number: 1 }),
-          exact: true,
-        });
-        const editTwo = page.getByRole('button', {
-          name: i18n.t('driver.graphicAssociateEditHotspot', { number: 2 }),
-          exact: true,
-        });
-        if (!((await editTwo.getAttribute('class'))?.includes('ds-btn-primary'))) {
-          expect.unreachable(
-            "Expected (await editTwo.getAttribute('class'))?.includes('ds-btn-primary')",
-          );
-        }
-        if ((await editOne.getAttribute('class'))?.includes('ds-btn-primary')) {
-          expect.unreachable(
-            "Expected !(await editOne.getAttribute('class'))?.includes('ds-btn-primary')",
-          );
-        }
-        await page.getByRole('button', {
-          name: i18n.t('driver.graphicAssociateRemoveHotspot', { number: 3 }),
-          exact: true,
-        }).click();
-        const captures = JSON.parse(await page.locator('[data-captures]').innerText());
-        expect(captures).toStrictEqual([
-          { name: 'add-hotspot', value: 'D' },
-          {
-            name: 'pair',
-            value: [
-              { sourceId: 'ZONE-A', targetId: 'ZONE-B' },
-              { sourceId: 'ZONE-A', targetId: 'ZONE-C' },
+          if (locale === "es-ES" || locale === "es-419") {
+            for (const phrase of [
+              "Background image",
+              "Background alt text",
+              "Background long description",
+              "Background MIME type",
+              "Background width",
+              "Background height",
+              "Add hotspot",
+              "Define hotspot shapes visually below",
+              "Shape",
+              "Coords",
+              "Max links",
+              "Maximum links for hotspot",
+              "Hotspot editor",
+              "Editing hotspot",
+              "Correct pairs",
+              "Pairing is unordered",
+            ])
+              if (text.includes(phrase)) expect.unreachable("Expected !text.includes(phrase)");
+            if (text.split("\n").some((line) => line === "Edit" || line === "Remove")) {
+              expect.unreachable(
+                "Expected !text.split('\\n').some((line) => line === 'Edit' || line === 'Remove')",
+              );
+            }
+          }
+          await page
+            .getByRole("button", {
+              name: `+ ${i18n.t("driver.graphicAssociateAddHotspot")}`,
+              exact: true,
+            })
+            .click();
+          const pair = page.getByRole("checkbox", {
+            name: i18n.t("driver.pairLabel", { source: "ZONE-A", target: "ZONE-C" }),
+            exact: true,
+          });
+          await pair.check();
+          expect(await page.locator("[data-captures]").innerText()).toContain('"name":"pair"');
+          await page
+            .getByText(i18n.t("driver.graphicAssociateShape"), { exact: true })
+            .first()
+            .locator("..")
+            .locator("select")
+            .selectOption("rect");
+          await page
+            .locator(
+              'input[aria-label="' +
+                i18n.t("driver.graphicAssociateMaximumLinks", { id: "ZONE-A" }) +
+                '"]',
+            )
+            .fill("4");
+          await page
+            .getByText(i18n.t("driver.graphicAssociateId"), { exact: true })
+            .first()
+            .locator("..")
+            .locator("input")
+            .fill("EDITED-ID");
+          await page
+            .getByRole("button", {
+              name: i18n.t("driver.graphicAssociateEditHotspot", { number: 2 }),
+              exact: true,
+            })
+            .click();
+          const editOne = page.getByRole("button", {
+            name: i18n.t("driver.graphicAssociateEditHotspot", { number: 1 }),
+            exact: true,
+          });
+          const editTwo = page.getByRole("button", {
+            name: i18n.t("driver.graphicAssociateEditHotspot", { number: 2 }),
+            exact: true,
+          });
+          if (!(await editTwo.getAttribute("class"))?.includes("ds-btn-primary")) {
+            expect.unreachable(
+              "Expected (await editTwo.getAttribute('class'))?.includes('ds-btn-primary')",
+            );
+          }
+          if ((await editOne.getAttribute("class"))?.includes("ds-btn-primary")) {
+            expect.unreachable(
+              "Expected !(await editOne.getAttribute('class'))?.includes('ds-btn-primary')",
+            );
+          }
+          await page
+            .getByRole("button", {
+              name: i18n.t("driver.graphicAssociateRemoveHotspot", { number: 3 }),
+              exact: true,
+            })
+            .click();
+          const captures = JSON.parse(await page.locator("[data-captures]").innerText());
+          expect(captures).toStrictEqual([
+            { name: "add-hotspot", value: "D" },
+            {
+              name: "pair",
+              value: [
+                { sourceId: "ZONE-A", targetId: "ZONE-B" },
+                { sourceId: "ZONE-A", targetId: "ZONE-C" },
+              ],
+            },
+            { name: "shape", value: "rect" },
+            { name: "match-max", value: 4 },
+            { name: "hotspot-id", value: "EDITED-ID" },
+            { name: "remove-hotspot", value: "ZONE-C" },
+          ]);
+          expect(JSON.parse(await page.locator("[data-state]").innerText())).toStrictEqual({
+            background: {
+              source: "data:image/png;base64,TECHNICAL-SOURCE",
+              alt: "AUTHORED-ALT-漢字",
+              longDescription: "AUTHORED-DESC",
+              mimeType: "image/png",
+              width: 640,
+              height: 480,
+            },
+            hotspots: [
+              { id: "EDITED-ID", shape: "rect", coords: "120,90,18", matchMax: 4 },
+              { id: "ZONE-B", shape: "rect", coords: "10,20,30,40", matchMax: 2 },
+              { id: "D", shape: "circle", coords: "50,50,10", matchMax: 2 },
             ],
-          },
-          { name: 'shape', value: 'rect' },
-          { name: 'match-max', value: 4 },
-          { name: 'hotspot-id', value: 'EDITED-ID' },
-          { name: 'remove-hotspot', value: 'ZONE-C' },
-        ]);
-        expect(JSON.parse(await page.locator('[data-state]').innerText())).toStrictEqual({
-          background: {
-            source: 'data:image/png;base64,TECHNICAL-SOURCE',
-            alt: 'AUTHORED-ALT-漢字',
-            longDescription: 'AUTHORED-DESC',
-            mimeType: 'image/png',
-            width: 640,
-            height: 480,
-          },
-          hotspots: [
-            { id: 'EDITED-ID', shape: 'rect', coords: '120,90,18', matchMax: 4 },
-            { id: 'ZONE-B', shape: 'rect', coords: '10,20,30,40', matchMax: 2 },
-            { id: 'D', shape: 'circle', coords: '50,50,10', matchMax: 2 },
-          ],
-          pairs: [{ sourceId: 'EDITED-ID', targetId: 'ZONE-B' }],
-          maxAssociations: 3,
-        });
-        expect(await page.locator('[data-captures]').count()).toStrictEqual(1);
-      } finally {
-        await page.close();
+            pairs: [{ sourceId: "EDITED-ID", targetId: "ZONE-B" }],
+            maxAssociations: 3,
+          });
+          expect(await page.locator("[data-captures]").count()).toStrictEqual(1);
+        } finally {
+          await page.close();
+        }
       }
+    } finally {
+      await browser?.close();
+      await server?.close();
+      if (temp) await _fs.rm(temp, { recursive: true });
     }
-  } finally {
-    await browser?.close();
-    await server?.close();
-    if (temp) await _fs.rm(temp, { recursive: true });
-  }
-});
+  },
+);

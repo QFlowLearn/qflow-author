@@ -1,6 +1,6 @@
-import type { ObjectReader } from '../storage_contract.ts';
-import type { RequestContext } from '../tenants.ts';
-import { readMaterializedAssessmentExportArtifact } from '../export/assessment_export_artifact.ts';
+import type { ObjectReader } from "../storage_contract.ts";
+import type { RequestContext } from "../tenants.ts";
+import { readMaterializedAssessmentExportArtifact } from "../export/assessment_export_artifact.ts";
 import {
   type CanvasConnectorFailure,
   type CanvasContentMigration,
@@ -10,9 +10,9 @@ import {
   getCanvasImportProgress,
   refreshCanvasQtiMigrationUpload,
   uploadCanvasQtiPackage,
-} from './canvas_api.ts';
-import { authorizeCanvasConnection } from './canvas_connections.ts';
-import type { AuthorizedCanvasConnection } from './canvas_connection_types.ts';
+} from "./canvas_api.ts";
+import { authorizeCanvasConnection } from "./canvas_connections.ts";
+import type { AuthorizedCanvasConnection } from "./canvas_connection_types.ts";
 import {
   type ActiveCanvasPublishPhase,
   type CanvasPublishAttempt,
@@ -22,8 +22,8 @@ import {
   canvasPublishOperationPolicy,
   type CanvasPublishRemote,
   createCanvasPublishReceipt,
-} from './canvas_publish_contract.ts';
-import type { RuntimeSource } from '../runtime.ts';
+} from "./canvas_publish_contract.ts";
+import type { RuntimeSource } from "../runtime.ts";
 import {
   claimCanvasPublishAttempt,
   markCanvasPublishCompleted,
@@ -38,7 +38,7 @@ import {
   refreshCanvasUploadingMigration,
   renewCanvasPublishLease,
   type UpdateCanvasPublishAttemptResult,
-} from './canvas_publish_transition_store.ts';
+} from "./canvas_publish_transition_store.ts";
 
 export type CanvasPublishServiceOptions = {
   readonly fetchImpl?: typeof fetch;
@@ -51,16 +51,16 @@ export type CanvasPublishServiceOptions = {
 export type AdvanceCanvasPublishResult =
   | { readonly ok: true; readonly attempt: CanvasPublishAttempt }
   | {
-    readonly ok: false;
-    readonly error: {
-      readonly _tag:
-        | 'CanvasPublishNotFound'
-        | 'CanvasPublishPersistenceFailed'
-        | 'CanvasPublishLeaseLost';
-      readonly message: string;
-      readonly cause?: unknown;
+      readonly ok: false;
+      readonly error: {
+        readonly _tag:
+          | "CanvasPublishNotFound"
+          | "CanvasPublishPersistenceFailed"
+          | "CanvasPublishLeaseLost";
+        readonly message: string;
+        readonly cause?: unknown;
+      };
     };
-  };
 
 type AdvanceInput = {
   readonly assessmentId: string;
@@ -105,7 +105,7 @@ export async function advanceCanvasPublish(
     input.runtime,
   );
   if (!claim.ok) {
-    if (claim.error._tag === 'CanvasPublishBusy' || claim.error._tag === 'CanvasPublishTerminal') {
+    if (claim.error._tag === "CanvasPublishBusy" || claim.error._tag === "CanvasPublishTerminal") {
       return { ok: true, attempt: claim.error.attempt };
     }
     return serviceFailure(claim.error);
@@ -140,9 +140,9 @@ export async function advanceCanvasPublish(
       canvasPublishOperationPolicy(claim.operation).activePhase,
       claim.leaseToken,
       {
-        code: 'CanvasConnectionChanged',
+        code: "CanvasConnectionChanged",
         message:
-          'The selected Canvas connection changed after this publish started. Start a new publish with the current connection.',
+          "The selected Canvas connection changed after this publish started. Start a new publish with the current connection.",
       },
       false,
       clock(),
@@ -186,11 +186,11 @@ export async function advanceCanvasPublish(
   };
 
   switch (claim.operation) {
-    case 'Create':
+    case "Create":
       return await createMigration(execution, claim.attempt, packageInput);
-    case 'Upload':
+    case "Upload":
       return await resumeUpload(execution, claim.attempt, packageInput);
-    case 'Observe':
+    case "Observe":
       return await resumeObservation(execution, claim.attempt);
   }
 }
@@ -206,31 +206,39 @@ async function createMigration(
   attempt: CanvasPublishAttempt,
   artifact: CanvasPackage,
 ): Promise<AdvanceCanvasPublishResult> {
-  if (attempt.state._tag !== 'ClaimingCreate') {
-    throw new Error('Create ownership did not produce a claiming-create state.');
+  if (attempt.state._tag !== "ClaimingCreate") {
+    throw new Error("Create ownership did not produce a claiming-create state.");
   }
   const startedAt = execution.clock();
-  const started = await markCanvasRemoteCreationStarted(execution.auth, {
-    assessmentId: execution.input.assessmentId,
-    publishId: execution.input.publishId,
-    leaseToken: execution.leaseToken,
-    startedAt,
-    leaseDurationMs: LEASE_DURATION_MS,
-  }, execution.input.runtime);
+  const started = await markCanvasRemoteCreationStarted(
+    execution.auth,
+    {
+      assessmentId: execution.input.assessmentId,
+      publishId: execution.input.publishId,
+      leaseToken: execution.leaseToken,
+      startedAt,
+      leaseDurationMs: LEASE_DURATION_MS,
+    },
+    execution.input.runtime,
+  );
   if (!started.ok) return serviceFailure(started.error);
 
-  const created = await createCanvasQtiMigration(execution.connection, {
-    targetId: started.attempt.targetId,
-    destination: started.attempt.destination,
-    artifact,
-  }, requestOptions(execution));
+  const created = await createCanvasQtiMigration(
+    execution.connection,
+    {
+      targetId: started.attempt.targetId,
+      destination: started.attempt.destination,
+      artifact,
+    },
+    requestOptions(execution),
+  );
   if (!created.ok) {
     if (isDefinitiveCanvasCreateRejection(created.error)) {
       return await persistOperationFailure(
         execution.auth,
         execution.input,
-        'Create',
-        'creating',
+        "Create",
+        "creating",
         execution.leaseToken,
         created.error,
         created.error.retryable,
@@ -241,16 +249,20 @@ async function createMigration(
   }
 
   const recordedAt = execution.clock();
-  const recorded = await recordCanvasRemoteMigration(execution.auth, {
-    assessmentId: execution.input.assessmentId,
-    publishId: execution.input.publishId,
-    leaseToken: execution.leaseToken,
-    contentMigrationId: created.value.id,
-    progressUrl: created.value.progressUrl,
-    workflowState: created.value.workflowState,
-    updatedAt: recordedAt,
-    leaseDurationMs: LEASE_DURATION_MS,
-  }, execution.input.runtime);
+  const recorded = await recordCanvasRemoteMigration(
+    execution.auth,
+    {
+      assessmentId: execution.input.assessmentId,
+      publishId: execution.input.publishId,
+      leaseToken: execution.leaseToken,
+      contentMigrationId: created.value.id,
+      progressUrl: created.value.progressUrl,
+      workflowState: created.value.workflowState,
+      updatedAt: recordedAt,
+      leaseDurationMs: LEASE_DURATION_MS,
+    },
+    execution.input.runtime,
+  );
   if (!recorded.ok) return serviceFailure(recorded.error);
   return await uploadPackage(execution, recorded.attempt, created.value.upload, artifact);
 }
@@ -260,33 +272,35 @@ async function resumeUpload(
   attempt: CanvasPublishAttempt,
   artifact: CanvasPackage,
 ): Promise<AdvanceCanvasPublishResult> {
-  if (attempt.state._tag !== 'Uploading') {
-    throw new Error('Upload ownership did not produce an uploading state.');
+  if (attempt.state._tag !== "Uploading") {
+    throw new Error("Upload ownership did not produce an uploading state.");
   }
-  const migration = await loadMigration(execution, attempt.state.remote, 'uploading');
+  const migration = await loadMigration(execution, attempt.state.remote, "uploading");
   if (!migration.ok) return migration.result;
-  if (
-    migration.value.workflowState !== null && migration.value.workflowState !== 'created'
-  ) {
+  if (migration.value.workflowState !== null && migration.value.workflowState !== "created") {
     const observing = await acceptUpload(execution);
     return observing.ok
       ? await observeProgress(execution, observing.attempt)
       : serviceFailure(observing.error);
   }
 
-  const renewed = await renewLease(execution, 'uploading');
+  const renewed = await renewLease(execution, "uploading");
   if (!renewed.ok) return serviceFailure(renewed.error);
-  const refreshed = await refreshCanvasQtiMigrationUpload(execution.connection, {
-    courseId: renewed.attempt.destination.courseId,
-    contentMigrationId: migration.value.id,
-    artifact,
-  }, requestOptions(execution));
+  const refreshed = await refreshCanvasQtiMigrationUpload(
+    execution.connection,
+    {
+      courseId: renewed.attempt.destination.courseId,
+      contentMigrationId: migration.value.id,
+      artifact,
+    },
+    requestOptions(execution),
+  );
   if (!refreshed.ok) {
     return await persistOperationFailure(
       execution.auth,
       execution.input,
-      'Upload',
-      'uploading',
+      "Upload",
+      "uploading",
       execution.leaseToken,
       refreshed.error,
       refreshed.error.retryable,
@@ -294,16 +308,20 @@ async function resumeUpload(
     );
   }
 
-  const refreshedRecord = await refreshCanvasUploadingMigration(execution.auth, {
-    assessmentId: execution.input.assessmentId,
-    publishId: execution.input.publishId,
-    leaseToken: execution.leaseToken,
-    contentMigrationId: refreshed.value.id,
-    progressUrl: refreshed.value.progressUrl,
-    workflowState: refreshed.value.workflowState,
-    updatedAt: execution.clock(),
-    leaseDurationMs: LEASE_DURATION_MS,
-  }, execution.input.runtime);
+  const refreshedRecord = await refreshCanvasUploadingMigration(
+    execution.auth,
+    {
+      assessmentId: execution.input.assessmentId,
+      publishId: execution.input.publishId,
+      leaseToken: execution.leaseToken,
+      contentMigrationId: refreshed.value.id,
+      progressUrl: refreshed.value.progressUrl,
+      workflowState: refreshed.value.workflowState,
+      updatedAt: execution.clock(),
+      leaseDurationMs: LEASE_DURATION_MS,
+    },
+    execution.input.runtime,
+  );
   if (!refreshedRecord.ok) return serviceFailure(refreshedRecord.error);
   return await uploadPackage(execution, refreshedRecord.attempt, refreshed.value.upload, artifact);
 }
@@ -314,10 +332,10 @@ async function uploadPackage(
   upload: CanvasUploadContract,
   artifact: CanvasPackage,
 ): Promise<AdvanceCanvasPublishResult> {
-  if (attempt.state._tag !== 'Uploading') {
-    throw new Error('Canvas package upload requires an uploading state.');
+  if (attempt.state._tag !== "Uploading") {
+    throw new Error("Canvas package upload requires an uploading state.");
   }
-  const renewed = await renewLease(execution, 'uploading');
+  const renewed = await renewLease(execution, "uploading");
   if (!renewed.ok) return serviceFailure(renewed.error);
   const uploaded = await uploadCanvasQtiPackage(
     execution.connection,
@@ -329,8 +347,8 @@ async function uploadPackage(
     return await persistOperationFailure(
       execution.auth,
       execution.input,
-      'Upload',
-      'uploading',
+      "Upload",
+      "uploading",
       execution.leaseToken,
       uploaded.error,
       uploaded.error.retryable,
@@ -347,8 +365,8 @@ async function resumeObservation(
   execution: CanvasPublishExecution,
   attempt: CanvasPublishAttempt,
 ): Promise<AdvanceCanvasPublishResult> {
-  if (attempt.state._tag !== 'Observing') {
-    throw new Error('Observe ownership did not produce an observing state.');
+  if (attempt.state._tag !== "Observing") {
+    throw new Error("Observe ownership did not produce an observing state.");
   }
   return await resumeObservationFromOwnedState(execution, attempt);
 }
@@ -357,10 +375,10 @@ async function resumeObservationFromOwnedState(
   execution: CanvasPublishExecution,
   attempt: CanvasPublishAttempt,
 ): Promise<AdvanceCanvasPublishResult> {
-  if (attempt.state._tag !== 'Observing') {
-    throw new Error('Canvas progress observation requires an observing state.');
+  if (attempt.state._tag !== "Observing") {
+    throw new Error("Canvas progress observation requires an observing state.");
   }
-  const migration = await loadMigration(execution, attempt.state.remote, 'observing');
+  const migration = await loadMigration(execution, attempt.state.remote, "observing");
   if (!migration.ok) return migration.result;
   return await observeProgress(execution, migration.attempt);
 }
@@ -368,28 +386,32 @@ async function resumeObservationFromOwnedState(
 async function loadMigration(
   execution: CanvasPublishExecution,
   remote: CanvasPublishRemote,
-  phase: 'uploading' | 'observing',
+  phase: "uploading" | "observing",
 ): Promise<
   | {
-    readonly ok: true;
-    readonly value: CanvasContentMigration;
-    readonly attempt: CanvasPublishAttempt;
-  }
+      readonly ok: true;
+      readonly value: CanvasContentMigration;
+      readonly attempt: CanvasPublishAttempt;
+    }
   | { readonly ok: false; readonly result: AdvanceCanvasPublishResult }
 > {
   const renewed = await renewLease(execution, phase);
   if (!renewed.ok) return { ok: false, result: serviceFailure(renewed.error) };
-  const migration = await getCanvasContentMigration(execution.connection, {
-    courseId: renewed.attempt.destination.courseId,
-    contentMigrationId: remote.contentMigrationId,
-  }, requestOptions(execution));
+  const migration = await getCanvasContentMigration(
+    execution.connection,
+    {
+      courseId: renewed.attempt.destination.courseId,
+      contentMigrationId: remote.contentMigrationId,
+    },
+    requestOptions(execution),
+  );
   if (!migration.ok) {
     return {
       ok: false,
       result: await persistOperationFailure(
         execution.auth,
         execution.input,
-        phase === 'uploading' ? 'Upload' : 'Observe',
+        phase === "uploading" ? "Upload" : "Observe",
         phase,
         execution.leaseToken,
         migration.error,
@@ -404,12 +426,12 @@ async function loadMigration(
       result: await persistOperationFailure(
         execution.auth,
         execution.input,
-        phase === 'uploading' ? 'Upload' : 'Observe',
+        phase === "uploading" ? "Upload" : "Observe",
         phase,
         execution.leaseToken,
         {
-          code: 'CanvasMigrationIdentityMismatch',
-          message: 'Canvas returned a different migration identity for this publish.',
+          code: "CanvasMigrationIdentityMismatch",
+          message: "Canvas returned a different migration identity for this publish.",
         },
         false,
         execution.clock(),
@@ -426,9 +448,10 @@ async function loadMigration(
     updatedAt: execution.clock(),
     leaseDurationMs: LEASE_DURATION_MS,
   };
-  const recorded = phase === 'uploading'
-    ? await refreshCanvasUploadingMigration(execution.auth, update, execution.input.runtime)
-    : await refreshCanvasObservedMigration(execution.auth, update, execution.input.runtime);
+  const recorded =
+    phase === "uploading"
+      ? await refreshCanvasUploadingMigration(execution.auth, update, execution.input.runtime)
+      : await refreshCanvasObservedMigration(execution.auth, update, execution.input.runtime);
   return recorded.ok
     ? { ok: true, value: migration.value, attempt: recorded.attempt }
     : { ok: false, result: serviceFailure(recorded.error) };
@@ -438,10 +461,10 @@ async function observeProgress(
   execution: CanvasPublishExecution,
   attempt: CanvasPublishAttempt,
 ): Promise<AdvanceCanvasPublishResult> {
-  if (attempt.state._tag !== 'Observing') {
-    throw new Error('Canvas progress can only be read from an observing state.');
+  if (attempt.state._tag !== "Observing") {
+    throw new Error("Canvas progress can only be read from an observing state.");
   }
-  const renewed = await renewLease(execution, 'observing');
+  const renewed = await renewLease(execution, "observing");
   if (!renewed.ok) return serviceFailure(renewed.error);
   const progress = await getCanvasImportProgress(
     execution.connection,
@@ -452,8 +475,8 @@ async function observeProgress(
     return await persistOperationFailure(
       execution.auth,
       execution.input,
-      'Observe',
-      'observing',
+      "Observe",
+      "observing",
       execution.leaseToken,
       progress.error,
       progress.error.retryable,
@@ -461,59 +484,75 @@ async function observeProgress(
     );
   }
 
-  if (progress.value.workflowState === 'failed') {
-    return await persistTerminalFailure(execution, 'observing', {
-      code: 'CanvasImportFailed',
-      message: 'Canvas could not finish importing the preserved package.',
+  if (progress.value.workflowState === "failed") {
+    return await persistTerminalFailure(execution, "observing", {
+      code: "CanvasImportFailed",
+      message: "Canvas could not finish importing the preserved package.",
     });
   }
-  if (progress.value.workflowState === 'queued' || progress.value.workflowState === 'running') {
-    const processing = await markCanvasPublishProcessing(execution.auth, {
-      assessmentId: execution.input.assessmentId,
-      publishId: execution.input.publishId,
-      leaseToken: execution.leaseToken,
-      workflowState: progress.value.workflowState,
-      updatedAt: execution.clock(),
-    }, execution.input.runtime);
+  if (progress.value.workflowState === "queued" || progress.value.workflowState === "running") {
+    const processing = await markCanvasPublishProcessing(
+      execution.auth,
+      {
+        assessmentId: execution.input.assessmentId,
+        publishId: execution.input.publishId,
+        leaseToken: execution.leaseToken,
+        workflowState: progress.value.workflowState,
+        updatedAt: execution.clock(),
+      },
+      execution.input.runtime,
+    );
     return transitionResult(processing);
   }
 
   const publishedAt = execution.clock();
   const receipt = createCanvasPublishReceipt({ attempt: renewed.attempt, publishedAt });
-  const completed = await markCanvasPublishCompleted(execution.auth, {
-    assessmentId: execution.input.assessmentId,
-    publishId: execution.input.publishId,
-    leaseToken: execution.leaseToken,
-    receipt,
-    publishedAt,
-  }, execution.input.runtime);
+  const completed = await markCanvasPublishCompleted(
+    execution.auth,
+    {
+      assessmentId: execution.input.assessmentId,
+      publishId: execution.input.publishId,
+      leaseToken: execution.leaseToken,
+      receipt,
+      publishedAt,
+    },
+    execution.input.runtime,
+  );
   return transitionResult(completed);
 }
 
 async function acceptUpload(
   execution: CanvasPublishExecution,
 ): Promise<UpdateCanvasPublishAttemptResult> {
-  return await markCanvasUploadAccepted(execution.auth, {
-    assessmentId: execution.input.assessmentId,
-    publishId: execution.input.publishId,
-    leaseToken: execution.leaseToken,
-    updatedAt: execution.clock(),
-    leaseDurationMs: LEASE_DURATION_MS,
-  }, execution.input.runtime);
+  return await markCanvasUploadAccepted(
+    execution.auth,
+    {
+      assessmentId: execution.input.assessmentId,
+      publishId: execution.input.publishId,
+      leaseToken: execution.leaseToken,
+      updatedAt: execution.clock(),
+      leaseDurationMs: LEASE_DURATION_MS,
+    },
+    execution.input.runtime,
+  );
 }
 
 async function renewLease(
   execution: CanvasPublishExecution,
   phase: ActiveCanvasPublishPhase,
 ): Promise<UpdateCanvasPublishAttemptResult> {
-  return await renewCanvasPublishLease(execution.auth, {
-    assessmentId: execution.input.assessmentId,
-    publishId: execution.input.publishId,
-    leaseToken: execution.leaseToken,
-    phase,
-    renewedAt: execution.clock(),
-    leaseDurationMs: LEASE_DURATION_MS,
-  }, execution.input.runtime);
+  return await renewCanvasPublishLease(
+    execution.auth,
+    {
+      assessmentId: execution.input.assessmentId,
+      publishId: execution.input.publishId,
+      leaseToken: execution.leaseToken,
+      phase,
+      renewedAt: execution.clock(),
+      leaseDurationMs: LEASE_DURATION_MS,
+    },
+    execution.input.runtime,
+  );
 }
 
 async function persistTerminalFailure(
@@ -521,14 +560,18 @@ async function persistTerminalFailure(
   phase: ActiveCanvasPublishPhase,
   failure: CanvasPublishFailure,
 ): Promise<AdvanceCanvasPublishResult> {
-  const failed = await markCanvasPublishFailed(execution.auth, {
-    assessmentId: execution.input.assessmentId,
-    publishId: execution.input.publishId,
-    leaseToken: execution.leaseToken,
-    phase,
-    failure,
-    updatedAt: execution.clock(),
-  }, execution.input.runtime);
+  const failed = await markCanvasPublishFailed(
+    execution.auth,
+    {
+      assessmentId: execution.input.assessmentId,
+      publishId: execution.input.publishId,
+      leaseToken: execution.leaseToken,
+      phase,
+      failure,
+      updatedAt: execution.clock(),
+    },
+    execution.input.runtime,
+  );
   return transitionResult(failed);
 }
 
@@ -536,18 +579,23 @@ async function persistUnknownRemoteIdentity(
   execution: CanvasPublishExecution,
   cause: CanvasConnectorFailure,
 ): Promise<AdvanceCanvasPublishResult> {
-  const unknown = await markCanvasRemoteIdentityUnknown(execution.auth, {
-    assessmentId: execution.input.assessmentId,
-    publishId: execution.input.publishId,
-    leaseToken: execution.leaseToken,
-    failure: {
-      code: 'CanvasRemoteIdentityUnknown',
-      message: cause.code === 'CanvasRequestCancelled'
-        ? 'The create request was cancelled after it may have reached Canvas. Check the course before starting a new publish.'
-        : 'Canvas may have created the import, but QFlowLearn did not receive its ID. Check the course before starting a new publish.',
+  const unknown = await markCanvasRemoteIdentityUnknown(
+    execution.auth,
+    {
+      assessmentId: execution.input.assessmentId,
+      publishId: execution.input.publishId,
+      leaseToken: execution.leaseToken,
+      failure: {
+        code: "CanvasRemoteIdentityUnknown",
+        message:
+          cause.code === "CanvasRequestCancelled"
+            ? "The create request was cancelled after it may have reached Canvas. Check the course before starting a new publish."
+            : "Canvas may have created the import, but QFlowLearn did not receive its ID. Check the course before starting a new publish.",
+      },
+      updatedAt: execution.clock(),
     },
-    updatedAt: execution.clock(),
-  }, execution.input.runtime);
+    execution.input.runtime,
+  );
   return transitionResult(unknown);
 }
 
@@ -562,23 +610,31 @@ async function persistOperationFailure(
   updatedAt: Date,
 ): Promise<AdvanceCanvasPublishResult> {
   const result = retryable
-    ? await markCanvasPublishRetryable(auth, {
-      assessmentId: input.assessmentId,
-      publishId: input.publishId,
-      leaseToken,
-      resumeFrom: operation,
-      phase,
-      failure,
-      updatedAt,
-    }, input.runtime)
-    : await markCanvasPublishFailed(auth, {
-      assessmentId: input.assessmentId,
-      publishId: input.publishId,
-      leaseToken,
-      phase,
-      failure,
-      updatedAt,
-    }, input.runtime);
+    ? await markCanvasPublishRetryable(
+        auth,
+        {
+          assessmentId: input.assessmentId,
+          publishId: input.publishId,
+          leaseToken,
+          resumeFrom: operation,
+          phase,
+          failure,
+          updatedAt,
+        },
+        input.runtime,
+      )
+    : await markCanvasPublishFailed(
+        auth,
+        {
+          assessmentId: input.assessmentId,
+          publishId: input.publishId,
+          leaseToken,
+          phase,
+          failure,
+          updatedAt,
+        },
+        input.runtime,
+      );
   return transitionResult(result);
 }
 
@@ -594,24 +650,30 @@ function requestOptions(execution: CanvasPublishExecution): {
 }
 
 function isDefinitiveCanvasCreateRejection(error: CanvasConnectorFailure): boolean {
-  return error.code === 'CanvasAuthenticationFailed' ||
-    error.code === 'CanvasPermissionDenied' ||
-    error.code === 'CanvasDestinationNotFound' ||
-    error.code === 'CanvasRequestRejected';
+  return (
+    error.code === "CanvasAuthenticationFailed" ||
+    error.code === "CanvasPermissionDenied" ||
+    error.code === "CanvasDestinationNotFound" ||
+    error.code === "CanvasRequestRejected"
+  );
 }
 
 function connectionMatchesSnapshot(
   connection: AuthorizedCanvasConnection,
   attempt: CanvasPublishAttempt,
 ): boolean {
-  return connection.name === attempt.connection.name &&
+  return (
+    connection.name === attempt.connection.name &&
     connection.baseUrl === attempt.connection.baseUrl &&
-    connection.supportedTargetIds.includes(attempt.targetId);
+    connection.supportedTargetIds.includes(attempt.targetId)
+  );
 }
 
 function validRequestTimeout(value: number | undefined): number {
-  return value !== undefined && Number.isSafeInteger(value) && value > 0 &&
-      value < LEASE_DURATION_MS
+  return value !== undefined &&
+    Number.isSafeInteger(value) &&
+    value > 0 &&
+    value < LEASE_DURATION_MS
     ? value
     : DEFAULT_REQUEST_TIMEOUT_MS;
 }
@@ -625,16 +687,17 @@ function serviceFailure(error: {
   readonly message?: string;
   readonly cause?: unknown;
 }): Extract<AdvanceCanvasPublishResult, { readonly ok: false }> {
-  const tag = error._tag === 'CanvasPublishNotFound' ||
-      error._tag === 'CanvasPublishLeaseLost' ||
-      error._tag === 'CanvasPublishPersistenceFailed'
-    ? error._tag
-    : 'CanvasPublishPersistenceFailed';
+  const tag =
+    error._tag === "CanvasPublishNotFound" ||
+    error._tag === "CanvasPublishLeaseLost" ||
+    error._tag === "CanvasPublishPersistenceFailed"
+      ? error._tag
+      : "CanvasPublishPersistenceFailed";
   return {
     ok: false,
     error: {
       _tag: tag,
-      message: error.message ?? 'QFlowLearn could not record direct Canvas publishing.',
+      message: error.message ?? "QFlowLearn could not record direct Canvas publishing.",
       ...(error.cause !== undefined ? { cause: error.cause } : {}),
     },
   };

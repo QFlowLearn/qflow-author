@@ -1,8 +1,8 @@
-import type { QtiInteractionVocabulary } from '../../../lib/shared_vocabulary.ts';
-import type { MediaKind } from '../../../lib/types/media.ts';
-import type { ItemLanguage } from '../../../lib/types/item_language.ts';
-import type { PortableInteractionModule } from '../../../lib/types/portable_custom.ts';
-import type { QuestionTypeId } from '../../../lib/types/registry.ts';
+import type { QtiInteractionVocabulary } from "../../../lib/shared_vocabulary.ts";
+import type { MediaKind } from "../../../lib/types/media.ts";
+import type { ItemLanguage } from "../../../lib/types/item_language.ts";
+import type { PortableInteractionModule } from "../../../lib/types/portable_custom.ts";
+import type { QuestionTypeId } from "../../../lib/types/registry.ts";
 
 /** Closed settings values shared between the item editor and question settings rail. */
 export type DriverSettingsValues = {
@@ -13,7 +13,7 @@ export type DriverSettingsValues = {
   readonly maxChoices?: number;
   readonly selectionMinMessage?: string;
   readonly selectionMaxMessage?: string;
-  readonly responseMode?: 'all_or_nothing' | 'partial' | 'custom';
+  readonly responseMode?: "all_or_nothing" | "partial" | "custom";
   readonly required?: boolean;
   readonly answerMasking?: boolean;
   readonly textEntryShowIdentifiers?: boolean;
@@ -28,9 +28,9 @@ export type DriverSettingsValues = {
   readonly extendedExpectedLength?: number;
   readonly extendedExpectedLines?: number;
   readonly extendedPlaceholderText?: string;
-  readonly extendedFormat?: 'plain' | 'preformatted' | 'xhtml';
+  readonly extendedFormat?: "plain" | "preformatted" | "xhtml";
   readonly extendedHeightClass?: string;
-  readonly extendedCounterType?: 'none' | 'up' | 'down';
+  readonly extendedCounterType?: "none" | "up" | "down";
   readonly extendedMinStrings?: number;
   readonly extendedMaxStrings?: number;
   readonly extendedPatternMask?: string;
@@ -55,7 +55,7 @@ export type DriverSettingsValues = {
   readonly portableClassName?: string;
   readonly portableLabel?: string;
   readonly portableBaseType?: string;
-  readonly portableCardinality?: 'single' | 'multiple' | 'ordered' | 'record';
+  readonly portableCardinality?: "single" | "multiple" | "ordered" | "record";
   readonly portableModulesPrimaryConfiguration?: string;
   readonly portableModulesSecondaryConfiguration?: string;
   readonly portableInteractionModules?: ReadonlyArray<PortableInteractionModule>;

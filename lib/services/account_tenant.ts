@@ -1,7 +1,7 @@
-import { asc, eq } from 'drizzle-orm';
-import type { DbReadConnection } from '../db.ts';
-import { organizationMemberships, tenants } from '../db/schema.ts';
-import { type SsoLoginPolicy, ssoLoginPolicyFromPersistence } from '../sso_policy.ts';
+import { asc, eq } from "drizzle-orm";
+import type { DbReadConnection } from "../db.ts";
+import { organizationMemberships, tenants } from "../db/schema.ts";
+import { type SsoLoginPolicy, ssoLoginPolicyFromPersistence } from "../sso_policy.ts";
 
 /** A tenant selected by the account-membership policy. */
 export type ResolvedAccountTenant = {
@@ -13,9 +13,9 @@ export type ResolvedAccountTenant = {
 export type AccountTenantResolution =
   | { readonly ok: true; readonly value: ResolvedAccountTenant }
   | {
-    readonly ok: false;
-    readonly code: 'no_membership' | 'tenant_mismatch' | 'ambiguous_membership';
-  };
+      readonly ok: false;
+      readonly code: "no_membership" | "tenant_mismatch" | "ambiguous_membership";
+    };
 
 /**
  * Select one account tenant using explicit precedence.
@@ -30,10 +30,11 @@ export async function resolveAccountTenant(
     readonly hostTenantId: string | null;
   },
 ): Promise<AccountTenantResolution> {
-  const rows = await connection.select({
-    tenantId: organizationMemberships.tenantId,
-    loginPolicy: tenants.loginPolicy,
-  })
+  const rows = await connection
+    .select({
+      tenantId: organizationMemberships.tenantId,
+      loginPolicy: tenants.loginPolicy,
+    })
     .from(organizationMemberships)
     .innerJoin(tenants, eq(tenants.id, organizationMemberships.tenantId))
     .where(eq(organizationMemberships.userId, input.userId))
@@ -50,11 +51,11 @@ export async function resolveAccountTenant(
         },
       };
     }
-    return { ok: false, code: rows.length ? 'tenant_mismatch' : 'no_membership' };
+    return { ok: false, code: rows.length ? "tenant_mismatch" : "no_membership" };
   }
 
-  if (!rows.length) return { ok: false, code: 'no_membership' };
-  if (rows.length !== 1) return { ok: false, code: 'ambiguous_membership' };
+  if (!rows.length) return { ok: false, code: "no_membership" };
+  if (rows.length !== 1) return { ok: false, code: "ambiguous_membership" };
 
   const membership = rows[0];
   return {

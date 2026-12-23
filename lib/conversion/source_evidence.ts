@@ -3,8 +3,8 @@ import {
   sourceBlockText,
   sourceDocumentPageCount,
   type StructuredSourceDocument,
-} from './source_model.ts';
-import type { AIGeneratedSourceCitation } from '../ai/generation.ts';
+} from "./source_model.ts";
+import type { AIGeneratedSourceCitation } from "../ai/generation.ts";
 
 /** Result of validating model-provided citations against one normalized artifact. */
 export type ValidatedEvidence = {
@@ -14,19 +14,21 @@ export type ValidatedEvidence = {
 
 /** Render stable block/page references for the generation prompt. */
 export function renderSourceForGeneration(document: StructuredSourceDocument): string {
-  if (document.sourceKind === 'pdf') {
+  if (document.sourceKind === "pdf") {
     return [
       `The source PDF contains ${sourceDocumentPageCount(document)} pages.`,
-      'Cite the exact PDF page and a short verbatim quote for every generated question.',
-      ...document.blocks.filter((block) => block.kind !== 'page_boundary').map((block) =>
-        `[PAGE ${block.page ?? 1}]\n${sourceBlockText(block)}`
-      ),
-    ].join('\n');
+      "Cite the exact PDF page and a short verbatim quote for every generated question.",
+      ...document.blocks
+        .filter((block) => block.kind !== "page_boundary")
+        .map((block) => `[PAGE ${block.page ?? 1}]\n${sourceBlockText(block)}`),
+    ].join("\n");
   }
-  return document.blocks.map((block) => {
-    const page = block.page === undefined ? '' : ` page=${block.page}`;
-    return `[BLOCK ${block.id}${page}]\n${sourceBlockText(block)}`;
-  }).join('\n\n');
+  return document.blocks
+    .map((block) => {
+      const page = block.page === undefined ? "" : ` page=${block.page}`;
+      return `[BLOCK ${block.id}${page}]\n${sourceBlockText(block)}`;
+    })
+    .join("\n\n");
 }
 
 /** Validate citations and project only verified locations into persisted evidence anchors. */
@@ -40,13 +42,13 @@ export function validateGeneratedEvidence(input: {
   const errors: string[] = [];
   const seen = new Set<string>();
   for (const citation of input.citations) {
-    if (citation.kind === 'page') {
+    if (citation.kind === "page") {
       validatePageCitation(input, citation, anchors, errors, seen);
       continue;
     }
     validateBlockCitation(input, citation, anchors, errors, seen);
   }
-  if (!input.citations.length) errors.push('The model did not provide source citations.');
+  if (!input.citations.length) errors.push("The model did not provide source citations.");
   return { anchors, errors };
 }
 
@@ -56,13 +58,13 @@ function validateBlockCitation(
     readonly artifactHash: string;
     readonly document: StructuredSourceDocument;
   },
-  citation: Extract<AIGeneratedSourceCitation, { readonly kind: 'block' }>,
+  citation: Extract<AIGeneratedSourceCitation, { readonly kind: "block" }>,
   anchors: EvidenceAnchor[],
   errors: string[],
   seen: Set<string>,
 ): void {
-  if (input.document.sourceKind === 'pdf') {
-    errors.push('PDF evidence must cite a page, not a source block.');
+  if (input.document.sourceKind === "pdf") {
+    errors.push("PDF evidence must cite a page, not a source block.");
     return;
   }
   const block = input.document.blocks.find((entry) => entry.id === citation.blockId);
@@ -81,7 +83,7 @@ function validateBlockCitation(
   if (seen.has(key)) return;
   seen.add(key);
   anchors.push({
-    kind: 'block',
+    kind: "block",
     artifactId: input.artifactId,
     artifactHash: input.artifactHash,
     blockId: citation.blockId,
@@ -95,13 +97,13 @@ function validatePageCitation(
     readonly artifactHash: string;
     readonly document: StructuredSourceDocument;
   },
-  citation: Extract<AIGeneratedSourceCitation, { readonly kind: 'page' }>,
+  citation: Extract<AIGeneratedSourceCitation, { readonly kind: "page" }>,
   anchors: EvidenceAnchor[],
   errors: string[],
   seen: Set<string>,
 ): void {
-  if (input.document.sourceKind !== 'pdf') {
-    errors.push('Page evidence is only valid for PDF source material.');
+  if (input.document.sourceKind !== "pdf") {
+    errors.push("Page evidence is only valid for PDF source material.");
     return;
   }
   const pageCount = sourceDocumentPageCount(input.document);
@@ -114,9 +116,10 @@ function validatePageCitation(
     errors.push(`Cited PDF page ${citation.page} is missing a source quote.`);
     return;
   }
-  const pageText = input.document.blocks.filter((block) =>
-    block.page === citation.page && block.kind !== 'page_boundary'
-  ).map(sourceBlockText).join('\n');
+  const pageText = input.document.blocks
+    .filter((block) => block.page === citation.page && block.kind !== "page_boundary")
+    .map(sourceBlockText)
+    .join("\n");
   const normalizedText = normalizePdfQuote(pageText);
   const normalizedQuote = normalizePdfQuote(quote);
   if (!normalizedText.includes(normalizedQuote)) {
@@ -129,7 +132,7 @@ function validatePageCitation(
   if (seen.has(key)) return;
   seen.add(key);
   anchors.push({
-    kind: 'page',
+    kind: "page",
     artifactId: input.artifactId,
     artifactHash: input.artifactHash,
     page: citation.page,
@@ -138,5 +141,5 @@ function validatePageCitation(
 }
 
 function normalizePdfQuote(value: string): string {
-  return value.normalize('NFKC').replace(/\s+/gu, ' ').trim().toLowerCase();
+  return value.normalize("NFKC").replace(/\s+/gu, " ").trim().toLowerCase();
 }

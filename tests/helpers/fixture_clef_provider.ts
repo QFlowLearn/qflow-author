@@ -3,12 +3,12 @@ import type {
   ClefOrganizationProvider,
   ClefTeachingExample,
   ClefTopicDecision,
-} from '../../lib/ai/clef_organization_provider.ts';
-import type { EnrichmentQuestion } from '../../lib/services/bank_enrichment_input.ts';
+} from "../../lib/ai/clef_organization_provider.ts";
+import type { EnrichmentQuestion } from "../../lib/services/bank_enrichment_input.ts";
 import type {
   EnrichmentDefinition,
   EnrichmentResult,
-} from '../../lib/services/bank_enrichment_contract.ts';
+} from "../../lib/services/bank_enrichment_contract.ts";
 
 /** Deterministic per-item fixture decisions exposed through the production batch seam.
  * Usage here describes independent fixture receipts, not a real provider request.
@@ -28,7 +28,7 @@ export function fixtureClefProvider(
       decisions.push({
         questionId: questions[index].questionId,
         receipt: result.value,
-        chargedMicros: Math.ceil(result.value.inputTokens * 240000 / 1_000_000),
+        chargedMicros: Math.ceil((result.value.inputTokens * 240000) / 1_000_000),
       });
     }
     return { ok: true, value: decisions };

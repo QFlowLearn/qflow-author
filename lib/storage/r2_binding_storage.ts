@@ -1,4 +1,4 @@
-import { assertObjectByteRange, readExactObjectRange } from './object_range.ts';
+import { assertObjectByteRange, readExactObjectRange } from "./object_range.ts";
 import {
   immutableContentSha256,
   type ObjectStorage,
@@ -6,9 +6,9 @@ import {
   StorageObjectIdentityConflictError,
   storageObjectMetadataMatches,
   StorageObjectNotFoundError,
-} from '../storage_contract.ts';
+} from "../storage_contract.ts";
 
-const CONTENT_SHA256_METADATA_KEY = 'qflow-sha256';
+const CONTENT_SHA256_METADATA_KEY = "qflow-sha256";
 
 /** Minimal Cloudflare R2 binding surface required by the storage adapter. */
 export type R2BucketLike = {
@@ -47,7 +47,7 @@ export function createR2BindingStorage(bucket: R2BucketLike): ObjectStorage {
       const written = await bucket.put(input.key, input.data, {
         httpMetadata: input.contentType ? { contentType: input.contentType } : undefined,
         customMetadata: sha256 ? { [CONTENT_SHA256_METADATA_KEY]: sha256 } : undefined,
-        onlyIf: sha256 ? { etagDoesNotMatch: '*' } : undefined,
+        onlyIf: sha256 ? { etagDoesNotMatch: "*" } : undefined,
         sha256,
       });
       if (written !== null || !sha256) return;
@@ -75,11 +75,12 @@ export function createR2BindingStorage(bucket: R2BucketLike): ObjectStorage {
       const object = await bucket.get(key, { range: { offset, length } });
       if (!object) throw new StorageObjectNotFoundError(key);
       if (
-        object.range?.offset !== offset || object.range?.length !== length ||
+        object.range?.offset !== offset ||
+        object.range?.length !== length ||
         object.size < offset + length
       ) {
         await object.body.cancel().catch(() => {});
-        throw new Error('Object storage returned an incorrect byte range.');
+        throw new Error("Object storage returned an incorrect byte range.");
       }
       return await readExactObjectRange(object.body, length);
     },
@@ -103,9 +104,11 @@ function r2ObjectSha256(object: R2ObjectBodyLike): string | null {
   const checksum = object.checksums?.sha256;
   return checksum
     ? toHex(new Uint8Array(checksum))
-    : object.customMetadata?.[CONTENT_SHA256_METADATA_KEY] ?? null;
+    : (object.customMetadata?.[CONTENT_SHA256_METADATA_KEY] ?? null);
 }
 
 function toHex(bytes: Uint8Array): string {
-  return Array.from(bytes).map((byte) => byte.toString(16).padStart(2, '0')).join('');
+  return Array.from(bytes)
+    .map((byte) => byte.toString(16).padStart(2, "0"))
+    .join("");
 }

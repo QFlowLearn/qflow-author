@@ -1,18 +1,18 @@
 /** Stylesheets are loaded by Vite for their side effects. */
-declare module '*.css' {}
-declare module '*.bin' {
+declare module "*.css" {}
+declare module "*.bin" {
   const data: ArrayBuffer;
   export default data;
 }
-declare module '*.wasm' {
+declare module "*.wasm" {
   const module: WebAssembly.Module;
   export default module;
 }
-declare module '*.txt' {
+declare module "*.txt" {
   const text: string;
   export default text;
 }
-declare module 'pdfjs-dist/build/pdf.worker.min.mjs?url' {
+declare module "pdfjs-dist/build/pdf.worker.min.mjs?url" {
   const url: string;
   export default url;
 }

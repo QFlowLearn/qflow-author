@@ -1,32 +1,32 @@
-import type { QuestionReviewSuggestion } from './question_review_types.ts';
-import type { AssessmentArrangementSnapshot } from './assessment_arrangement_version.ts';
+import type { QuestionReviewSuggestion } from "./question_review_types.ts";
+import type { AssessmentArrangementSnapshot } from "./assessment_arrangement_version.ts";
 
 /** Project real question references for counts, revisions and scoring, retaining their order. */
 export function assessmentQuestionPlacements<T extends object>(
   placements: readonly T[],
 ): Extract<T, { readonly itemId: string }>[] {
-  return placements.filter((placement): placement is Extract<T, { readonly itemId: string }> =>
-    'itemId' in placement
+  return placements.filter(
+    (placement): placement is Extract<T, { readonly itemId: string }> => "itemId" in placement,
   );
 }
 
 /** Concrete content checks suitable for a quiet assessment-level suggestion list. */
 export type ContentFindingKind =
-  | 'conflicting_key'
-  | 'choice_key'
-  | 'empty_answer'
-  | 'duplicate_options'
-  | 'image_description'
-  | 'colour_reference';
+  | "conflicting_key"
+  | "choice_key"
+  | "empty_answer"
+  | "duplicate_options"
+  | "image_description"
+  | "colour_reference";
 
 const CHECKS: Readonly<Record<string, ContentFindingKind>> = {
-  'answer_key.conflicting_choice_keys': 'conflicting_key',
-  'answer_key.single_select_reference': 'choice_key',
-  'answer_key.multi_select_reference': 'choice_key',
-  'answer_key.text_entry_empty': 'empty_answer',
-  'duplicate_options.normalized_text': 'duplicate_options',
-  'accessibility.missing_alt_text': 'image_description',
-  'accessibility.color_only_instruction': 'colour_reference',
+  "answer_key.conflicting_choice_keys": "conflicting_key",
+  "answer_key.single_select_reference": "choice_key",
+  "answer_key.multi_select_reference": "choice_key",
+  "answer_key.text_entry_empty": "empty_answer",
+  "duplicate_options.normalized_text": "duplicate_options",
+  "accessibility.missing_alt_text": "image_description",
+  "accessibility.color_only_instruction": "colour_reference",
 };
 const PRIORITY: Readonly<Record<ContentFindingKind, number>> = {
   conflicting_key: 0,
@@ -50,21 +50,24 @@ export type AssessmentContentFinding = Readonly<{
 export function collectAssessmentContentFindings(
   parts: readonly { readonly placements: readonly { readonly id: string }[] }[],
   metadata: Readonly<
-    Record<string, {
-      readonly title: string;
-      readonly latestRev: number;
-      readonly reviewSuggestions: readonly QuestionReviewSuggestion[];
-    }>
+    Record<
+      string,
+      {
+        readonly title: string;
+        readonly latestRev: number;
+        readonly reviewSuggestions: readonly QuestionReviewSuggestion[];
+      }
+    >
   >,
 ): readonly AssessmentContentFinding[] {
   const findings: AssessmentContentFinding[] = [];
   for (const [partIndex, part] of parts.entries()) {
     for (const [itemIndex, placement] of part.placements.entries()) {
       const meta = metadata[placement.id];
-      if (!meta) throw new Error('Saved question metadata is required for assessment checks.');
+      if (!meta) throw new Error("Saved question metadata is required for assessment checks.");
       const seen = new Set<ContentFindingKind>();
       for (const suggestion of meta.reviewSuggestions) {
-        if (suggestion.source !== 'deterministic') continue;
+        if (suggestion.source !== "deterministic") continue;
         const kind = Object.hasOwn(CHECKS, suggestion.code) ? CHECKS[suggestion.code] : undefined;
         if (!kind || seen.has(kind)) continue;
         seen.add(kind);
@@ -91,18 +94,22 @@ export function assessmentRevisionFingerprint(
   parts: AssessmentArrangementSnapshot,
   itemMeta: Readonly<Record<string, { readonly latestRev: number }>>,
 ): string {
-  return JSON.stringify(parts.map((part) => ({
-    id: part.id,
-    title: part.title,
-    options: part.options,
-    placements: part.placements.map((placement) =>
-      'content' in placement ? placement : ({
-        id: placement.id,
-        itemId: placement.itemId,
-        revision: placement.snapshotRev ?? itemMeta[placement.id]?.latestRev ?? null,
-        blueprintTargetId: placement.blueprintTargetId ?? null,
-        fixed: placement.fixed === true,
-      })
-    ),
-  })));
+  return JSON.stringify(
+    parts.map((part) => ({
+      id: part.id,
+      title: part.title,
+      options: part.options,
+      placements: part.placements.map((placement) =>
+        "content" in placement
+          ? placement
+          : {
+              id: placement.id,
+              itemId: placement.itemId,
+              revision: placement.snapshotRev ?? itemMeta[placement.id]?.latestRev ?? null,
+              blueprintTargetId: placement.blueprintTargetId ?? null,
+              fixed: placement.fixed === true,
+            },
+      ),
+    })),
+  );
 }

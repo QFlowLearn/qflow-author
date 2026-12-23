@@ -9,7 +9,7 @@ export type CanonicalJsonValue =
 
 /** Parse and serialize JSON with recursively sorted keys for stable content identities. */
 export function canonicalJsonStringify(value: unknown): string {
-  return JSON.stringify(parseJsonValue(value, new Set<object>(), '$', 'reject', false));
+  return JSON.stringify(parseJsonValue(value, new Set<object>(), "$", "reject", false));
 }
 
 /**
@@ -19,9 +19,9 @@ export function canonicalJsonStringify(value: unknown): string {
  * the same finite, plain-record, acyclic JSON contract used by canonical identities.
  */
 export function projectJsonPersistenceObject(value: object): Record<string, CanonicalJsonValue> {
-  const projected = parseJsonValue(value, new Set<object>(), '$', 'omit', false);
+  const projected = parseJsonValue(value, new Set<object>(), "$", "omit", false);
   if (projected === undefined || Array.isArray(projected) || projected === null) {
-    throw new Error('JSON persistence requires a record at $.');
+    throw new Error("JSON persistence requires a record at $.");
   }
   // SAFETY: the root guards above exclude every non-record member of CanonicalJsonValue.
   return projected as Record<string, CanonicalJsonValue>;
@@ -31,27 +31,23 @@ function parseJsonValue(
   value: unknown,
   ancestors: Set<object>,
   path: string,
-  undefinedPolicy: 'reject' | 'omit',
+  undefinedPolicy: "reject" | "omit",
   objectProperty: boolean,
 ): CanonicalJsonValue | undefined {
-  if (value === undefined && undefinedPolicy === 'omit' && objectProperty) return undefined;
+  if (value === undefined && undefinedPolicy === "omit" && objectProperty) return undefined;
   if (value === undefined) {
     throw new Error(`${jsonLabel(undefinedPolicy)} cannot represent undefined at ${path}.`);
   }
-  if (
-    value === null ||
-    typeof value === 'boolean' ||
-    typeof value === 'string'
-  ) {
+  if (value === null || typeof value === "boolean" || typeof value === "string") {
     return value;
   }
-  if (typeof value === 'number') {
+  if (typeof value === "number") {
     if (!Number.isFinite(value)) {
       throw new Error(`Canonical JSON numbers must be finite at ${path}.`);
     }
     return value;
   }
-  if (typeof value !== 'object') {
+  if (typeof value !== "object") {
     throw new Error(
       `${jsonLabel(undefinedPolicy)} cannot represent ${typeof value} values at ${path}.`,
     );
@@ -96,7 +92,7 @@ function parseJsonArray(
   value: readonly unknown[],
   ancestors: Set<object>,
   path: string,
-  undefinedPolicy: 'reject' | 'omit',
+  undefinedPolicy: "reject" | "omit",
 ): CanonicalJsonValue[] {
   const canonical: CanonicalJsonValue[] = [];
   for (let index = 0; index < value.length; index += 1) {
@@ -122,8 +118,8 @@ function parseJsonArray(
   return canonical;
 }
 
-function jsonLabel(undefinedPolicy: 'reject' | 'omit'): 'Canonical JSON' | 'JSON persistence' {
-  return undefinedPolicy === 'reject' ? 'Canonical JSON' : 'JSON persistence';
+function jsonLabel(undefinedPolicy: "reject" | "omit"): "Canonical JSON" | "JSON persistence" {
+  return undefinedPolicy === "reject" ? "Canonical JSON" : "JSON persistence";
 }
 
 function propertyPath(parent: string, key: string): string {

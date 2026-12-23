@@ -1,54 +1,54 @@
-import { useDomId } from '../../lib/rendering/island_context.tsx';
-import { useEffect, useState } from 'preact/hooks';
-import { setDraftFieldValue, setDraftListFieldValue } from './editor_shell.tsx';
-import Button from '../../components/ui/Button.tsx';
-import Input, { FieldIssueMessage } from '../../components/ui/Input.tsx';
-import Select from '../../components/ui/Select.tsx';
-import Checkbox from '../../components/ui/Checkbox.tsx';
+import { useDomId } from "../../lib/rendering/island_context.tsx";
+import { useEffect, useState } from "preact/hooks";
+import { setDraftFieldValue, setDraftListFieldValue } from "./editor_shell.tsx";
+import Button from "../../components/ui/Button.tsx";
+import Input, { FieldIssueMessage } from "../../components/ui/Input.tsx";
+import Select from "../../components/ui/Select.tsx";
+import Checkbox from "../../components/ui/Checkbox.tsx";
 import {
   createTextEntrySlot,
   type TextEntryAnswer,
   type TextEntrySlot,
-} from '../../lib/types/text_entry.ts';
+} from "../../lib/types/text_entry.ts";
 import {
   createPlaceholderHtml,
   listPlaceholderIds,
   removePlaceholderById,
   replacePlaceholderById,
-} from '../../lib/text_entry_placeholders.ts';
-import { generateIdentifierFromLabel, sanitizeIdentifier } from '../../lib/identifiers.ts';
-import type { DriverUiContext } from './view_registry.ts';
-import type { CommonContentProps } from './types.ts';
-import { attachStandardDriverViews } from './standard_driver_views.ts';
-import { useI18n } from '../../lib/i18n/context.tsx';
+} from "../../lib/text_entry_placeholders.ts";
+import { generateIdentifierFromLabel, sanitizeIdentifier } from "../../lib/identifiers.ts";
+import type { DriverUiContext } from "./view_registry.ts";
+import type { CommonContentProps } from "./types.ts";
+import { attachStandardDriverViews } from "./standard_driver_views.ts";
+import { useI18n } from "../../lib/i18n/context.tsx";
 
 const TEXT_ENTRY_WIDTH_OPTIONS = [
-  { value: '' },
-  { value: 'qti-input-width-1' },
-  { value: 'qti-input-width-2' },
-  { value: 'qti-input-width-3' },
-  { value: 'qti-input-width-4' },
-  { value: 'qti-input-width-6' },
-  { value: 'qti-input-width-10' },
-  { value: 'qti-input-width-15' },
-  { value: 'qti-input-width-20' },
-  { value: 'qti-input-width-25' },
-  { value: 'qti-input-width-30' },
-  { value: 'qti-input-width-35' },
-  { value: 'qti-input-width-40' },
-  { value: 'qti-input-width-45' },
-  { value: 'qti-input-width-50' },
-  { value: 'qti-input-width-72' },
+  { value: "" },
+  { value: "qti-input-width-1" },
+  { value: "qti-input-width-2" },
+  { value: "qti-input-width-3" },
+  { value: "qti-input-width-4" },
+  { value: "qti-input-width-6" },
+  { value: "qti-input-width-10" },
+  { value: "qti-input-width-15" },
+  { value: "qti-input-width-20" },
+  { value: "qti-input-width-25" },
+  { value: "qti-input-width-30" },
+  { value: "qti-input-width-35" },
+  { value: "qti-input-width-40" },
+  { value: "qti-input-width-45" },
+  { value: "qti-input-width-50" },
+  { value: "qti-input-width-72" },
 ];
 
 const TEXT_ENTRY_PATTERN_PRESETS = [
-  { value: '^[0-9]+$' },
-  { value: '^[A-Za-z]+$' },
-  { value: '^[0-9]{4}$' },
-  { value: '^[A-Za-z0-9]+$' },
+  { value: "^[0-9]+$" },
+  { value: "^[A-Za-z]+$" },
+  { value: "^[0-9]{4}$" },
+  { value: "^[A-Za-z0-9]+$" },
 ];
 
-const CUSTOM_PATTERN_VALUE = '__custom__';
+const CUSTOM_PATTERN_VALUE = "__custom__";
 
 export type TextEntryContentProps = CommonContentProps & {
   textEntries: TextEntrySlot[];
@@ -73,10 +73,10 @@ export type TextEntryContentProps = CommonContentProps & {
   upsertAnswer: (slotId: string, answerId: string, patch: Partial<TextEntryAnswer>) => void;
 };
 
-function TextEntryEditor(ctx: DriverUiContext<'text_entry'>) {
+function TextEntryEditor(ctx: DriverUiContext<"text_entry">) {
   const { editor, draft, update } = ctx;
   const textEntries = draft.textEntries;
-  const bodyHtml = draft.bodyHtml ?? '';
+  const bodyHtml = draft.bodyHtml ?? "";
   const requirePatterns = Boolean(draft.requirePattern);
   const settings = editor.settings;
   const [patternSelections, setPatternSelections] = useState<Record<string, string>>({});
@@ -89,9 +89,10 @@ function TextEntryEditor(ctx: DriverUiContext<'text_entry'>) {
     setLocalShowIdentifiers(false);
   }, [editor.draftKey]);
 
-  const showIdentifiers = typeof settings?.textEntryShowIdentifiers === 'boolean'
-    ? settings.textEntryShowIdentifiers
-    : localShowIdentifiers;
+  const showIdentifiers =
+    typeof settings?.textEntryShowIdentifiers === "boolean"
+      ? settings.textEntryShowIdentifiers
+      : localShowIdentifiers;
 
   const setShowIdentifiers = (value: boolean) => {
     if (editor.onSettingsChange) editor.onSettingsChange({ textEntryShowIdentifiers: value });
@@ -104,20 +105,17 @@ function TextEntryEditor(ctx: DriverUiContext<'text_entry'>) {
   ) => setDraftFieldValue(editor, draft, update, key, value);
 
   const setTextEntries = (value: TextEntrySlot[] | ((prev: TextEntrySlot[]) => TextEntrySlot[])) =>
-    setDraftListFieldValue(editor, draft, update, 'textEntries', value);
+    setDraftListFieldValue(editor, draft, update, "textEntries", value);
 
   const setBodyHtml = (value: string | ((prev: string) => string)) =>
-    setDraftField(
-      'bodyHtml',
-      typeof value === 'function' ? (prev) => value(prev ?? '') : value,
-    );
+    setDraftField("bodyHtml", typeof value === "function" ? (prev) => value(prev ?? "") : value);
 
   const syncRequirePatterns = (value: boolean) => {
-    setDraftField('requirePattern', value);
+    setDraftField("requirePattern", value);
   };
 
   useEffect(() => {
-    if (typeof settings?.requirePattern !== 'boolean') return;
+    if (typeof settings?.requirePattern !== "boolean") return;
     if (settings.requirePattern === requirePatterns) return;
     syncRequirePatterns(settings.requirePattern);
   }, [settings?.requirePattern, requirePatterns, draft]);
@@ -136,7 +134,7 @@ function TextEntryEditor(ctx: DriverUiContext<'text_entry'>) {
 
   const ensureTextEntryDefaults = () => {
     if (textEntries.length === 0) {
-      const slot = createTextEntrySlot('RESPONSE', 'Blank 1');
+      const slot = createTextEntrySlot("RESPONSE", "Blank 1");
       setTextEntries([slot]);
       setPatternSelections({});
       setIdentifierLocks({ [slot.id]: false });
@@ -144,21 +142,21 @@ function TextEntryEditor(ctx: DriverUiContext<'text_entry'>) {
       setBodyHtml((prev) => {
         if (!prev || !prev.trim()) return `<p>${placeholder}</p>`;
         if (prev.includes(`data-qti-entry=\"${slot.id}\"`)) return prev;
-        return `${prev}${prev.trim().endsWith('</p>') ? '' : ' '}${placeholder}`;
+        return `${prev}${prev.trim().endsWith("</p>") ? "" : " "}${placeholder}`;
       });
       return;
     }
     if (Object.keys(identifierLocks).length === 0) {
       setIdentifierLocks(Object.fromEntries(textEntries.map((slot) => [slot.id, false])));
     }
-    const placeholders = listPlaceholderIds(bodyHtml ?? '');
+    const placeholders = listPlaceholderIds(bodyHtml ?? "");
     if (placeholders.length) return;
     const firstSlot = textEntries[0];
     if (!firstSlot) return;
     const placeholder = createPlaceholderForSlot(firstSlot);
     setBodyHtml((prev) => {
       if (!prev || !prev.trim()) return `<p>${placeholder}</p>`;
-      return `${prev}${prev.trim().endsWith('</p>') ? '' : ' '}${placeholder}`;
+      return `${prev}${prev.trim().endsWith("</p>") ? "" : " "}${placeholder}`;
     });
   };
 
@@ -182,7 +180,7 @@ function TextEntryEditor(ctx: DriverUiContext<'text_entry'>) {
     const placeholder = createPlaceholderForSlot(slot);
     setBodyHtml((prev) => {
       const { html, replaced } = replacePlaceholderById(
-        prev ?? '',
+        prev ?? "",
         previousId ?? slot.id,
         placeholder,
       );
@@ -201,7 +199,7 @@ function TextEntryEditor(ctx: DriverUiContext<'text_entry'>) {
     let finalId = sanitizedBase;
     if (textEntries.some((s) => s.id === finalId && s.id !== slotId)) {
       let suffix = 2;
-      const base = sanitizedBase.replace(/_\\d+$/, '');
+      const base = sanitizedBase.replace(/_\\d+$/, "");
       while (textEntries.some((s) => s.id === `${base}_${suffix}`)) suffix += 1;
       finalId = `${base}_${suffix}`;
     }
@@ -216,8 +214,10 @@ function TextEntryEditor(ctx: DriverUiContext<'text_entry'>) {
       const next = { ...prev };
       const autoId = generateIdentifierFromLabel(updated.label, finalId);
       const lockValue = opts?.preserveLock
-        ? prev[slotId] ?? false
-        : (opts?.manual ? finalId !== autoId : false);
+        ? (prev[slotId] ?? false)
+        : opts?.manual
+          ? finalId !== autoId
+          : false;
       delete next[slotId];
       next[finalId] = lockValue;
       return next;
@@ -250,7 +250,7 @@ function TextEntryEditor(ctx: DriverUiContext<'text_entry'>) {
     const slot = textEntries.find((s) => s.id === slotId);
     const nextWidth = widthClass || undefined;
     const updatedEntries = textEntries.map((entry) =>
-      entry.id === slotId ? { ...entry, widthClass: nextWidth } : entry
+      entry.id === slotId ? { ...entry, widthClass: nextWidth } : entry,
     );
     if (!slot) {
       setTextEntries(updatedEntries);
@@ -262,11 +262,7 @@ function TextEntryEditor(ctx: DriverUiContext<'text_entry'>) {
     // restore a stale textEntries array.
     if (!editor.setDraftListField || !editor.setDraftField) {
       const placeholder = createPlaceholderForSlot(updatedSlot);
-      const { html, replaced } = replacePlaceholderById(
-        draft.bodyHtml ?? '',
-        slot.id,
-        placeholder,
-      );
+      const { html, replaced } = replacePlaceholderById(draft.bodyHtml ?? "", slot.id, placeholder);
       update({
         ...draft,
         textEntries: updatedEntries,
@@ -279,31 +275,31 @@ function TextEntryEditor(ctx: DriverUiContext<'text_entry'>) {
   };
 
   const updateSlotExpectedLength = (slotId: string, value: string) => {
-    const num = value === '' ? undefined : Math.max(0, Number(value) || 0);
+    const num = value === "" ? undefined : Math.max(0, Number(value) || 0);
     setTextEntries((prev) =>
-      prev.map((slot) => slot.id === slotId ? { ...slot, expectedLength: num } : slot)
+      prev.map((slot) => (slot.id === slotId ? { ...slot, expectedLength: num } : slot)),
     );
   };
 
   const updateSlotPattern = (slotId: string, value: string) => {
     setTextEntries((prev) =>
       prev.map((slot) =>
-        slot.id === slotId ? { ...slot, patternMask: value.trim() || undefined } : slot
-      )
+        slot.id === slotId ? { ...slot, patternMask: value.trim() || undefined } : slot,
+      ),
     );
   };
 
   const updateSlotPatternMessage = (slotId: string, value: string) => {
     setTextEntries((prev) =>
       prev.map((slot) =>
-        slot.id === slotId ? { ...slot, patternMessage: value.trim() || undefined } : slot
-      )
+        slot.id === slotId ? { ...slot, patternMessage: value.trim() || undefined } : slot,
+      ),
     );
   };
 
   const removeTextEntrySlot = (slotId: string) => {
     setTextEntries((prev) => prev.filter((slot) => slot.id !== slotId));
-    setBodyHtml((prev) => removePlaceholderById(prev ?? '', slotId));
+    setBodyHtml((prev) => removePlaceholderById(prev ?? "", slotId));
     setIdentifierLocks((prev) => {
       const next = { ...prev };
       delete next[slotId];
@@ -322,11 +318,13 @@ function TextEntryEditor(ctx: DriverUiContext<'text_entry'>) {
       prev.map((slot) =>
         slot.id === slotId
           ? {
-            ...slot,
-            answers: slot.answers.map((ans) => ans.id === answerId ? { ...ans, ...patch } : ans),
-          }
-          : slot
-      )
+              ...slot,
+              answers: slot.answers.map((ans) =>
+                ans.id === answerId ? { ...ans, ...patch } : ans,
+              ),
+            }
+          : slot,
+      ),
     );
   };
 
@@ -335,14 +333,14 @@ function TextEntryEditor(ctx: DriverUiContext<'text_entry'>) {
       prev.map((slot) =>
         slot.id === slotId
           ? {
-            ...slot,
-            answers: [
-              ...slot.answers,
-              { id: crypto.randomUUID(), value: '', score: 1, caseSensitive: true },
-            ],
-          }
-          : slot
-      )
+              ...slot,
+              answers: [
+                ...slot.answers,
+                { id: crypto.randomUUID(), value: "", score: 1, caseSensitive: true },
+              ],
+            }
+          : slot,
+      ),
     );
   };
 
@@ -351,18 +349,19 @@ function TextEntryEditor(ctx: DriverUiContext<'text_entry'>) {
       prev.map((slot) =>
         slot.id === slotId
           ? {
-            ...slot,
-            answers: slot.answers.length > 1
-              ? slot.answers.filter((ans) => ans.id !== answerId)
-              : slot.answers,
-          }
-          : slot
-      )
+              ...slot,
+              answers:
+                slot.answers.length > 1
+                  ? slot.answers.filter((ans) => ans.id !== answerId)
+                  : slot.answers,
+            }
+          : slot,
+      ),
     );
   };
 
   const nextTextEntryId = () => {
-    if (!textEntries.some((slot) => slot.id === 'RESPONSE')) return 'RESPONSE';
+    if (!textEntries.some((slot) => slot.id === "RESPONSE")) return "RESPONSE";
     let idx = textEntries.length + 1;
     let candidate = `RESPONSE_${idx}`;
     const existing = new Set(textEntries.map((slot) => slot.id.toUpperCase()));
@@ -387,7 +386,7 @@ function TextEntryEditor(ctx: DriverUiContext<'text_entry'>) {
         widthClass: slot.widthClass,
       });
     } else {
-      setBodyHtml((prev) => `${prev ?? ''}${(prev ?? '').trim() ? ' ' : ''}${placeholder}`);
+      setBodyHtml((prev) => `${prev ?? ""}${(prev ?? "").trim() ? " " : ""}${placeholder}`);
     }
   };
 
@@ -424,130 +423,135 @@ export function TextEntryContent(props: TextEntryContentProps) {
   const i18n = useI18n();
   const issueId = useDomId();
   return (
-    <div class='space-y-4'>
-      <div class='flex items-center justify-between'>
-        <strong class='text-sm text-base-content/80'>{i18n.t('driver.blanks')}</strong>
+    <div class="space-y-4">
+      <div class="flex items-center justify-between">
+        <strong class="text-sm text-base-content/80">{i18n.t("driver.blanks")}</strong>
         <Button
-          size='sm'
-          type='button'
-          data-editor-field={props.textEntries.length === 0 ? 'textEntry' : undefined}
-          aria-invalid={props.fieldHasIssue('textEntry') || undefined}
-          aria-describedby={props.fieldHasIssue('textEntry') ? issueId : undefined}
+          size="sm"
+          type="button"
+          data-editor-field={props.textEntries.length === 0 ? "textEntry" : undefined}
+          aria-invalid={props.fieldHasIssue("textEntry") || undefined}
+          aria-describedby={props.fieldHasIssue("textEntry") ? issueId : undefined}
           onClick={props.insertBlank}
         >
-          {i18n.t('driver.insertBlank')}
+          {i18n.t("driver.insertBlank")}
         </Button>
       </div>
-      {props.renderPromptField(i18n.t('driver.textPrompt'))}
-      <div class='flex items-center justify-between text-xs text-base-content/60'>
-        <span>{i18n.t('driver.identifiersHelp')}</span>
+      {props.renderPromptField(i18n.t("driver.textPrompt"))}
+      <div class="flex items-center justify-between text-xs text-base-content/60">
+        <span>{i18n.t("driver.identifiersHelp")}</span>
         {props.allowIdentifierToggle !== false && (
           <Button
-            size='xs'
-            variant='ghost'
-            type='button'
+            size="xs"
+            variant="ghost"
+            type="button"
             onClick={() => props.setShowIdentifiers(!props.showIdentifiers)}
           >
             {props.showIdentifiers
-              ? i18n.t('driver.hideIdentifiers')
-              : i18n.t('driver.showIdentifiers')}
+              ? i18n.t("driver.hideIdentifiers")
+              : i18n.t("driver.showIdentifiers")}
           </Button>
         )}
       </div>
       {props.allowPatternToggle !== false && props.setRequirePatterns && (
-        <label class='flex items-center gap-2 text-xs text-base-content/70'>
+        <label class="flex items-center gap-2 text-xs text-base-content/70">
           <Checkbox
             checked={!!props.requirePatterns}
             onChange={(e) => props.setRequirePatterns?.((e.target as HTMLInputElement).checked)}
           />
-          <span>{i18n.t('driver.requirePattern')}</span>
+          <span>{i18n.t("driver.requirePattern")}</span>
         </label>
       )}
       {props.requirePatterns && (
-        <p class='text-xs text-base-content/60'>{i18n.t('driver.patternRequiredHelp')}</p>
+        <p class="text-xs text-base-content/60">{i18n.t("driver.patternRequiredHelp")}</p>
       )}
-      {props.fieldHasIssue('textEntry') && (
-        <FieldIssueMessage id={issueId} message={props.fieldIssueText('textEntry') ?? ''} />
+      {props.fieldHasIssue("textEntry") && (
+        <FieldIssueMessage id={issueId} message={props.fieldIssueText("textEntry") ?? ""} />
       )}
       {props.textEntries.map((slot, index) => {
-        const patternMask = slot.patternMask ?? '';
+        const patternMask = slot.patternMask ?? "";
         const preset = TEXT_ENTRY_PATTERN_PRESETS.find((p) => p.value === patternMask);
-        const patternSelection = props.patternSelections[slot.id] ??
-          (preset ? preset.value : (patternMask ? CUSTOM_PATTERN_VALUE : ''));
+        const patternSelection =
+          props.patternSelections[slot.id] ??
+          (preset ? preset.value : patternMask ? CUSTOM_PATTERN_VALUE : "");
         const showCustomPattern = patternSelection === CUSTOM_PATTERN_VALUE;
 
         return (
-          <div key={slot.id} class='space-y-3 rounded-lg border border-base-300 bg-base-100 p-3'>
-            <div class='flex items-center justify-between'>
-              <strong class='text-sm text-base-content/80'>
-                {i18n.t('driver.blank', { number: index + 1 })}
+          <div key={slot.id} class="space-y-3 rounded-lg border border-base-300 bg-base-100 p-3">
+            <div class="flex items-center justify-between">
+              <strong class="text-sm text-base-content/80">
+                {i18n.t("driver.blank", { number: index + 1 })}
               </strong>
               {props.textEntries.length > 1 && (
                 <Button
-                  size='xs'
-                  variant='danger-ghost'
-                  type='button'
+                  size="xs"
+                  variant="danger-ghost"
+                  type="button"
                   onClick={() => props.removeSlot(slot.id)}
                 >
-                  {i18n.t('driver.remove')}
+                  {i18n.t("driver.remove")}
                 </Button>
               )}
             </div>
-            <div class='grid gap-3 sm:grid-cols-2'>
-              <label class='flex flex-col'>
-                <span>{i18n.t('driver.label')}</span>
+            <div class="grid gap-3 sm:grid-cols-2">
+              <label class="flex flex-col">
+                <span>{i18n.t("driver.label")}</span>
                 <Input
                   value={slot.label}
                   onInput={(e) =>
-                    props.updateSlotLabel(slot.id, (e.target as HTMLInputElement).value)}
+                    props.updateSlotLabel(slot.id, (e.target as HTMLInputElement).value)
+                  }
                 />
               </label>
               {props.showIdentifiers && (
-                <label class='flex flex-col'>
-                  <span>{i18n.t('driver.identifier')}</span>
+                <label class="flex flex-col">
+                  <span>{i18n.t("driver.identifier")}</span>
                   <Input
                     value={slot.id}
                     onInput={(e) =>
                       props.updateSlotIdentifier(slot.id, (e.target as HTMLInputElement).value, {
                         manual: true,
-                      })}
-                    placeholder={i18n.t('driver.responsePlaceholder')}
+                      })
+                    }
+                    placeholder={i18n.t("driver.responsePlaceholder")}
                   />
                 </label>
               )}
             </div>
-            <div class='grid gap-3 md:grid-cols-[minmax(0,0.95fr)_minmax(0,0.95fr)_minmax(0,1.15fr)] md:items-start'>
-              <label class='flex flex-col'>
-                <span>{i18n.t('driver.expectedLength')}</span>
+            <div class="grid gap-3 md:grid-cols-[minmax(0,0.95fr)_minmax(0,0.95fr)_minmax(0,1.15fr)] md:items-start">
+              <label class="flex flex-col">
+                <span>{i18n.t("driver.expectedLength")}</span>
                 <Input
-                  type='number'
+                  type="number"
                   min={0}
-                  value={slot.expectedLength ?? ''}
+                  value={slot.expectedLength ?? ""}
                   onInput={(e) =>
-                    props.updateSlotExpectedLength(slot.id, (e.target as HTMLInputElement).value)}
-                  placeholder={i18n.t('driver.lengthPlaceholder')}
+                    props.updateSlotExpectedLength(slot.id, (e.target as HTMLInputElement).value)
+                  }
+                  placeholder={i18n.t("driver.lengthPlaceholder")}
                 />
               </label>
-              <label class='flex flex-col'>
-                <span>{i18n.t('driver.width')}</span>
+              <label class="flex flex-col">
+                <span>{i18n.t("driver.width")}</span>
                 <Select
-                  value={slot.widthClass ?? ''}
+                  value={slot.widthClass ?? ""}
                   onInput={(e) =>
-                    props.updateSlotWidth(slot.id, (e.target as HTMLSelectElement).value)}
+                    props.updateSlotWidth(slot.id, (e.target as HTMLSelectElement).value)
+                  }
                 >
                   {TEXT_ENTRY_WIDTH_OPTIONS.map((opt) => (
-                    <option key={opt.value || 'auto'} value={opt.value}>
+                    <option key={opt.value || "auto"} value={opt.value}>
                       {opt.value
-                        ? i18n.t('driver.widthValue', {
-                          number: Number(opt.value.replace('qti-input-width-', '')),
-                        })
-                        : i18n.t('driver.autoWidth')}
+                        ? i18n.t("driver.widthValue", {
+                            number: Number(opt.value.replace("qti-input-width-", "")),
+                          })
+                        : i18n.t("driver.autoWidth")}
                     </option>
                   ))}
                 </Select>
               </label>
-              <label class='flex flex-col'>
-                <span>{i18n.t('driver.patternMask')}</span>
+              <label class="flex flex-col">
+                <span>{i18n.t("driver.patternMask")}</span>
                 <Select
                   value={patternSelection}
                   onInput={(e) => {
@@ -555,113 +559,114 @@ export function TextEntryContent(props: TextEntryContentProps) {
                     props.setPatternSelection(slot.id, value);
                     if (value === CUSTOM_PATTERN_VALUE) {
                       if (!patternMask) {
-                        props.updateSlotPattern(slot.id, '');
+                        props.updateSlotPattern(slot.id, "");
                       }
                       return;
                     }
                     props.updateSlotPattern(slot.id, value);
                   }}
                 >
-                  <option value=''>{i18n.t('driver.noPattern')}</option>
+                  <option value="">{i18n.t("driver.noPattern")}</option>
                   {TEXT_ENTRY_PATTERN_PRESETS.map((opt) => (
                     <option key={opt.value} value={opt.value}>
-                      {opt.value === '^[0-9]+$'
-                        ? i18n.t('driver.patternNumbers')
-                        : opt.value === '^[A-Za-z]+$'
-                        ? i18n.t('driver.patternLetters')
-                        : opt.value === '^[0-9]{4}$'
-                        ? i18n.t('driver.patternPin')
-                        : i18n.t('driver.patternAlphanumeric')}
+                      {opt.value === "^[0-9]+$"
+                        ? i18n.t("driver.patternNumbers")
+                        : opt.value === "^[A-Za-z]+$"
+                          ? i18n.t("driver.patternLetters")
+                          : opt.value === "^[0-9]{4}$"
+                            ? i18n.t("driver.patternPin")
+                            : i18n.t("driver.patternAlphanumeric")}
                     </option>
                   ))}
-                  <option value={CUSTOM_PATTERN_VALUE}>{i18n.t('driver.customRegex')}</option>
+                  <option value={CUSTOM_PATTERN_VALUE}>{i18n.t("driver.customRegex")}</option>
                 </Select>
-                <span class='mt-1 text-xs leading-tight text-base-content/60'>
-                  {i18n.t('driver.regexHelp')}
+                <span class="mt-1 text-xs leading-tight text-base-content/60">
+                  {i18n.t("driver.regexHelp")}
                 </span>
                 {showCustomPattern && (
-                  <div class='mt-2 space-y-1'>
+                  <div class="mt-2 space-y-1">
                     <Input
                       value={patternMask}
                       onInput={(e) =>
-                        props.updateSlotPattern(slot.id, (e.target as HTMLInputElement).value)}
-                      placeholder={i18n.t('driver.regexPlaceholder')}
+                        props.updateSlotPattern(slot.id, (e.target as HTMLInputElement).value)
+                      }
+                      placeholder={i18n.t("driver.regexPlaceholder")}
                     />
-                    <p class='text-xs text-base-content/60'>{i18n.t('driver.regexSyntax')}</p>
+                    <p class="text-xs text-base-content/60">{i18n.t("driver.regexSyntax")}</p>
                   </div>
                 )}
               </label>
             </div>
-            {patternSelection !== '' && (
-              <label class='flex flex-col'>
-                <span>{i18n.t('driver.patternMessage')}</span>
+            {patternSelection !== "" && (
+              <label class="flex flex-col">
+                <span>{i18n.t("driver.patternMessage")}</span>
                 <Input
-                  value={slot.patternMessage ?? ''}
+                  value={slot.patternMessage ?? ""}
                   onInput={(e) =>
-                    props.updateSlotPatternMessage(slot.id, (e.target as HTMLInputElement).value)}
-                  placeholder={i18n.t('driver.patternMessagePlaceholder')}
+                    props.updateSlotPatternMessage(slot.id, (e.target as HTMLInputElement).value)
+                  }
+                  placeholder={i18n.t("driver.patternMessagePlaceholder")}
                 />
               </label>
             )}
-            <div class='space-y-2'>
-              <div class='flex items-center justify-between'>
-                <strong class='text-sm text-base-content/70'>
-                  {i18n.t('driver.acceptedAnswers')}
+            <div class="space-y-2">
+              <div class="flex items-center justify-between">
+                <strong class="text-sm text-base-content/70">
+                  {i18n.t("driver.acceptedAnswers")}
                 </strong>
-                <Button
-                  size='xs'
-                  type='button'
-                  onClick={() => props.addAnswer(slot.id)}
-                >
-                  {i18n.t('driver.addAnswer')}
+                <Button size="xs" type="button" onClick={() => props.addAnswer(slot.id)}>
+                  {i18n.t("driver.addAnswer")}
                 </Button>
               </div>
-              <p class='text-xs text-base-content/60'>{i18n.t('driver.answerScoreHelp')}</p>
+              <p class="text-xs text-base-content/60">{i18n.t("driver.answerScoreHelp")}</p>
               {slot.answers.map((answer) => (
-                <div key={answer.id} class='grid gap-2 md:grid-cols-[2fr,1fr,1fr]'>
+                <div key={answer.id} class="grid gap-2 md:grid-cols-[2fr,1fr,1fr]">
                   <Input
-                    class='w-full'
-                    data-editor-field='textEntry'
-                    aria-invalid={props.fieldHasIssue('textEntry') || undefined}
-                    aria-describedby={props.fieldHasIssue('textEntry') ? issueId : undefined}
+                    class="w-full"
+                    data-editor-field="textEntry"
+                    aria-invalid={props.fieldHasIssue("textEntry") || undefined}
+                    aria-describedby={props.fieldHasIssue("textEntry") ? issueId : undefined}
                     value={answer.value}
                     onInput={(e) =>
                       props.upsertAnswer(slot.id, answer.id, {
                         value: (e.target as HTMLInputElement).value,
-                      })}
-                    placeholder={i18n.t('driver.answerPlaceholder')}
+                      })
+                    }
+                    placeholder={i18n.t("driver.answerPlaceholder")}
                   />
                   <Input
-                    type='number'
+                    type="number"
                     min={0}
-                    step='0.1'
+                    step="0.1"
                     value={answer.score ?? 1}
                     onInput={(e) =>
                       props.upsertAnswer(slot.id, answer.id, {
                         score: Number((e.target as HTMLInputElement).value),
-                      })}
-                    placeholder={i18n.t('driver.scorePlaceholder')}
+                      })
+                    }
+                    placeholder={i18n.t("driver.scorePlaceholder")}
                   />
-                  <div class='flex items-center justify-between gap-3'>
-                    <label class='flex items-center gap-2 text-xs sm:text-sm text-base-content/70'>
+                  <div class="flex items-center justify-between gap-3">
+                    <label class="flex items-center gap-2 text-xs sm:text-sm text-base-content/70">
                       <Checkbox
                         checked={!!answer.caseSensitive}
                         onChange={(e) =>
                           props.upsertAnswer(slot.id, answer.id, {
                             caseSensitive: (e.target as HTMLInputElement).checked,
-                          })}
-                        aria-label={i18n.t('driver.caseSensitive')}
+                          })
+                        }
+                        aria-label={i18n.t("driver.caseSensitive")}
                       />
-                      <span>{i18n.t('driver.caseSensitive')}</span>
+                      <span>{i18n.t("driver.caseSensitive")}</span>
                     </label>
                     <Button
-                      size='xs'
-                      variant='danger-ghost'
-                      type='button'
+                      size="xs"
+                      variant="danger-ghost"
+                      type="button"
                       disabled={slot.answers.length <= 1}
                       onClick={() => props.removeAnswer(slot.id, answer.id)}
                     >
-                      {i18n.t('driver.remove')}
+                      {i18n.t("driver.remove")}
                     </Button>
                   </div>
                 </div>
@@ -671,10 +676,10 @@ export function TextEntryContent(props: TextEntryContentProps) {
         );
       })}
       {props.textEntries.length === 0 && (
-        <p class='text-sm text-base-content/60'>{i18n.t('driver.noBlanks')}</p>
+        <p class="text-sm text-base-content/60">{i18n.t("driver.noBlanks")}</p>
       )}
     </div>
   );
 }
 
-attachStandardDriverViews('text_entry', TextEntryEditor);
+attachStandardDriverViews("text_entry", TextEntryEditor);

@@ -1,18 +1,18 @@
-import { and, eq, inArray } from 'drizzle-orm';
-import type { DbReadConnection } from '../db.ts';
+import { and, eq, inArray } from "drizzle-orm";
+import type { DbReadConnection } from "../db.ts";
 import {
   enrichmentAssignments,
   enrichmentChanges,
   enrichmentSchemeVersions,
-} from '../db/bank_enrichment_schema.ts';
-import { isCanonicalUuid } from '../uuid.ts';
+} from "../db/bank_enrichment_schema.ts";
+import { isCanonicalUuid } from "../uuid.ts";
 import {
   type EnrichmentDefinition,
   type EnrichmentDimension,
   parseEnrichmentDefinition,
-} from './bank_enrichment_contract.ts';
-import { parseEnrichmentChangeValue } from './bank_enrichment_change_contract.ts';
-import type { CurrentEnrichmentValue } from './bank_enrichment_apply_policy.ts';
+} from "./bank_enrichment_contract.ts";
+import { parseEnrichmentChangeValue } from "./bank_enrichment_change_contract.ts";
+import type { CurrentEnrichmentValue } from "./bank_enrichment_apply_policy.ts";
 
 /** A parsed ledger entry retains the source, vocabulary and predecessor needed by compensation. */
 export type EnrichmentStoredChange = CurrentEnrichmentValue & {
@@ -37,28 +37,34 @@ export async function loadEnrichmentChanges(
 ): Promise<ReadonlyMap<string, EnrichmentStoredChange>> {
   const unique = [...new Set(ids)];
   if (unique.length > 120 || unique.some((id) => !isCanonicalUuid(id))) {
-    throw new Error('Invalid enrichment change selection.');
+    throw new Error("Invalid enrichment change selection.");
   }
   if (!unique.length) return new Map();
-  const rows = await database.select().from(enrichmentChanges).where(
-    and(
-      eq(enrichmentChanges.tenantId, tenantId),
-      eq(enrichmentChanges.schemeId, schemeId),
-      inArray(enrichmentChanges.id, unique),
-    ),
-  );
-  if (rows.length !== unique.length) throw new Error('Missing enrichment history reference.');
-  const versions = await database.select().from(enrichmentSchemeVersions).where(
-    and(
-      eq(enrichmentSchemeVersions.tenantId, tenantId),
-      eq(enrichmentSchemeVersions.schemeId, schemeId),
-      inArray(enrichmentSchemeVersions.id, [...new Set(rows.map((row) => row.versionId))]),
-    ),
-  );
+  const rows = await database
+    .select()
+    .from(enrichmentChanges)
+    .where(
+      and(
+        eq(enrichmentChanges.tenantId, tenantId),
+        eq(enrichmentChanges.schemeId, schemeId),
+        inArray(enrichmentChanges.id, unique),
+      ),
+    );
+  if (rows.length !== unique.length) throw new Error("Missing enrichment history reference.");
+  const versions = await database
+    .select()
+    .from(enrichmentSchemeVersions)
+    .where(
+      and(
+        eq(enrichmentSchemeVersions.tenantId, tenantId),
+        eq(enrichmentSchemeVersions.schemeId, schemeId),
+        inArray(enrichmentSchemeVersions.id, [...new Set(rows.map((row) => row.versionId))]),
+      ),
+    );
   const definitions = new Map<string, EnrichmentDefinition>();
   for (const version of versions) {
     const definition = parseEnrichmentDefinition(version.definition);
-    if (!definition) throw new Error('Invalid enrichment history vocabulary.');
+    if (!definition) throw new Error("Invalid enrichment history vocabulary.");
     definitions.set(version.id, definition);
   }
   const changes = new Map<string, EnrichmentStoredChange>();
@@ -68,16 +74,20 @@ export async function loadEnrichmentChanges(
       origin = row.origin;
     if (
       !definition ||
-      (dimension !== 'subject' && dimension !== 'topic' && dimension !== 'difficulty') ||
-      (origin !== 'ai' && origin !== 'human' && origin !== 'undo' && origin !== 'source') ||
+      (dimension !== "subject" && dimension !== "topic" && dimension !== "difficulty") ||
+      (origin !== "ai" && origin !== "human" && origin !== "undo" && origin !== "source") ||
       ![row.id, row.questionId, row.revisionId, row.versionId, row.operationId].every(
         isCanonicalUuid,
-      ) || row.previousChangeId !== null && !isCanonicalUuid(row.previousChangeId)
-    ) throw new Error('Invalid enrichment history identity.');
+      ) ||
+      (row.previousChangeId !== null && !isCanonicalUuid(row.previousChangeId))
+    )
+      throw new Error("Invalid enrichment history identity.");
     const value = parseEnrichmentChangeValue(row.value, dimension, definition);
     if (
-      !value || value.state === 'absent' && (origin !== 'undo' || row.previousChangeId === null)
-    ) throw new Error('Invalid enrichment history value.');
+      !value ||
+      (value.state === "absent" && (origin !== "undo" || row.previousChangeId === null))
+    )
+      throw new Error("Invalid enrichment history value.");
     changes.set(row.id, {
       changeId: row.id,
       questionId: row.questionId,
@@ -88,7 +98,7 @@ export async function loadEnrichmentChanges(
       previousChangeId: row.previousChangeId,
       definition,
       origin,
-      value: value.state === 'absent' ? null : value,
+      value: value.state === "absent" ? null : value,
     });
   }
   return changes;
@@ -102,17 +112,22 @@ export async function loadCurrentEnrichmentChanges(
   questionIds: readonly string[],
 ): Promise<ReadonlyMap<string, EnrichmentCurrentChanges>> {
   if (
-    !questionIds.length || questionIds.length > 20 ||
+    !questionIds.length ||
+    questionIds.length > 20 ||
     questionIds.some((id) => !isCanonicalUuid(id)) ||
     new Set(questionIds).size !== questionIds.length
-  ) throw new Error('Invalid current enrichment selection.');
-  const assignments = await database.select().from(enrichmentAssignments).where(
-    and(
-      eq(enrichmentAssignments.tenantId, tenantId),
-      eq(enrichmentAssignments.schemeId, schemeId),
-      inArray(enrichmentAssignments.questionId, questionIds),
-    ),
-  );
+  )
+    throw new Error("Invalid current enrichment selection.");
+  const assignments = await database
+    .select()
+    .from(enrichmentAssignments)
+    .where(
+      and(
+        eq(enrichmentAssignments.tenantId, tenantId),
+        eq(enrichmentAssignments.schemeId, schemeId),
+        inArray(enrichmentAssignments.questionId, questionIds),
+      ),
+    );
   const records = await loadEnrichmentChanges(
     database,
     tenantId,
@@ -123,11 +138,15 @@ export async function loadCurrentEnrichmentChanges(
     questionIds.map((id) => [id, { subject: null, topic: null, difficulty: null }]),
   );
   for (const assignment of assignments) {
-    const row = records.get(assignment.changeId), values = current.get(assignment.questionId);
+    const row = records.get(assignment.changeId),
+      values = current.get(assignment.questionId);
     if (
-      !row || !values || row.questionId !== assignment.questionId ||
+      !row ||
+      !values ||
+      row.questionId !== assignment.questionId ||
       row.dimension !== assignment.dimension
-    ) throw new Error('Invalid current enrichment pointer.');
+    )
+      throw new Error("Invalid current enrichment pointer.");
     values[row.dimension] = row;
   }
   return current;

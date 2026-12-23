@@ -1,14 +1,14 @@
-import { defineHttpRoute, type HttpRequest } from '../../route.ts';
-import { buildLocaleCookie, parseInterfaceLocale } from '../../../i18n/locale.ts';
-import { parseAuthReturnPath } from '../../auth_return_path.ts';
+import { defineHttpRoute, type HttpRequest } from "../../route.ts";
+import { buildLocaleCookie, parseInterfaceLocale } from "../../../i18n/locale.ts";
+import { parseAuthReturnPath } from "../../auth_return_path.ts";
 
 function localeError(
-  code: 'method_not_allowed' | 'invalid_locale_form' | 'invalid_locale',
+  code: "method_not_allowed" | "invalid_locale_form" | "invalid_locale",
   status = 400,
 ): Response {
   return new Response(JSON.stringify({ code }), {
     status,
-    headers: { 'content-type': 'application/json' },
+    headers: { "content-type": "application/json" },
   });
 }
 
@@ -20,26 +20,27 @@ async function mutateLocale(ctx: HttpRequest) {
 
 /** Project a validated locale form into the signed-out redirect response. */
 export function localeMutationResponse(url: URL, form: FormData | null): Response {
-  if (!form || form.getAll('locale').length !== 1 || form.getAll('next').length > 1) {
-    return localeError('invalid_locale_form');
+  if (!form || form.getAll("locale").length !== 1 || form.getAll("next").length > 1) {
+    return localeError("invalid_locale_form");
   }
-  const locale = parseInterfaceLocale(form?.get('locale'));
-  if (!locale) return localeError('invalid_locale');
-  const submittedNext = form.get('next');
-  const next = typeof submittedNext === 'string' && /[\r\n]/.test(submittedNext)
-    ? '/login'
-    : parseAuthReturnPath(submittedNext) ?? '/login';
+  const locale = parseInterfaceLocale(form?.get("locale"));
+  if (!locale) return localeError("invalid_locale");
+  const submittedNext = form.get("next");
+  const next =
+    typeof submittedNext === "string" && /[\r\n]/.test(submittedNext)
+      ? "/login"
+      : (parseAuthReturnPath(submittedNext) ?? "/login");
   const headers = new Headers({ location: next });
-  headers.append('set-cookie', buildLocaleCookie(url, locale));
+  headers.append("set-cookie", buildLocaleCookie(url, locale));
   return new Response(null, { status: 303, headers });
 }
 
 /** Shared signed-out locale mutation, preserving the closed JSON error contract. */
 export const localeRoute = defineHttpRoute(
-  '/api/locale',
+  "/api/locale",
   { POST: mutateLocale },
   {
-    methodNotAllowedBody: JSON.stringify({ code: 'method_not_allowed' }),
-    methodNotAllowedHeaders: { 'content-type': 'application/json' },
+    methodNotAllowedBody: JSON.stringify({ code: "method_not_allowed" }),
+    methodNotAllowedHeaders: { "content-type": "application/json" },
   },
 );

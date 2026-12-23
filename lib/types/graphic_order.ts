@@ -1,19 +1,19 @@
-import { isValidQtiIdentifier } from '../qti_identifiers.ts';
-import type { ItemLanguage } from './item_language.ts';
+import { isValidQtiIdentifier } from "../qti_identifiers.ts";
+import type { ItemLanguage } from "./item_language.ts";
 import {
   findDuplicateStrings,
   normalizeOptionalUnlimitedBound,
   normalizePositiveDimension,
   uniqueTrimmedStrings,
-} from './authoring_normalization.ts';
+} from "./authoring_normalization.ts";
 import {
   type Qti3GraphicOrderAuthoringItem,
   sanitizedQti3BodyFragment,
   sanitizedQti3InlineFragment,
-} from './qti3_writer_adapter.ts';
-import { hasImageMimeType, resolveImageMimeType } from './image_asset.ts';
+} from "./qti3_writer_adapter.ts";
+import { hasImageMimeType, resolveImageMimeType } from "./image_asset.ts";
 
-export type GraphicOrderShape = 'circle' | 'rect' | 'poly' | 'ellipse' | 'default';
+export type GraphicOrderShape = "circle" | "rect" | "poly" | "ellipse" | "default";
 
 export type GraphicOrderHotspot = {
   id: string;
@@ -41,42 +41,42 @@ export type GraphicOrderDraft = {
 
 export type BuildOptions = { identifier?: string; lang: ItemLanguage };
 
-const SHAPES: GraphicOrderShape[] = ['circle', 'rect', 'poly', 'ellipse', 'default'];
+const SHAPES: GraphicOrderShape[] = ["circle", "rect", "poly", "ellipse", "default"];
 
 export function defaultsGraphicOrder(): GraphicOrderDraft {
   return {
-    title: 'Graphic Order',
-    promptHtml: '<p>Order the highlighted areas.</p>',
-    bodyHtml: '<p>Arrange the hotspots in the correct order.</p>',
-    responseIdentifier: 'RESPONSE',
-    graphicOrderBackgroundSrc: 'background.png',
-    graphicOrderBackgroundAlt: 'Background image',
-    graphicOrderBackgroundLongDesc: '',
+    title: "Graphic Order",
+    promptHtml: "<p>Order the highlighted areas.</p>",
+    bodyHtml: "<p>Arrange the hotspots in the correct order.</p>",
+    responseIdentifier: "RESPONSE",
+    graphicOrderBackgroundSrc: "background.png",
+    graphicOrderBackgroundAlt: "Background image",
+    graphicOrderBackgroundLongDesc: "",
     graphicOrderHotspots: [
-      { id: 'A', shape: 'circle', coords: '60,60,12', label: 'First' },
-      { id: 'B', shape: 'circle', coords: '160,60,12', label: 'Second' },
-      { id: 'C', shape: 'circle', coords: '60,140,12', label: 'Third' },
+      { id: "A", shape: "circle", coords: "60,60,12", label: "First" },
+      { id: "B", shape: "circle", coords: "160,60,12", label: "Second" },
+      { id: "C", shape: "circle", coords: "60,140,12", label: "Third" },
     ],
-    graphicOrderCorrectOrder: ['A', 'B', 'C'],
+    graphicOrderCorrectOrder: ["A", "B", "C"],
   };
 }
 
 export function validateGraphicOrder(draft: GraphicOrderDraft): string[] {
   const errs: string[] = [];
-  if (!draft.title?.trim()) errs.push('Title is required.');
+  if (!draft.title?.trim()) errs.push("Title is required.");
 
-  const bodyText = (draft.bodyHtml ?? '').replace(/<[^>]*>/g, '').trim();
-  if (!bodyText) errs.push('Body is required.');
+  const bodyText = (draft.bodyHtml ?? "").replace(/<[^>]*>/g, "").trim();
+  if (!bodyText) errs.push("Body is required.");
 
-  const responseId = (draft.responseIdentifier ?? 'RESPONSE').trim();
+  const responseId = (draft.responseIdentifier ?? "RESPONSE").trim();
   if (!isValidQtiIdentifier(responseId)) {
-    errs.push('Response identifier must be a valid QTI identifier.');
+    errs.push("Response identifier must be a valid QTI identifier.");
   }
 
-  const bgSrc = (draft.graphicOrderBackgroundSrc ?? '').trim();
-  if (!bgSrc) errs.push('Background image is required.');
-  if (!(draft.graphicOrderBackgroundAlt ?? '').trim()) {
-    errs.push('Background alt text is required.');
+  const bgSrc = (draft.graphicOrderBackgroundSrc ?? "").trim();
+  if (!bgSrc) errs.push("Background image is required.");
+  if (!(draft.graphicOrderBackgroundAlt ?? "").trim()) {
+    errs.push("Background alt text is required.");
   }
   if (
     !hasImageMimeType({
@@ -84,27 +84,27 @@ export function validateGraphicOrder(draft: GraphicOrderDraft): string[] {
       mimeType: draft.graphicOrderBackgroundType,
     })
   ) {
-    errs.push('Background MIME type is required when it cannot be inferred from the image source.');
+    errs.push("Background MIME type is required when it cannot be inferred from the image source.");
   }
 
   const width = draft.graphicOrderBackgroundWidth;
   if (width != null && (!Number.isFinite(width) || Number(width) <= 0)) {
-    errs.push('Background width must be a positive number.');
+    errs.push("Background width must be a positive number.");
   }
   const height = draft.graphicOrderBackgroundHeight;
   if (height != null && (!Number.isFinite(height) || Number(height) <= 0)) {
-    errs.push('Background height must be a positive number.');
+    errs.push("Background height must be a positive number.");
   }
 
   const hotspots = Array.isArray(draft.graphicOrderHotspots) ? draft.graphicOrderHotspots : [];
-  if (hotspots.length < 2) errs.push('Add at least two hotspots.');
-  const ids = hotspots.map((h) => (h.id ?? '').trim()).filter(Boolean);
+  if (hotspots.length < 2) errs.push("Add at least two hotspots.");
+  const ids = hotspots.map((h) => (h.id ?? "").trim()).filter(Boolean);
   const dupes = findDuplicateStrings(ids);
-  if (dupes.length) errs.push(`Hotspot identifiers must be unique: ${dupes.join(', ')}.`);
+  if (dupes.length) errs.push(`Hotspot identifiers must be unique: ${dupes.join(", ")}.`);
   for (const hotspot of hotspots) {
-    const id = (hotspot.id ?? '').trim();
+    const id = (hotspot.id ?? "").trim();
     if (!id) {
-      errs.push('Each hotspot must have an identifier.');
+      errs.push("Each hotspot must have an identifier.");
       continue;
     }
     if (!isValidQtiIdentifier(id)) errs.push(`Hotspot identifier "${id}" is not valid.`);
@@ -117,13 +117,15 @@ export function validateGraphicOrder(draft: GraphicOrderDraft): string[] {
   const minChoices = normalizeOptionalUnlimitedBound(draft.minChoices, 0);
   const maxChoices = normalizeOptionalUnlimitedBound(draft.maxChoices, 0);
   if (
-    minChoices !== undefined && maxChoices !== undefined && maxChoices > 0 &&
+    minChoices !== undefined &&
+    maxChoices !== undefined &&
+    maxChoices > 0 &&
     minChoices > maxChoices
   ) {
-    errs.push('Minimum choices must be less than or equal to maximum choices.');
+    errs.push("Minimum choices must be less than or equal to maximum choices.");
   }
   if (maxChoices !== undefined && maxChoices > 0 && maxChoices > hotspots.length) {
-    errs.push('Maximum choices cannot exceed number of hotspots.');
+    errs.push("Maximum choices cannot exceed number of hotspots.");
   }
 
   const correctOrder = uniqueTrimmedStrings(draft.graphicOrderCorrectOrder ?? []);
@@ -135,7 +137,7 @@ export function validateGraphicOrder(draft: GraphicOrderDraft): string[] {
         break;
       }
       if (seen.has(value)) {
-        errs.push('Correct order must not repeat hotspot identifiers.');
+        errs.push("Correct order must not repeat hotspot identifiers.");
         break;
       }
       seen.add(value);
@@ -150,18 +152,18 @@ export function toQti3GraphicOrderAuthoringItem(
   opts: BuildOptions,
 ): Qti3GraphicOrderAuthoringItem {
   return {
-    interactionType: 'graphicOrder',
+    interactionType: "graphicOrder",
     identifier: opts.identifier ?? `item-${crypto.randomUUID()}`,
-    title: draft.title || 'Untitled',
+    title: draft.title || "Untitled",
     lang: opts.lang,
     bodyHtml: sanitizedQti3BodyFragment(draft.bodyHtml),
     promptHtml: sanitizedQti3InlineFragment(draft.promptHtml),
-    responseIdentifier: draft.responseIdentifier ?? 'RESPONSE',
+    responseIdentifier: draft.responseIdentifier ?? "RESPONSE",
     object: {
-      data: (draft.graphicOrderBackgroundSrc ?? '').trim(),
+      data: (draft.graphicOrderBackgroundSrc ?? "").trim(),
       alt: draft.graphicOrderBackgroundAlt,
       type: resolveImageMimeType({
-        source: draft.graphicOrderBackgroundSrc ?? '',
+        source: draft.graphicOrderBackgroundSrc ?? "",
         mimeType: draft.graphicOrderBackgroundType,
       }),
       width: normalizePositiveDimension(draft.graphicOrderBackgroundWidth),
@@ -180,7 +182,7 @@ export function toQti3GraphicOrderAuthoringItem(
   };
 }
 
-function toQti3HotspotShape(shape: GraphicOrderShape): 'circle' | 'rect' | 'poly' {
-  if (shape === 'circle' || shape === 'poly') return shape;
-  return 'rect';
+function toQti3HotspotShape(shape: GraphicOrderShape): "circle" | "rect" | "poly" {
+  if (shape === "circle" || shape === "poly") return shape;
+  return "rect";
 }

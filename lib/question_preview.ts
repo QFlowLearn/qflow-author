@@ -1,5 +1,5 @@
-import { sanitizeBodyHtml, type SanitizedHtml, sanitizeInlineHtml } from './sanitize.ts';
-import type { Draft } from './types/draft.ts';
+import { sanitizeBodyHtml, type SanitizedHtml, sanitizeInlineHtml } from "./sanitize.ts";
+import type { Draft } from "./types/draft.ts";
 
 /** Compact question content for collapsed assessment authoring cards. */
 export type QuestionPreview = {
@@ -9,7 +9,10 @@ export type QuestionPreview = {
 };
 
 function stripHtml(input: string): string {
-  return input.replace(/<[^>]*>/g, ' ').replace(/\s+/g, ' ').trim();
+  return input
+    .replace(/<[^>]*>/g, " ")
+    .replace(/\s+/g, " ")
+    .trim();
 }
 
 /** Projects a typed authoring draft into compact preview content. */
@@ -19,7 +22,7 @@ export function projectQuestionPreviewFromDraft(draft: Draft): QuestionPreview {
     promptHtml: draft.promptHtml === undefined ? undefined : sanitizeInlineHtml(draft.promptHtml),
     choices: draft.choices?.map((choice) => ({
       id: choice.id,
-      text: choice.text ?? (choice.html ? stripHtml(choice.html) : ''),
+      text: choice.text ?? (choice.html ? stripHtml(choice.html) : ""),
     })),
   };
 }

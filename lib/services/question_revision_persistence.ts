@@ -1,25 +1,25 @@
-import { parseAnswerFeedback, parseAnswerFeedbackDraft } from '../answer_feedback.ts';
-import { requireOwnedContentAssets } from './owned_content_assets.ts';
-import { queueSavedQuestionOrganization } from './question_organization_intake.ts';
-import { parseQuestionProvenanceHistory } from '../question_provenance_history.ts';
-import { and, asc, eq, inArray, sql } from 'drizzle-orm';
+import { parseAnswerFeedback, parseAnswerFeedbackDraft } from "../answer_feedback.ts";
+import { requireOwnedContentAssets } from "./owned_content_assets.ts";
+import { queueSavedQuestionOrganization } from "./question_organization_intake.ts";
+import { parseQuestionProvenanceHistory } from "../question_provenance_history.ts";
+import { and, asc, eq, inArray, sql } from "drizzle-orm";
 
-import type { QflowDatabaseTransaction } from '../db.ts';
-import { questionRevisions, questions } from '../db/schema.ts';
-import type { QuestionBankRevisionProjection } from '../question_bank.ts';
+import type { QflowDatabaseTransaction } from "../db.ts";
+import { questionRevisions, questions } from "../db/schema.ts";
+import type { QuestionBankRevisionProjection } from "../question_bank.ts";
 import {
   type QuestionProvenanceHistoryState,
   type QuestionProvenanceResolutionCommand,
   type QuestionRevisionProvenanceIntent,
   resolveQuestionRevisionProvenance,
-} from '../question_provenance.ts';
-import type { QuestionReviewSuggestion } from '../question_review_types.ts';
+} from "../question_provenance.ts";
+import type { QuestionReviewSuggestion } from "../question_review_types.ts";
 import {
   openPreparedQuestionRevision,
   type PreparedQuestionRevision,
-} from '../question_revision_preparation.ts';
-import { type RequestContext, resolveUserId } from '../tenants.ts';
-import { loadQuestionActorSnapshotInTransaction } from './question_provenance.ts';
+} from "../question_revision_preparation.ts";
+import { type RequestContext, resolveUserId } from "../tenants.ts";
+import { loadQuestionActorSnapshotInTransaction } from "./question_provenance.ts";
 
 /** Content and metadata accepted by the canonical question-revision persistence engine. */
 export type QuestionRevisionWriteInput = {
@@ -34,7 +34,7 @@ export type QuestionRevisionWriteInput = {
   readonly scoring?: Record<string, unknown> | null;
   readonly qtiXml: string;
   readonly note?: string | null;
-  readonly draftState?: 'draft' | 'ready' | 'published';
+  readonly draftState?: "draft" | "ready" | "published";
 };
 
 /** Identity facts returned after one immutable question revision is persisted. */
@@ -48,11 +48,11 @@ export type SavedQuestionRevision = {
 
 /** Raised when a revision command targets an item whose lifecycle is locked. */
 export class ArchivedQuestionError extends Error {
-  readonly _tag = 'ArchivedQuestionError' as const;
+  readonly _tag = "ArchivedQuestionError" as const;
 
   constructor(readonly questionId: string) {
-    super('Restore this item before publishing another revision.');
-    this.name = 'ArchivedQuestionError';
+    super("Restore this item before publishing another revision.");
+    this.name = "ArchivedQuestionError";
   }
 }
 
@@ -68,9 +68,7 @@ type QuestionRevisionPersistenceRequest<Input extends QuestionRevisionWriteInput
 };
 
 /** One prepared revision plus the explicit provenance command authorized by its caller. */
-export type ExplicitQuestionRevisionPersistenceRequest<
-  Input extends QuestionRevisionWriteInput,
-> = {
+export type ExplicitQuestionRevisionPersistenceRequest<Input extends QuestionRevisionWriteInput> = {
   readonly prepared: PreparedQuestionRevision<Input>;
   readonly command: QuestionProvenanceResolutionCommand;
 };
@@ -94,12 +92,14 @@ export async function persistQuestionRevisionInTransaction<
   prepared: PreparedQuestionRevision<Input>,
   command: QuestionProvenanceResolutionCommand,
 ): Promise<SavedQuestionRevision> {
-  const saved = await persistExplicitQuestionRevisionsInTransaction(tx, ctx, [{
-    prepared,
-    command,
-  }]);
+  const saved = await persistExplicitQuestionRevisionsInTransaction(tx, ctx, [
+    {
+      prepared,
+      command,
+    },
+  ]);
   const result = saved[0];
-  if (!result) throw new Error('Question revision persistence returned no result.');
+  if (!result) throw new Error("Question revision persistence returned no result.");
   return result;
 }
 
@@ -121,9 +121,9 @@ export async function persistExplicitQuestionRevisionsInTransaction<
       .slice(offset, offset + MAX_EXPLICIT_QUESTION_REVISION_BATCH_SIZE)
       .map(({ prepared, command }) => ({
         prepared,
-        intent: { _tag: 'Explicit' as const, command },
+        intent: { _tag: "Explicit" as const, command },
       }));
-    saved.push(...await persistQuestionRevisionsInTransaction(tx, ctx, batch));
+    saved.push(...(await persistQuestionRevisionsInTransaction(tx, ctx, batch)));
   }
   return saved;
 }
@@ -146,7 +146,7 @@ export function refreshAuthoredQuestionRevisionsInTransaction<
     ctx,
     prepared.map((revision) => ({
       prepared: revision,
-      intent: { _tag: 'EnsureAuthoredRevision' as const },
+      intent: { _tag: "EnsureAuthoredRevision" as const },
     })),
   );
 }
@@ -155,9 +155,7 @@ export function refreshAuthoredQuestionRevisionsInTransaction<
  * Persist a bounded revision set through one canonical transaction engine. The same complete-history
  * validation, provenance policy, and row projection apply to single writes and set-based batches.
  */
-async function persistQuestionRevisionsInTransaction<
-  Input extends QuestionRevisionWriteInput,
->(
+async function persistQuestionRevisionsInTransaction<Input extends QuestionRevisionWriteInput>(
   tx: QflowDatabaseTransaction,
   ctx: RequestContext,
   requests: readonly QuestionRevisionPersistenceRequest<Input>[],
@@ -174,16 +172,16 @@ async function persistQuestionRevisionsInTransaction<
   });
   for (const write of writes) {
     if (write.input.body.answerFeedback === undefined) continue;
-    const unfinished = write.input.draftState === 'draft';
+    const unfinished = write.input.draftState === "draft";
     const feedback = (unfinished ? parseAnswerFeedbackDraft : parseAnswerFeedback)(
       write.input.body.answerFeedback,
     );
-    if (!feedback.ok) throw new Error('Invalid answer feedback.');
+    if (!feedback.ok) throw new Error("Invalid answer feedback.");
     await requireOwnedContentAssets(
       tx,
       ctx,
-      [feedback.value.correct?.media, feedback.value.incorrect?.media].filter((media) =>
-        media !== null && media !== undefined
+      [feedback.value.correct?.media, feedback.value.incorrect?.media].filter(
+        (media) => media !== null && media !== undefined,
       ),
       undefined,
       { allowIncompleteDraftReferences: unfinished },
@@ -191,7 +189,7 @@ async function persistQuestionRevisionsInTransaction<
   }
   const questionIds = writes.map((write) => write.questionId);
   if (new Set(questionIds).size !== questionIds.length) {
-    throw new Error('Question revision batch contains duplicate question IDs.');
+    throw new Error("Question revision batch contains duplicate question IDs.");
   }
 
   const tenantId = ctx.tenantId;
@@ -204,40 +202,48 @@ async function persistQuestionRevisionsInTransaction<
     title: write.input.title,
     tags: normalizeQuestionTags(write.input.tags),
     ownerUserId,
-    lifecycleState: 'active',
+    lifecycleState: "active",
     createdAt: now,
     updatedAt: now,
   }));
   await tx.insert(questions).values(initialQuestionRows).onConflictDoNothing();
 
-  const lockedQuestions = await tx.select({
-    id: questions.id,
-    tenantId: questions.tenantId,
-    lifecycleState: questions.lifecycleState,
-    latestRevisionId: questions.latestRevisionId,
-  }).from(questions)
+  const lockedQuestions = await tx
+    .select({
+      id: questions.id,
+      tenantId: questions.tenantId,
+      lifecycleState: questions.lifecycleState,
+      latestRevisionId: questions.latestRevisionId,
+    })
+    .from(questions)
     .where(inArray(questions.id, questionIds))
     .orderBy(asc(questions.id))
-    .for('update');
+    .for("update");
   if (lockedQuestions.length !== questionIds.length) {
-    throw new Error('Question revision batch could not resolve every question.');
+    throw new Error("Question revision batch could not resolve every question.");
   }
   const questionsById = new Map(lockedQuestions.map((question) => [question.id, question]));
   for (const questionId of questionIds) {
     const question = questionsById.get(questionId);
-    if (!question || question.tenantId !== tenantId) throw new Error('Question not found');
-    if (question.lifecycleState === 'archived') throw new ArchivedQuestionError(questionId);
+    if (!question || question.tenantId !== tenantId) throw new Error("Question not found");
+    if (question.lifecycleState === "archived") throw new ArchivedQuestionError(questionId);
   }
 
-  const persistedRows = await tx.select({
-    id: questionRevisions.id,
-    questionId: questionRevisions.questionId,
-    revision: questionRevisions.revision,
-    provenance: questionRevisions.provenance,
-  }).from(questionRevisions).where(and(
-    eq(questionRevisions.tenantId, tenantId),
-    inArray(questionRevisions.questionId, questionIds),
-  )).orderBy(asc(questionRevisions.questionId), asc(questionRevisions.revision));
+  const persistedRows = await tx
+    .select({
+      id: questionRevisions.id,
+      questionId: questionRevisions.questionId,
+      revision: questionRevisions.revision,
+      provenance: questionRevisions.provenance,
+    })
+    .from(questionRevisions)
+    .where(
+      and(
+        eq(questionRevisions.tenantId, tenantId),
+        inArray(questionRevisions.questionId, questionIds),
+      ),
+    )
+    .orderBy(asc(questionRevisions.questionId), asc(questionRevisions.revision));
   const historyRowsByQuestionId = groupProvenanceRows(persistedRows);
   const author = await loadQuestionActorSnapshotInTransaction(tx, ownerUserId);
 
@@ -246,7 +252,7 @@ async function persistQuestionRevisionsInTransaction<
   const results: SavedQuestionRevision[] = [];
   for (const write of writes) {
     const question = questionsById.get(write.questionId);
-    if (!question) throw new Error('Question not found');
+    if (!question) throw new Error("Question not found");
     const history = parseQuestionHistoryState(
       historyRowsByQuestionId.get(write.questionId) ?? [],
       question.latestRevisionId,
@@ -254,7 +260,7 @@ async function persistQuestionRevisionsInTransaction<
     const provenance = resolveQuestionRevisionProvenance(author, write.intent, history);
     const revision = (history.parent?.revision ?? 0) + 1;
     const revisionId = crypto.randomUUID();
-    const draftState = write.input.draftState ?? 'published';
+    const draftState = write.input.draftState ?? "published";
     const tags = normalizeQuestionTags(write.input.tags);
 
     revisionRows.push({
@@ -284,7 +290,7 @@ async function persistQuestionRevisionsInTransaction<
       note: write.input.note ?? null,
       createdAt: now,
       updatedAt: now,
-      publishedAt: draftState === 'published' ? now : null,
+      publishedAt: draftState === "published" ? now : null,
     });
     questionUpdateRows.push({
       id: write.questionId,
@@ -293,7 +299,7 @@ async function persistQuestionRevisionsInTransaction<
       title: write.input.title,
       tags,
       ownerUserId,
-      lifecycleState: 'active',
+      lifecycleState: "active",
       latestRevisionId: revisionId,
       createdAt: now,
       updatedAt: now,
@@ -308,18 +314,21 @@ async function persistQuestionRevisionsInTransaction<
   }
 
   await tx.insert(questionRevisions).values(revisionRows);
-  await tx.insert(questions).values(questionUpdateRows).onConflictDoUpdate({
-    target: questions.id,
-    set: {
-      latestRevisionId: sql`excluded.latest_revision_id`,
-      title: sql`excluded.title`,
-      tags: sql`excluded.tags`,
-      updatedAt: now,
-    },
-  });
-  const published = revisionRows.filter((row) => row.draftState === 'published').map((row) =>
-    row.questionId
-  );
+  await tx
+    .insert(questions)
+    .values(questionUpdateRows)
+    .onConflictDoUpdate({
+      target: questions.id,
+      set: {
+        latestRevisionId: sql`excluded.latest_revision_id`,
+        title: sql`excluded.title`,
+        tags: sql`excluded.tags`,
+        updatedAt: now,
+      },
+    });
+  const published = revisionRows
+    .filter((row) => row.draftState === "published")
+    .map((row) => row.questionId);
   await queueSavedQuestionOrganization(tx, ctx, published, now);
   return results;
 }
@@ -342,17 +351,17 @@ function parseQuestionHistoryState(
 ): QuestionProvenanceHistoryState {
   if (rows.length === 0) {
     if (latestRevisionId !== null) {
-      throw new Error('Question latest revision pointer has no matching history.');
+      throw new Error("Question latest revision pointer has no matching history.");
     }
     return { origin: null, parent: null, entries: new Map() };
   }
   const history = parseQuestionProvenanceHistory(rows);
   const latest = rows.at(-1);
   if (!latest || latest.id !== latestRevisionId) {
-    throw new Error('Question latest revision pointer does not match its complete history.');
+    throw new Error("Question latest revision pointer does not match its complete history.");
   }
   const entry = history.entries.get(latest.revision);
-  if (!entry) throw new Error('Question history contains a missing revision.');
+  if (!entry) throw new Error("Question history contains a missing revision.");
   return {
     entries: history.entries,
     origin: history.origin,

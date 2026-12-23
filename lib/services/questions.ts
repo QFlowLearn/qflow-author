@@ -1,18 +1,18 @@
 import {
   type ParsedQuestionProvenanceHistory,
   parseQuestionProvenanceHistory,
-} from '../question_provenance_history.ts';
-import { and, desc, eq, inArray, lt } from 'drizzle-orm';
-import { db, type DbReadConnection } from '../db.ts';
-import { questionRevisions, questions } from '../db/schema.ts';
+} from "../question_provenance_history.ts";
+import { and, desc, eq, inArray, lt } from "drizzle-orm";
+import { db, type DbReadConnection } from "../db.ts";
+import { questionRevisions, questions } from "../db/schema.ts";
 import {
   normalizePlacementRevisionSelectors,
   type PlacementQuestionView,
   type PlacementRevisionReference,
   projectPlacementQuestionViews,
-} from '../placement_question_views.ts';
-import { loadPlacementQuestionRevisionRows } from './placement_question_revision_rows.ts';
-import { parseTimestamp } from '../persistence_parse.ts';
+} from "../placement_question_views.ts";
+import { loadPlacementQuestionRevisionRows } from "./placement_question_revision_rows.ts";
+import { parseTimestamp } from "../persistence_parse.ts";
 import {
   hydrateQuestionProvenance,
   parseQuestionProvenanceEntry,
@@ -24,45 +24,45 @@ import {
   type QuestionProvenanceEntry,
   type QuestionRevisionEvent,
   type VariantQuestionProvenanceCommand,
-} from '../question_provenance.ts';
+} from "../question_provenance.ts";
 import {
   openVerifiedImportedQuestionRevision,
   type VerifiedImportedQuestionRevision,
-} from '../import/imported_question_revision.ts';
-import { labelForTypeId } from '../types/registry.ts';
-import type { QuestionTypeId } from '../types/registry.ts';
+} from "../import/imported_question_revision.ts";
+import { labelForTypeId } from "../types/registry.ts";
+import type { QuestionTypeId } from "../types/registry.ts";
 import {
   parseQuestionReviewSuggestions,
   type QuestionReviewSuggestion,
-} from '../question_review_types.ts';
-import type { RequestContext } from '../tenants.ts';
+} from "../question_review_types.ts";
+import type { RequestContext } from "../tenants.ts";
 import {
   compatibleVariantTypes,
   copyQuestionSourceXml,
   isExactQuestionVariantTransformation,
   parseQuestionVariantDraft,
-} from '../question_variants.ts';
-import { canonicalJsonStringify, projectJsonPersistenceObject } from '../canonical_json.ts';
-import { buildItemXmlFromPreparedDraft, prepareDriverDraft } from '../qti_build.ts';
-import type { Draft } from '../types/draft.ts';
+} from "../question_variants.ts";
+import { canonicalJsonStringify, projectJsonPersistenceObject } from "../canonical_json.ts";
+import { buildItemXmlFromPreparedDraft, prepareDriverDraft } from "../qti_build.ts";
+import type { Draft } from "../types/draft.ts";
 import {
   parseQuestionCompatibility,
   QUESTION_LIFECYCLE_STATES,
   type QuestionCompatibilityProjection,
   type QuestionLifecycleState,
-} from '../question_bank.ts';
+} from "../question_bank.ts";
 import {
   openPreparedQuestionRevision,
   type PreparedQuestionRevision,
-} from '../question_revision_preparation.ts';
+} from "../question_revision_preparation.ts";
 import {
   persistExplicitQuestionRevisionsInTransaction,
   persistQuestionRevisionInTransaction,
   type QuestionRevisionWriteInput,
   type SavedQuestionRevision,
-} from './question_revision_persistence.ts';
+} from "./question_revision_persistence.ts";
 
-export { ArchivedQuestionError } from './question_revision_persistence.ts';
+export { ArchivedQuestionError } from "./question_revision_persistence.ts";
 
 export type QuestionMeta = {
   id: string;
@@ -84,7 +84,7 @@ export type QuestionRevisionRecord = {
   createdAt: string;
   updatedAt: string;
   publishedAt: string | null;
-  draftState: 'draft' | 'ready' | 'published';
+  draftState: "draft" | "ready" | "published";
   body: Record<string, unknown>;
   metadata: Record<string, unknown> | null;
   reviewSuggestions: readonly QuestionReviewSuggestion[];
@@ -117,36 +117,31 @@ type SaveQuestionRevisionInput = QuestionRevisionWriteInput & {
   readonly provenance: QuestionProvenanceCommand;
 };
 
-type SaveVariantQuestionRevisionInput = Omit<SaveQuestionRevisionInput, 'provenance'>;
+type SaveVariantQuestionRevisionInput = Omit<SaveQuestionRevisionInput, "provenance">;
 
 /** Authored revision input whose derived bank projection is ready for a transaction. */
-export type PreparedSaveQuestionRevisionInput = PreparedQuestionRevision<
-  SaveQuestionRevisionInput
->;
+export type PreparedSaveQuestionRevisionInput = PreparedQuestionRevision<SaveQuestionRevisionInput>;
 
-type PreparedVariantQuestionRevisionInput = PreparedQuestionRevision<
-  SaveVariantQuestionRevisionInput
->;
+type PreparedVariantQuestionRevisionInput =
+  PreparedQuestionRevision<SaveVariantQuestionRevisionInput>;
 
-export type QuestionRevisionHistoryEntry =
-  & {
-    readonly id: string;
-    readonly questionId: string;
-    readonly revision: number;
-    readonly note: string | null;
-    readonly createdAt: string;
-    readonly event: QuestionRevisionEvent;
-  }
-  & (
-    | {
-      readonly draftState: 'published';
+export type QuestionRevisionHistoryEntry = {
+  readonly id: string;
+  readonly questionId: string;
+  readonly revision: number;
+  readonly note: string | null;
+  readonly createdAt: string;
+  readonly event: QuestionRevisionEvent;
+} & (
+  | {
+      readonly draftState: "published";
       readonly publishedAt: string;
     }
-    | {
-      readonly draftState: 'draft' | 'ready';
+  | {
+      readonly draftState: "draft" | "ready";
       readonly publishedAt: null;
     }
-  );
+);
 
 /** One consistent, tenant-scoped history aggregate for the item detail page. */
 export type QuestionRevisionHistory = {
@@ -200,26 +195,29 @@ export async function saveVariantQuestionRevisionInTransaction(
   targetType: QuestionTypeId,
 ) {
   const prepared = openPreparedQuestionRevision(input);
-  const rows = await tx.select({
-    body: questionRevisions.body,
-    qtiXml: questionRevisions.qtiXml,
-    provenance: questionRevisions.provenance,
-  })
+  const rows = await tx
+    .select({
+      body: questionRevisions.body,
+      qtiXml: questionRevisions.qtiXml,
+      provenance: questionRevisions.provenance,
+    })
     .from(questionRevisions)
     .innerJoin(questions, eq(questions.id, questionRevisions.questionId))
-    .where(and(
-      eq(questionRevisions.questionId, source.questionId),
-      eq(questionRevisions.revision, source.revision),
-      eq(questionRevisions.tenantId, ctx.tenantId),
-      eq(questions.tenantId, ctx.tenantId),
-    ))
+    .where(
+      and(
+        eq(questionRevisions.questionId, source.questionId),
+        eq(questionRevisions.revision, source.revision),
+        eq(questionRevisions.tenantId, ctx.tenantId),
+        eq(questions.tenantId, ctx.tenantId),
+      ),
+    )
     .limit(1);
   if (!rows.length) throw new VariantQuestionSourceNotFoundError();
 
-  const sourceDraft = parseQuestionVariantDraft(rows[0].body, 'source');
+  const sourceDraft = parseQuestionVariantDraft(rows[0].body, "source");
   const targetDraft = parseQuestionVariantDraft(
     projectJsonPersistenceObject(prepared.body),
-    'target',
+    "target",
   );
   if (!compatibleVariantTypes(sourceDraft).includes(targetDraft.type)) {
     throw new IncompatibleQuestionVariantError(sourceDraft.type, targetDraft.type);
@@ -231,17 +229,18 @@ export async function saveVariantQuestionRevisionInTransaction(
   if (sameType && rows[0].qtiXml === null) throw new VariantQuestionContentMismatchError();
   assertVariantPublication(prepared, targetDraft, targetType, sameType ? rows[0].qtiXml : null);
   const provenance: VariantQuestionProvenanceCommand = {
-    _tag: 'Variant',
+    _tag: "Variant",
     contentBasis: sameType
       ? parseQuestionProvenanceEntry(rows[0].provenance).event.contentBasis
-      : 'qflow',
+      : "qflow",
     origin: {
-      _tag: 'Variant',
+      _tag: "Variant",
       source,
       transformation: {
-        kind: sourceDraft.type === targetDraft.type
-          ? 'construct_preserving_variant'
-          : 'compatible_type_transform',
+        kind:
+          sourceDraft.type === targetDraft.type
+            ? "construct_preserving_variant"
+            : "compatible_type_transform",
         fromType: sourceDraft.type,
         toType: targetDraft.type,
       },
@@ -257,13 +256,13 @@ function assertVariantPublication(
   sourceXml: string | null,
 ): void {
   const identifier = input.metadata?.identifier;
-  if (typeof identifier !== 'string' || !identifier) {
+  if (typeof identifier !== "string" || !identifier) {
     throw new VariantQuestionContentMismatchError();
   }
   const expectedMetadata = {
     identifier,
     type: targetType,
-    responseMode: targetDraft.responseMode ?? 'all_or_nothing',
+    responseMode: targetDraft.responseMode ?? "all_or_nothing",
     preservedSourceXml: sourceXml !== null,
   };
   if (
@@ -281,7 +280,7 @@ function assertVariantPublication(
   if (!prepared.ok) throw new VariantQuestionContentMismatchError();
   const built = buildItemXmlFromPreparedDraft(prepared.prepared, {
     identifier,
-    scoring: targetDraft.responseMode === 'partial' ? 'map_response' : 'match_correct',
+    scoring: targetDraft.responseMode === "partial" ? "map_response" : "match_correct",
   });
   if (!built.ok || built.xml !== input.qtiXml) {
     throw new VariantQuestionContentMismatchError();
@@ -291,24 +290,27 @@ function assertVariantPublication(
 /** Raised when the exact source revision for a requested variant is unavailable. */
 export class VariantQuestionSourceNotFoundError extends Error {
   constructor() {
-    super('Variant source question revision not found.');
-    this.name = 'VariantQuestionSourceNotFoundError';
+    super("Variant source question revision not found.");
+    this.name = "VariantQuestionSourceNotFoundError";
   }
 }
 
 /** Raised when a requested type transform would change the question construct. */
 export class IncompatibleQuestionVariantError extends Error {
-  constructor(readonly fromType: QuestionTypeId, readonly toType: QuestionTypeId) {
+  constructor(
+    readonly fromType: QuestionTypeId,
+    readonly toType: QuestionTypeId,
+  ) {
     super(`No construct-preserving transform exists from ${fromType} to ${toType}.`);
-    this.name = 'IncompatibleQuestionVariantError';
+    this.name = "IncompatibleQuestionVariantError";
   }
 }
 
 /** Raised when caller-supplied target content is not the exact server-owned variant. */
 export class VariantQuestionContentMismatchError extends Error {
   constructor() {
-    super('QFlowLearn could not verify this variant against its source revision.');
-    this.name = 'VariantQuestionContentMismatchError';
+    super("QFlowLearn could not verify this variant against its source revision.");
+    this.name = "VariantQuestionContentMismatchError";
   }
 }
 
@@ -317,14 +319,15 @@ export async function getQuestionMeta(
   id: string,
 ): Promise<QuestionMeta | null> {
   const tenantId = ctx.tenantId;
-  const row = await db.select({
-    id: questions.id,
-    title: questions.title,
-    tags: questions.tags,
-    updatedAt: questions.updatedAt,
-    latestRevision: questionRevisions.revision,
-    body: questionRevisions.body,
-  })
+  const row = await db
+    .select({
+      id: questions.id,
+      title: questions.title,
+      tags: questions.tags,
+      updatedAt: questions.updatedAt,
+      latestRevision: questionRevisions.revision,
+      body: questionRevisions.body,
+    })
     .from(questions)
     .leftJoin(questionRevisions, eq(questionRevisions.id, questions.latestRevisionId))
     .where(and(eq(questions.id, id), eq(questions.tenantId, tenantId)))
@@ -363,7 +366,9 @@ export async function getQuestionRevision(
     eq(questionRevisions.tenantId, tenantId),
   ];
   if (revision !== undefined) conditions.push(eq(questionRevisions.revision, revision));
-  const rows = await db.select().from(questionRevisions)
+  const rows = await db
+    .select()
+    .from(questionRevisions)
     .where(and(...conditions))
     .orderBy(desc(questionRevisions.revision))
     .limit(1);
@@ -378,16 +383,18 @@ export async function getQuestionPublicationBaseline(
   ctx: RequestContext,
   questionId: string,
 ): Promise<QuestionPublicationBaseline | null> {
-  const rows = await db.select({
-    questionId: questions.id,
-    title: questions.title,
-    tags: questions.tags,
-    revisionId: questionRevisions.id,
-    revision: questionRevisions.revision,
-    qtiXml: questionRevisions.qtiXml,
-    draftState: questionRevisions.draftState,
-    provenance: questionRevisions.provenance,
-  }).from(questions)
+  const rows = await db
+    .select({
+      questionId: questions.id,
+      title: questions.title,
+      tags: questions.tags,
+      revisionId: questionRevisions.id,
+      revision: questionRevisions.revision,
+      qtiXml: questionRevisions.qtiXml,
+      draftState: questionRevisions.draftState,
+      provenance: questionRevisions.provenance,
+    })
+    .from(questions)
     .leftJoin(
       questionRevisions,
       and(
@@ -406,18 +413,20 @@ export async function getQuestionRevisionPublicationSource(
   ctx: RequestContext,
   revisionId: string,
 ): Promise<QuestionRevisionPublicationSource | null> {
-  const rows = await db.select({
-    questionId: questions.id,
-    title: questions.title,
-    tags: questions.tags,
-    latestRevisionId: questions.latestRevisionId,
-    lifecycle: questions.lifecycleState,
-    revisionId: questionRevisions.id,
-    revision: questionRevisions.revision,
-    qtiXml: questionRevisions.qtiXml,
-    draftState: questionRevisions.draftState,
-    provenance: questionRevisions.provenance,
-  }).from(questionRevisions)
+  const rows = await db
+    .select({
+      questionId: questions.id,
+      title: questions.title,
+      tags: questions.tags,
+      latestRevisionId: questions.latestRevisionId,
+      lifecycle: questions.lifecycleState,
+      revisionId: questionRevisions.id,
+      revision: questionRevisions.revision,
+      qtiXml: questionRevisions.qtiXml,
+      draftState: questionRevisions.draftState,
+      provenance: questionRevisions.provenance,
+    })
+    .from(questionRevisions)
     .innerJoin(
       questions,
       and(
@@ -425,14 +434,11 @@ export async function getQuestionRevisionPublicationSource(
         eq(questions.tenantId, questionRevisions.tenantId),
       ),
     )
-    .where(and(
-      eq(questionRevisions.id, revisionId),
-      eq(questionRevisions.tenantId, ctx.tenantId),
-    ))
+    .where(and(eq(questionRevisions.id, revisionId), eq(questionRevisions.tenantId, ctx.tenantId)))
     .limit(1);
   if (!rows.length) return null;
   const row = rows[0];
-  if (!row.latestRevisionId) throw new Error('Question is missing its latest revision.');
+  if (!row.latestRevisionId) throw new Error("Question is missing its latest revision.");
   return {
     baseline: parseQuestionPublicationBaseline(row),
     latestRevisionId: row.latestRevisionId,
@@ -451,10 +457,13 @@ function parseQuestionPublicationBaseline(row: {
   readonly provenance: Record<string, unknown> | null;
 }): QuestionPublicationBaseline {
   if (
-    !row.revisionId || row.revision === null || row.qtiXml === null || row.provenance === null ||
-    row.draftState !== 'published'
+    !row.revisionId ||
+    row.revision === null ||
+    row.qtiXml === null ||
+    row.provenance === null ||
+    row.draftState !== "published"
   ) {
-    throw new Error('Question is missing its current published revision.');
+    throw new Error("Question is missing its current published revision.");
   }
   const entry = parseQuestionProvenanceEntry(row.provenance);
   validatePagedProvenanceEntry(row.revision, entry);
@@ -473,7 +482,7 @@ function parseQuestionPublicationBaseline(row: {
 
 function parseQuestionLifecycleState(value: string): QuestionLifecycleState {
   const state = QUESTION_LIFECYCLE_STATES.find((candidate) => candidate === value);
-  if (!state) throw new Error('Question lifecycle state is invalid.');
+  if (!state) throw new Error("Question lifecycle state is invalid.");
   return state;
 }
 
@@ -484,17 +493,20 @@ export async function getQuestionRevisionSnapshot(
   revision: number,
   conn: DbReadConnection = db,
 ): Promise<{ readonly body: Record<string, unknown>; readonly qtiXml: string } | null> {
-  const [row] = await conn.select({
-    body: questionRevisions.body,
-    qtiXml: questionRevisions.qtiXml,
-  }).from(questionRevisions)
+  const [row] = await conn
+    .select({
+      body: questionRevisions.body,
+      qtiXml: questionRevisions.qtiXml,
+    })
+    .from(questionRevisions)
     .where(
       and(
         eq(questionRevisions.questionId, questionId),
         eq(questionRevisions.revision, revision),
         eq(questionRevisions.tenantId, ctx.tenantId),
       ),
-    ).limit(1);
+    )
+    .limit(1);
   return row ?? null;
 }
 
@@ -529,20 +541,24 @@ export async function getQuestionRevisionHistory(
     provenance: questionRevisions.provenance,
   } as const;
   const [firstRows, latestRows, pageRows] = await Promise.all([
-    conn.select({ revision: questionRevisions.revision, provenance: questionRevisions.provenance })
+    conn
+      .select({ revision: questionRevisions.revision, provenance: questionRevisions.provenance })
       .from(questionRevisions)
-      .where(and(
-        eq(questionRevisions.questionId, questionId),
-        eq(questionRevisions.revision, 1),
-        eq(questionRevisions.tenantId, ctx.tenantId),
-      ))
+      .where(
+        and(
+          eq(questionRevisions.questionId, questionId),
+          eq(questionRevisions.revision, 1),
+          eq(questionRevisions.tenantId, ctx.tenantId),
+        ),
+      )
       .limit(1),
-    conn.select({
-      revision: questionRevisions.revision,
-      qtiXml: questionRevisions.qtiXml,
-      body: questionRevisions.body,
-      provenance: questionRevisions.provenance,
-    })
+    conn
+      .select({
+        revision: questionRevisions.revision,
+        qtiXml: questionRevisions.qtiXml,
+        body: questionRevisions.body,
+        provenance: questionRevisions.provenance,
+      })
       .from(questions)
       .innerJoin(
         questionRevisions,
@@ -553,21 +569,23 @@ export async function getQuestionRevisionHistory(
       )
       .where(and(eq(questions.id, questionId), eq(questions.tenantId, ctx.tenantId)))
       .limit(1),
-    conn.select(historyColumns)
+    conn
+      .select(historyColumns)
       .from(questionRevisions)
       .where(and(...pageConditions))
       .orderBy(desc(questionRevisions.revision))
       .limit(QUESTION_REVISION_HISTORY_PAGE_SIZE + 1),
   ]);
   if (latestRows.length === 0) return null;
-  if (firstRows.length !== 1) throw new Error('Question history is missing its first revision.');
+  if (firstRows.length !== 1) throw new Error("Question history is missing its first revision.");
   const firstRevision = firstRows[0];
   const firstEntry = parseQuestionProvenanceEntry(firstRevision.provenance);
   if (
-    Number(firstRevision.revision) !== 1 || firstEntry.event.operation !== 'created' ||
-    !('origin' in firstEntry)
+    Number(firstRevision.revision) !== 1 ||
+    firstEntry.event.operation !== "created" ||
+    !("origin" in firstEntry)
   ) {
-    throw new Error('Question history has an invalid first revision.');
+    throw new Error("Question history has an invalid first revision.");
   }
   const hasOlderRevisions = pageRows.length > QUESTION_REVISION_HISTORY_PAGE_SIZE;
   const page = pageRows.slice(0, QUESTION_REVISION_HISTORY_PAGE_SIZE);
@@ -592,25 +610,23 @@ export async function getQuestionRevisionHistory(
     },
     revisions,
     beforeRevision: options.beforeRevision ?? null,
-    nextBeforeRevision: hasOlderRevisions ? revisions.at(-1)?.revision ?? null : null,
+    nextBeforeRevision: hasOlderRevisions ? (revisions.at(-1)?.revision ?? null) : null,
   };
 }
 
-function validatePagedProvenanceEntry(
-  revision: number,
-  entry: QuestionProvenanceEntry,
-): void {
+function validatePagedProvenanceEntry(revision: number, entry: QuestionProvenanceEntry): void {
   if (revision === 1) {
-    if (entry.event.operation !== 'created' || !('origin' in entry)) {
-      throw new Error('Question history has an invalid first revision.');
+    if (entry.event.operation !== "created" || !("origin" in entry)) {
+      throw new Error("Question history has an invalid first revision.");
     }
     return;
   }
   if (
-    entry.event.operation === 'created' || 'origin' in entry ||
+    entry.event.operation === "created" ||
+    "origin" in entry ||
     entry.event.parentRevision !== revision - 1
   ) {
-    throw new Error('Question history contains a contradictory revision.');
+    throw new Error("Question history contains a contradictory revision.");
   }
 }
 
@@ -618,15 +634,18 @@ async function loadQuestionProvenanceHistory(
   ctx: RequestContext,
   questionId: string,
 ): Promise<ParsedQuestionProvenanceHistory> {
-  const rows = await db.select({
-    revision: questionRevisions.revision,
-    provenance: questionRevisions.provenance,
-  })
+  const rows = await db
+    .select({
+      revision: questionRevisions.revision,
+      provenance: questionRevisions.provenance,
+    })
     .from(questionRevisions)
-    .where(and(
-      eq(questionRevisions.questionId, questionId),
-      eq(questionRevisions.tenantId, ctx.tenantId),
-    ));
+    .where(
+      and(
+        eq(questionRevisions.questionId, questionId),
+        eq(questionRevisions.tenantId, ctx.tenantId),
+      ),
+    );
   return parseQuestionProvenanceHistory(rows);
 }
 
@@ -635,14 +654,14 @@ function requireProvenanceEntry(
   revision: number,
 ): QuestionProvenanceEntry {
   const entry = history.entries.get(revision);
-  if (!entry) throw new Error('Question history contains a missing revision.');
+  if (!entry) throw new Error("Question history contains a missing revision.");
   return entry;
 }
 
 function mapMetaRow(row: any): QuestionMeta {
   return {
     id: row.id,
-    title: row.title ?? 'Untitled',
+    title: row.title ?? "Untitled",
     tags: Array.isArray(row.tags) ? row.tags : [],
     latestRevision: Number(row.latestRevision ?? 0),
     updatedAt: toIso(row.updatedAt),
@@ -652,14 +671,15 @@ function mapMetaRow(row: any): QuestionMeta {
 
 async function selectQuestionMetaRows(ctx: RequestContext, ids: string[]) {
   if (!ids.length) return [];
-  return await db.select({
-    id: questions.id,
-    title: questions.title,
-    tags: questions.tags,
-    updatedAt: questions.updatedAt,
-    latestRevision: questionRevisions.revision,
-    body: questionRevisions.body,
-  })
+  return await db
+    .select({
+      id: questions.id,
+      title: questions.title,
+      tags: questions.tags,
+      updatedAt: questions.updatedAt,
+      latestRevision: questionRevisions.revision,
+      body: questionRevisions.body,
+    })
     .from(questions)
     .leftJoin(questionRevisions, eq(questionRevisions.id, questions.latestRevisionId))
     .where(and(eq(questions.tenantId, ctx.tenantId), inArray(questions.id, ids)));
@@ -667,15 +687,18 @@ async function selectQuestionMetaRows(ctx: RequestContext, ids: string[]) {
 
 type QuestionRevisionRow = typeof questionRevisions.$inferSelect;
 
-function mapHistoryRow(row: {
-  readonly id: string;
-  readonly questionId: string;
-  readonly revision: number;
-  readonly note: string | null;
-  readonly createdAt: Date;
-  readonly publishedAt: Date | null;
-  readonly draftState: string;
-}, provenance: QuestionProvenanceEntry): QuestionRevisionHistoryEntry {
+function mapHistoryRow(
+  row: {
+    readonly id: string;
+    readonly questionId: string;
+    readonly revision: number;
+    readonly note: string | null;
+    readonly createdAt: Date;
+    readonly publishedAt: Date | null;
+    readonly draftState: string;
+  },
+  provenance: QuestionProvenanceEntry,
+): QuestionRevisionHistoryEntry {
   const event = provenance.event;
   const createdAt = toIso(row.createdAt);
   const draftState = parseDraftState(row.draftState);
@@ -687,9 +710,9 @@ function mapHistoryRow(row: {
     createdAt,
     event,
   };
-  if (draftState === 'published') {
+  if (draftState === "published") {
     if (!row.publishedAt) {
-      throw new Error('Published question revision is missing its publication timestamp.');
+      throw new Error("Published question revision is missing its publication timestamp.");
     }
     return {
       ...base,
@@ -698,7 +721,7 @@ function mapHistoryRow(row: {
     };
   }
   if (row.publishedAt) {
-    throw new Error('Unpublished question revision cannot have a publication timestamp.');
+    throw new Error("Unpublished question revision cannot have a publication timestamp.");
   }
   return { ...base, draftState, publishedAt: null };
 }
@@ -710,10 +733,10 @@ function mapRevisionRow(
   const provenance = requireProvenanceEntry(history, row.revision);
   const draftState = parseDraftState(row.draftState);
   if (
-    (draftState === 'published' && !row.publishedAt) ||
-    (draftState !== 'published' && row.publishedAt)
+    (draftState === "published" && !row.publishedAt) ||
+    (draftState !== "published" && row.publishedAt)
   ) {
-    throw new Error('Question revision contains contradictory publication timestamps.');
+    throw new Error("Question revision contains contradictory publication timestamps.");
   }
   return {
     id: row.id,
@@ -734,11 +757,11 @@ function mapRevisionRow(
   };
 }
 
-function parseDraftState(value: string): QuestionRevisionRecord['draftState'] {
-  if (value === 'draft' || value === 'ready' || value === 'published') return value;
+function parseDraftState(value: string): QuestionRevisionRecord["draftState"] {
+  if (value === "draft" || value === "ready" || value === "published") return value;
   throw new Error(`Unsupported question revision state: ${value}`);
 }
 
 function toIso(value: unknown): string {
-  return parseTimestamp(value, 'Persisted timestamp is invalid.');
+  return parseTimestamp(value, "Persisted timestamp is invalid.");
 }

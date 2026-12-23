@@ -23,7 +23,7 @@ export function assessmentCanvasMoveBounds(
 ): ReadonlyMap<string, AssessmentCanvasMoveBounds> {
   const bounds = new Map<string, AssessmentCanvasMoveBounds>();
   const count = part.placements.length;
-  if (part.options?.navigationMode === 'linear') {
+  if (part.options?.navigationMode === "linear") {
     for (const [index, placement] of part.placements.entries()) {
       bounds.set(placement.id, { first: index, last: index });
     }
@@ -45,30 +45,33 @@ export function assessmentCanvasMoveBounds(
 export function moveAssessmentCanvasPlacement<P extends MovablePart>(
   parts: readonly P[],
   move: AssessmentCanvasMove,
-): { readonly ok: true; readonly parts: P[] } | {
-  readonly ok: false;
-  readonly reason: 'missing' | 'constrained' | 'position';
-} {
+):
+  | { readonly ok: true; readonly parts: P[] }
+  | {
+      readonly ok: false;
+      readonly reason: "missing" | "constrained" | "position";
+    } {
   const part = parts.find((entry) => entry.id === move.partId);
-  if (!part) return { ok: false, reason: 'missing' };
-  if (part.options?.navigationMode === 'linear') return { ok: false, reason: 'constrained' };
+  if (!part) return { ok: false, reason: "missing" };
+  if (part.options?.navigationMode === "linear") return { ok: false, reason: "constrained" };
   const from = part.placements.findIndex((entry) => entry.id === move.placementId);
-  if (from < 0) return { ok: false, reason: 'missing' };
+  if (from < 0) return { ok: false, reason: "missing" };
   if (
-    !Number.isSafeInteger(move.position) || move.position < 0 ||
+    !Number.isSafeInteger(move.position) ||
+    move.position < 0 ||
     move.position >= part.placements.length
   ) {
-    return { ok: false, reason: 'position' };
+    return { ok: false, reason: "position" };
   }
   const bounds = assessmentCanvasMoveBounds(part).get(move.placementId);
   if (!bounds || move.position < bounds.first || move.position > bounds.last) {
-    return { ok: false, reason: 'constrained' };
+    return { ok: false, reason: "constrained" };
   }
   const placements = [...part.placements];
   const [placement] = placements.splice(from, 1);
   placements.splice(move.position, 0, placement);
   return {
     ok: true,
-    parts: parts.map((entry) => entry.id === part.id ? { ...entry, placements } : entry),
+    parts: parts.map((entry) => (entry.id === part.id ? { ...entry, placements } : entry)),
   };
 }

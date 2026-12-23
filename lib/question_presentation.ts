@@ -1,17 +1,17 @@
-import type { Draft } from './types/draft.ts';
-import { createInlineChoiceMarkerHtml, standaloneInlineChoice } from './types/inline_choice.ts';
-import { isValidQtiIdentifier } from './qti_identifiers.ts';
+import type { Draft } from "./types/draft.ts";
+import { createInlineChoiceMarkerHtml, standaloneInlineChoice } from "./types/inline_choice.ts";
+import { isValidQtiIdentifier } from "./qti_identifiers.ts";
 
 /** The two interchangeable presentations for an ordinary single-answer question. */
-export type QuestionPresentationType = 'single_select' | 'inline_choice';
+export type QuestionPresentationType = "single_select" | "inline_choice";
 
 /** Why changing presentation would require discarding authored information. */
 export type QuestionPresentationBlock =
-  | 'structure'
-  | 'richAnswers'
-  | 'scoring'
-  | 'settings'
-  | 'imported';
+  | "structure"
+  | "richAnswers"
+  | "scoring"
+  | "settings"
+  | "imported";
 
 /** A presentation change preserves common metadata and only projects interaction fields. */
 export type QuestionPresentationResult =
@@ -20,25 +20,26 @@ export type QuestionPresentationResult =
 
 /** Classify and convert without mutating the source or inventing a correct answer. */
 export function changeQuestionPresentation(draft: Draft): QuestionPresentationResult {
-  if (draft.type !== 'single_select' && draft.type !== 'inline_choice') {
-    return { ok: false, reason: 'structure' };
+  if (draft.type !== "single_select" && draft.type !== "inline_choice") {
+    return { ok: false, reason: "structure" };
   }
   if (draft.preserveSourceXml || draft.importWarnings?.length) {
-    return { ok: false, reason: 'imported' };
+    return { ok: false, reason: "imported" };
   }
   if (
     draft.customResponseProcessingXml ||
-    (draft.responseMode && draft.responseMode !== 'all_or_nothing')
+    (draft.responseMode && draft.responseMode !== "all_or_nothing")
   ) {
-    return { ok: false, reason: 'scoring' };
+    return { ok: false, reason: "scoring" };
   }
   if (
     draft.answerMasking ||
     Object.values(draft.sharedVocabulary ?? {}).some((value) => value !== undefined) ||
-    draft.minChoicesMessage || draft.maxChoicesMessage ||
-    (draft.responseIdentifier && draft.responseIdentifier !== 'RESPONSE')
+    draft.minChoicesMessage ||
+    draft.maxChoicesMessage ||
+    (draft.responseIdentifier && draft.responseIdentifier !== "RESPONSE")
   ) {
-    return { ok: false, reason: 'settings' };
+    return { ok: false, reason: "settings" };
   }
   const {
     choices,
@@ -52,42 +53,43 @@ export function changeQuestionPresentation(draft: Draft): QuestionPresentationRe
     responseIdentifier: _responseIdentifier,
     ...common
   } = draft;
-  if (draft.type === 'single_select') {
+  if (draft.type === "single_select") {
     if (
       (minChoices !== undefined && minChoices !== 0 && minChoices !== 1) ||
       (maxChoices !== undefined && maxChoices !== 1) ||
-      (minChoices === 0 && required === true) || (minChoices === 1 && required === false)
+      (minChoices === 0 && required === true) ||
+      (minChoices === 1 && required === false)
     ) {
-      return { ok: false, reason: 'settings' };
+      return { ok: false, reason: "settings" };
     }
-    if (!choices?.length || (draft.bodyHtml ?? '').includes('data-qti-inline-choice')) {
-      return { ok: false, reason: 'structure' };
+    if (!choices?.length || (draft.bodyHtml ?? "").includes("data-qti-inline-choice")) {
+      return { ok: false, reason: "structure" };
     }
-    if (choices.some((choice) => choice.html?.trim() || choice.kind === 'image' || choice.imgSrc)) {
-      return { ok: false, reason: 'richAnswers' };
+    if (choices.some((choice) => choice.html?.trim() || choice.kind === "image" || choice.imgSrc)) {
+      return { ok: false, reason: "richAnswers" };
     }
     if (
-      choices.some((choice) =>
-        choice.label || choice.matchMax !== undefined || (choice.fixed && !shuffle)
+      choices.some(
+        (choice) => choice.label || choice.matchMax !== undefined || (choice.fixed && !shuffle),
       )
     ) {
-      return { ok: false, reason: 'settings' };
+      return { ok: false, reason: "settings" };
     }
-    if (!validOptions(choices)) return { ok: false, reason: 'structure' };
+    if (!validOptions(choices)) return { ok: false, reason: "structure" };
     const slot = {
-      id: 'RESPONSE',
-      label: 'RESPONSE',
+      id: "RESPONSE",
+      label: "RESPONSE",
       options: choices,
       correctId,
       shuffle,
-      required: minChoices === undefined ? required ?? true : minChoices === 1,
+      required: minChoices === undefined ? (required ?? true) : minChoices === 1,
     };
     return {
       ok: true,
       draft: {
         ...common,
-        type: 'inline_choice',
-        bodyHtml: `${draft.bodyHtml ?? ''}<p>${createInlineChoiceMarkerHtml(slot)}</p>`,
+        type: "inline_choice",
+        bodyHtml: `${draft.bodyHtml ?? ""}<p>${createInlineChoiceMarkerHtml(slot)}</p>`,
         inlineChoices: [slot],
       },
     };
@@ -96,29 +98,31 @@ export function changeQuestionPresentation(draft: Draft): QuestionPresentationRe
     bodyHtml: draft.bodyHtml,
     inlineChoices: inlineChoices ?? [],
   });
-  if (!standalone) return { ok: false, reason: 'structure' };
+  if (!standalone) return { ok: false, reason: "structure" };
   const { slot } = standalone;
   if (
-    slot.id !== 'RESPONSE' || slot.widthClass || slot.writingOrientation ||
+    slot.id !== "RESPONSE" ||
+    slot.widthClass ||
+    slot.writingOrientation ||
     slot.options.some((option) => option.fixed && !slot.shuffle)
   ) {
-    return { ok: false, reason: 'settings' };
+    return { ok: false, reason: "settings" };
   }
   if (slot.options.some((option) => option.score !== undefined)) {
-    return { ok: false, reason: 'scoring' };
+    return { ok: false, reason: "scoring" };
   }
   if (slot.options.some((option) => option.html?.trim())) {
-    return { ok: false, reason: 'richAnswers' };
+    return { ok: false, reason: "richAnswers" };
   }
-  if (!validOptions(slot.options)) return { ok: false, reason: 'structure' };
+  if (!validOptions(slot.options)) return { ok: false, reason: "structure" };
   return {
     ok: true,
     draft: {
       ...common,
-      type: 'single_select',
+      type: "single_select",
       bodyHtml: standalone.questionHtml,
       choices: slot.options,
-      correctId: slot.correctId ?? '',
+      correctId: slot.correctId ?? "",
       shuffle: slot.shuffle,
       required: slot.required ?? false,
     },
@@ -126,28 +130,30 @@ export function changeQuestionPresentation(draft: Draft): QuestionPresentationRe
 }
 
 function validOptions(options: readonly { readonly id: string }[]): boolean {
-  return options.every((option) => isValidQtiIdentifier(option.id)) &&
-    new Set(options.map((option) => option.id)).size === options.length;
+  return (
+    options.every((option) => isValidQtiIdentifier(option.id)) &&
+    new Set(options.map((option) => option.id)).size === options.length
+  );
 }
 
 const interactionFields = [
-  'type',
-  'bodyHtml',
-  'choices',
-  'correctId',
-  'inlineChoices',
-  'shuffle',
-  'required',
-  'minChoices',
-  'maxChoices',
-  'answerMasking',
-  'responseIdentifier',
+  "type",
+  "bodyHtml",
+  "choices",
+  "correctId",
+  "inlineChoices",
+  "shuffle",
+  "required",
+  "minChoices",
+  "maxChoices",
+  "answerMasking",
+  "responseIdentifier",
 ] as const;
 
 /** Local interaction history, deliberately excluding title, prompt and common metadata. */
 export type QuestionPresentationHistory = {
-  readonly before: Pick<Draft, typeof interactionFields[number]>;
-  readonly after: Pick<Draft, typeof interactionFields[number]>;
+  readonly before: Pick<Draft, (typeof interactionFields)[number]>;
+  readonly after: Pick<Draft, (typeof interactionFields)[number]>;
 };
 
 /** Capture only fields owned by the presentation transition for a local Undo operation. */
@@ -158,7 +164,8 @@ export function questionPresentationHistory(
   const project = (draft: Draft) =>
     Object.fromEntries(
       interactionFields
-        .filter((field) => Object.hasOwn(draft, field)).map((field) => [field, draft[field]]),
+        .filter((field) => Object.hasOwn(draft, field))
+        .map((field) => [field, draft[field]]),
     );
   return { before: project(before), after: project(after) };
 }
@@ -168,12 +175,12 @@ export function undoQuestionPresentation(
   current: Draft,
   history: QuestionPresentationHistory,
 ): QuestionPresentationResult {
-  if (current.type !== history.after.type) return { ok: false, reason: 'structure' };
+  if (current.type !== history.after.type) return { ok: false, reason: "structure" };
   const converted = changeQuestionPresentation(current);
   if (!converted.ok) return converted;
-  const fields = interactionFields.filter((field) => field !== 'bodyHtml' && field !== 'type');
-  const unchangedInteraction = fields.every((field) =>
-    JSON.stringify(current[field]) === JSON.stringify(history.after[field])
+  const fields = interactionFields.filter((field) => field !== "bodyHtml" && field !== "type");
+  const unchangedInteraction = fields.every(
+    (field) => JSON.stringify(current[field]) === JSON.stringify(history.after[field]),
   );
   const result = { ...converted.draft };
   if (unchangedInteraction) {
@@ -184,8 +191,8 @@ export function undoQuestionPresentation(
     }
   }
   if (current.bodyHtml === history.after.bodyHtml) {
-    if (Object.hasOwn(history.before, 'bodyHtml')) result.bodyHtml = history.before.bodyHtml;
-    else Reflect.deleteProperty(result, 'bodyHtml');
+    if (Object.hasOwn(history.before, "bodyHtml")) result.bodyHtml = history.before.bodyHtml;
+    else Reflect.deleteProperty(result, "bodyHtml");
   }
   return { ok: true, draft: result };
 }

@@ -1,26 +1,26 @@
-import { expect, test as testCase } from 'vitest';
+import { expect, test as testCase } from "vitest";
 
-import * as _fs from 'node:fs/promises';
+import * as _fs from "node:fs/promises";
 
-import { determineItemReadiness } from '../lib/import/migration_analysis.ts';
-import type { ImportResult } from '../lib/import/types.ts';
-import { qti12Adapter } from '../lib/import/adapters/qti12.ts';
+import { determineItemReadiness } from "../lib/import/migration_analysis.ts";
+import type { ImportResult } from "../lib/import/types.ts";
+import { qti12Adapter } from "../lib/import/adapters/qti12.ts";
 
-testCase('QTI 1.2 import: Canvas partial-credit scoring requires manual review', async () => {
+testCase("QTI 1.2 import: Canvas partial-credit scoring requires manual review", async () => {
   const bytes = await _fs.readFile(
-    new URL('fixtures/import/canvas/canvas_matching_question.xml', import.meta.url),
+    new URL("fixtures/import/canvas/canvas_matching_question.xml", import.meta.url),
   );
   const result = await qti12Adapter.parse({
-    filename: 'canvas_matching_question.xml',
+    filename: "canvas_matching_question.xml",
     bytes,
-    mime: 'application/xml',
+    mime: "application/xml",
   });
 
   expect(result.items.length).toStrictEqual(1);
   assertUnsupportedScoring(result);
 });
 
-testCase('QTI 1.2 import: Sakai feedback labels do not invent correct answers', async () => {
+testCase("QTI 1.2 import: Sakai feedback labels do not invent correct answers", async () => {
   const xml = `<?xml version="1.0" encoding="UTF-8"?>
 <questestinterop>
   <assessment title="Sakai Sample">
@@ -64,16 +64,16 @@ testCase('QTI 1.2 import: Sakai feedback labels do not invent correct answers', 
 </questestinterop>`;
 
   const result = await qti12Adapter.parse({
-    filename: 'sakai_qti12.xml',
+    filename: "sakai_qti12.xml",
     bytes: new TextEncoder().encode(xml),
-    mime: 'application/xml',
+    mime: "application/xml",
   });
 
   expect(result.items.length).toStrictEqual(1);
   assertUnsupportedScoring(result);
 });
 
-testCase('QTI 1.2 import: Sakai additive matching scoring requires manual review', async () => {
+testCase("QTI 1.2 import: Sakai additive matching scoring requires manual review", async () => {
   const xml = `<?xml version="1.0" encoding="UTF-8"?>
 <questestinterop>
   <assessment title="Sakai Matching">
@@ -113,16 +113,16 @@ testCase('QTI 1.2 import: Sakai additive matching scoring requires manual review
 </questestinterop>`;
 
   const result = await qti12Adapter.parse({
-    filename: 'sakai_matching_group.xml',
+    filename: "sakai_matching_group.xml",
     bytes: new TextEncoder().encode(xml),
-    mime: 'application/xml',
+    mime: "application/xml",
   });
 
   expect(result.items.length).toStrictEqual(1);
   assertUnsupportedScoring(result);
 });
 
-testCase('QTI 1.2 import: Sakai audio recording maps to upload draft', async () => {
+testCase("QTI 1.2 import: Sakai audio recording maps to upload draft", async () => {
   const xml = `<?xml version="1.0" encoding="UTF-8"?>
 <questestinterop>
   <assessment title="Sakai Audio">
@@ -152,57 +152,59 @@ testCase('QTI 1.2 import: Sakai audio recording maps to upload draft', async () 
 </questestinterop>`;
 
   const result = await qti12Adapter.parse({
-    filename: 'sakai_audio.xml',
+    filename: "sakai_audio.xml",
     bytes: new TextEncoder().encode(xml),
-    mime: 'application/xml',
+    mime: "application/xml",
   });
 
   expect(result.items.length).toStrictEqual(1);
-  expect(result.items[0].draft.type).toStrictEqual('extended_text');
-  expect(result.warnings?.some((w) => w.code === 'UNSUPPORTED_ITEM_STUBBED') ?? false)
-    .toStrictEqual(true);
+  expect(result.items[0].draft.type).toStrictEqual("extended_text");
+  expect(
+    result.warnings?.some((w) => w.code === "UNSUPPORTED_ITEM_STUBBED") ?? false,
+  ).toStrictEqual(true);
 
   const draft = result.items[0].draft as unknown as {
     responseIdentifier?: string;
     bodyHtml?: string;
   };
-  expect(draft.responseIdentifier).toStrictEqual('RESPONSE');
-  expect(draft.bodyHtml ?? '').toContain('manual migration review');
+  expect(draft.responseIdentifier).toStrictEqual("RESPONSE");
+  expect(draft.bodyHtml ?? "").toContain("manual migration review");
 });
 
-testCase('QTI 1.2 import: ILIAS unsupported scoring does not guess correct answers', async () => {
+testCase("QTI 1.2 import: ILIAS unsupported scoring does not guess correct answers", async () => {
   const bytes = await _fs.readFile(
-    new URL('fixtures/import/ilias/QuestionPool_test.txt.ilias.xml', import.meta.url),
+    new URL("fixtures/import/ilias/QuestionPool_test.txt.ilias.xml", import.meta.url),
   );
   const result = await qti12Adapter.parse({
-    filename: 'QuestionPool_test.txt.ilias.xml',
+    filename: "QuestionPool_test.txt.ilias.xml",
     bytes,
-    mime: 'application/xml',
+    mime: "application/xml",
   });
 
   expect(result.items.length).toStrictEqual(9);
   for (const item of result.items) {
-    expect(item.draft.type).toStrictEqual('extended_text');
-    expect(item.xml).toContain('manual migration review');
-    expect(item.xml.includes('<qti-correct-response>')).toStrictEqual(false);
+    expect(item.draft.type).toStrictEqual("extended_text");
+    expect(item.xml).toContain("manual migration review");
+    expect(item.xml.includes("<qti-correct-response>")).toStrictEqual(false);
   }
-  expect(result.warnings?.some((w) => w.code === 'QTI12_COMPOSITE_RESPONSES_UNSUPPORTED'))
-    .toStrictEqual(true);
-  expect(result.warnings?.some((w) => w.code === 'QTI12_MATERIAL_NOT_PRESERVED')).toStrictEqual(
+  expect(
+    result.warnings?.some((w) => w.code === "QTI12_COMPOSITE_RESPONSES_UNSUPPORTED"),
+  ).toStrictEqual(true);
+  expect(result.warnings?.some((w) => w.code === "QTI12_MATERIAL_NOT_PRESERVED")).toStrictEqual(
     true,
   );
   assertUnsupportedScoring(result);
 });
 
-testCase('QTI 1.2 import: BOM-prefixed XML is parsed successfully', async () => {
+testCase("QTI 1.2 import: BOM-prefixed XML is parsed successfully", async () => {
   const base = await _fs.readFile(
-    new URL('fixtures/import/canvas/canvas_matching_question.xml', import.meta.url),
-    'utf8',
+    new URL("fixtures/import/canvas/canvas_matching_question.xml", import.meta.url),
+    "utf8",
   );
   const result = await qti12Adapter.parse({
-    filename: 'canvas_matching_bom.xml',
+    filename: "canvas_matching_bom.xml",
     bytes: new TextEncoder().encode(`\uFEFF${base}`),
-    mime: 'application/xml',
+    mime: "application/xml",
   });
 
   expect(result.items.length).toStrictEqual(1);
@@ -210,16 +212,16 @@ testCase('QTI 1.2 import: BOM-prefixed XML is parsed successfully', async () => 
 });
 
 testCase(
-  'QTI 1.2 import: leading whitespace before XML declaration is parsed successfully',
+  "QTI 1.2 import: leading whitespace before XML declaration is parsed successfully",
   async () => {
     const base = await _fs.readFile(
-      new URL('fixtures/import/canvas/canvas_matching_question.xml', import.meta.url),
-      'utf8',
+      new URL("fixtures/import/canvas/canvas_matching_question.xml", import.meta.url),
+      "utf8",
     );
     const result = await qti12Adapter.parse({
-      filename: 'canvas_matching_leading_whitespace.xml',
+      filename: "canvas_matching_leading_whitespace.xml",
       bytes: new TextEncoder().encode(`\n\n  ${base}`),
-      mime: 'application/xml',
+      mime: "application/xml",
     });
 
     expect(result.items.length).toStrictEqual(1);
@@ -228,7 +230,7 @@ testCase(
 );
 
 testCase(
-  'QTI 1.2 import: Blackboard unsupported score expression does not guess a choice',
+  "QTI 1.2 import: Blackboard unsupported score expression does not guess a choice",
   async () => {
     const xml = `<?xml version="1.0" encoding="UTF-8"?>
 <questestinterop>
@@ -263,9 +265,9 @@ testCase(
 </questestinterop>`;
 
     const result = await qti12Adapter.parse({
-      filename: 'blackboard_generic_respident.xml',
+      filename: "blackboard_generic_respident.xml",
       bytes: new TextEncoder().encode(xml),
-      mime: 'application/xml',
+      mime: "application/xml",
     });
 
     expect(result.items.length).toStrictEqual(1);
@@ -274,15 +276,16 @@ testCase(
 );
 
 function assertUnsupportedScoring(result: ImportResult): void {
-  if (!(result.warnings)) expect.unreachable('Expected result.warnings');
-  expect(result.items[0].draft.type).toStrictEqual('extended_text');
-  expect(result.items[0].xml).toContain('manual migration review');
-  expect(result.items[0].xml.includes('<qti-correct-response>')).toStrictEqual(false);
-  expect(result.warnings.some((w) => w.code === 'QTI12_RESPONSE_PROCESSING_UNSUPPORTED'))
-    .toStrictEqual(true);
-  expect(result.warnings.some((w) => w.code === 'UNSUPPORTED_ITEM_STUBBED')).toStrictEqual(true);
-  expect(result.warnings.some((w) => w.code === 'UNREGISTERED_IMPORT_DIAGNOSTIC')).toStrictEqual(
+  if (!result.warnings) expect.unreachable("Expected result.warnings");
+  expect(result.items[0].draft.type).toStrictEqual("extended_text");
+  expect(result.items[0].xml).toContain("manual migration review");
+  expect(result.items[0].xml.includes("<qti-correct-response>")).toStrictEqual(false);
+  expect(
+    result.warnings.some((w) => w.code === "QTI12_RESPONSE_PROCESSING_UNSUPPORTED"),
+  ).toStrictEqual(true);
+  expect(result.warnings.some((w) => w.code === "UNSUPPORTED_ITEM_STUBBED")).toStrictEqual(true);
+  expect(result.warnings.some((w) => w.code === "UNREGISTERED_IMPORT_DIAGNOSTIC")).toStrictEqual(
     false,
   );
-  expect(determineItemReadiness(result.warnings)).toStrictEqual('blocked');
+  expect(determineItemReadiness(result.warnings)).toStrictEqual("blocked");
 }

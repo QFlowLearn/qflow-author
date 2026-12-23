@@ -1,78 +1,88 @@
-import { expect, test as testCase } from 'vitest';
+import { expect, test as testCase } from "vitest";
 
-import postgres from 'postgres';
+import postgres from "postgres";
 
-import { decryptCredential } from '../lib/credential_cipher.ts';
-import { reveal } from '../lib/redacted.ts';
+import { decryptCredential } from "../lib/credential_cipher.ts";
+import { reveal } from "../lib/redacted.ts";
 import {
   applyOidcClientSecretMigration,
   OIDC_CLIENT_SECRET_MIGRATION_ID,
-} from '../tools/migrations/encrypt_oidc_client_secrets.ts';
-import { oidcTestRuntime } from './oidc_config_fixture.ts';
+} from "../tools/migrations/encrypt_oidc_client_secrets.ts";
+import { oidcTestRuntime } from "./oidc_config_fixture.ts";
 
-const DATABASE_URL = process.env['DATABASE_URL'];
+const DATABASE_URL = process.env["DATABASE_URL"];
 
-testCase('OIDC credential migration encrypts, renames, and records one atomic migration', {
-  skip: !DATABASE_URL,
-}, async function () {
-  const databaseUrl = DATABASE_URL;
-  if (!databaseUrl) return;
-  await withLegacyOidcSchema(databaseUrl, false, async (sql) => {
-    const tenantId = crypto.randomUUID();
-    const plaintext = 'v1.legacy-value-that-is-still-plaintext';
-    await sql`
+testCase(
+  "OIDC credential migration encrypts, renames, and records one atomic migration",
+  {
+    skip: !DATABASE_URL,
+  },
+  async function () {
+    const databaseUrl = DATABASE_URL;
+    if (!databaseUrl) return;
+    await withLegacyOidcSchema(databaseUrl, false, async (sql) => {
+      const tenantId = crypto.randomUUID();
+      const plaintext = "v1.legacy-value-that-is-still-plaintext";
+      await sql`
         INSERT INTO oidc_tenant_configs (tenant_id, provider, client_secret)
         VALUES (${tenantId}, 'google', ${plaintext})
       `;
 
-    await applyOidcClientSecretMigration(sql, oidcTestRuntime());
+      await applyOidcClientSecretMigration(sql, oidcTestRuntime());
 
-    expect(await oidcColumnNames(sql)).toStrictEqual(['encrypted_client_secret']);
-    const ledger = await sql<{ filename: string }[]>`SELECT filename FROM schema_migrations`;
-    expect(ledger.map((row) => row.filename)).toStrictEqual([OIDC_CLIENT_SECRET_MIGRATION_ID]);
-    const rows = await sql<{ encrypted_client_secret: string }[]>`
+      expect(await oidcColumnNames(sql)).toStrictEqual(["encrypted_client_secret"]);
+      const ledger = await sql<{ filename: string }[]>`SELECT filename FROM schema_migrations`;
+      expect(ledger.map((row) => row.filename)).toStrictEqual([OIDC_CLIENT_SECRET_MIGRATION_ID]);
+      const rows = await sql<{ encrypted_client_secret: string }[]>`
         SELECT encrypted_client_secret FROM oidc_tenant_configs
         WHERE tenant_id = ${tenantId} AND provider = 'google'
       `;
-    const encrypted = rows[0]?.encrypted_client_secret;
-    if (!encrypted) expect.unreachable('Expected encrypted');
-    if (!(encrypted !== plaintext)) expect.unreachable('Expected encrypted !== plaintext');
-    expect(reveal(
-      await decryptCredential(oidcTestRuntime(), encrypted, {
-        purpose: 'oidc-client-secret',
-        tenantId,
-        provider: 'google',
-      }),
-    )).toStrictEqual(plaintext);
-  });
-});
+      const encrypted = rows[0]?.encrypted_client_secret;
+      if (!encrypted) expect.unreachable("Expected encrypted");
+      if (!(encrypted !== plaintext)) expect.unreachable("Expected encrypted !== plaintext");
+      expect(
+        reveal(
+          await decryptCredential(oidcTestRuntime(), encrypted, {
+            purpose: "oidc-client-secret",
+            tenantId,
+            provider: "google",
+          }),
+        ),
+      ).toStrictEqual(plaintext);
+    });
+  },
+);
 
-testCase('OIDC credential migration rolls back data and schema when ledger insertion fails', {
-  skip: !DATABASE_URL,
-}, async function () {
-  const databaseUrl = DATABASE_URL;
-  if (!databaseUrl) return;
-  await withLegacyOidcSchema(databaseUrl, true, async (sql) => {
-    const tenantId = crypto.randomUUID();
-    const plaintext = 'must-remain-plaintext-after-rollback';
-    await sql`
+testCase(
+  "OIDC credential migration rolls back data and schema when ledger insertion fails",
+  {
+    skip: !DATABASE_URL,
+  },
+  async function () {
+    const databaseUrl = DATABASE_URL;
+    if (!databaseUrl) return;
+    await withLegacyOidcSchema(databaseUrl, true, async (sql) => {
+      const tenantId = crypto.randomUUID();
+      const plaintext = "must-remain-plaintext-after-rollback";
+      await sql`
         INSERT INTO oidc_tenant_configs (tenant_id, provider, client_secret)
         VALUES (${tenantId}, 'google', ${plaintext})
       `;
 
-    await expect(
-      Promise.resolve().then(() => applyOidcClientSecretMigration(sql, oidcTestRuntime())),
-    ).rejects.toBeInstanceOf(Error);
+      await expect(
+        Promise.resolve().then(() => applyOidcClientSecretMigration(sql, oidcTestRuntime())),
+      ).rejects.toBeInstanceOf(Error);
 
-    expect(await oidcColumnNames(sql)).toStrictEqual(['client_secret']);
-    const ledger = await sql<{ filename: string }[]>`SELECT filename FROM schema_migrations`;
-    expect(ledger.map((row) => row.filename)).toStrictEqual([]);
-    const remaining = await sql<{ client_secret: string }[]>`
+      expect(await oidcColumnNames(sql)).toStrictEqual(["client_secret"]);
+      const ledger = await sql<{ filename: string }[]>`SELECT filename FROM schema_migrations`;
+      expect(ledger.map((row) => row.filename)).toStrictEqual([]);
+      const remaining = await sql<{ client_secret: string }[]>`
         SELECT client_secret FROM oidc_tenant_configs WHERE tenant_id = ${tenantId}
       `;
-    expect(remaining.map((row) => row.client_secret)).toStrictEqual([plaintext]);
-  });
-});
+      expect(remaining.map((row) => row.client_secret)).toStrictEqual([plaintext]);
+    });
+  },
+);
 
 type SqlClient = ReturnType<typeof postgres>;
 
@@ -81,14 +91,14 @@ async function withLegacyOidcSchema(
   rejectLedgerInsert: boolean,
   run: (sql: SqlClient) => Promise<void>,
 ): Promise<void> {
-  const schema = `oidc_migration_${crypto.randomUUID().replaceAll('-', '')}`;
+  const schema = `oidc_migration_${crypto.randomUUID().replaceAll("-", "")}`;
   const sql = postgres(databaseUrl, { max: 1, prepare: false });
   try {
     await sql.unsafe(`CREATE SCHEMA "${schema}"`);
     await sql.unsafe(`SET search_path TO "${schema}"`);
     await sql.unsafe(`
       CREATE TABLE schema_migrations (
-        filename text PRIMARY KEY${rejectLedgerInsert ? ' CHECK (false)' : ''}
+        filename text PRIMARY KEY${rejectLedgerInsert ? " CHECK (false)" : ""}
       )
     `);
     await sql.unsafe(`
@@ -101,7 +111,7 @@ async function withLegacyOidcSchema(
     `);
     await run(sql);
   } finally {
-    await sql.unsafe('SET search_path TO public').catch(() => undefined);
+    await sql.unsafe("SET search_path TO public").catch(() => undefined);
     await sql.unsafe(`DROP SCHEMA IF EXISTS "${schema}" CASCADE`).catch(() => undefined);
     await sql.end({ timeout: 5 });
   }

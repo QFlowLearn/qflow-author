@@ -1,4 +1,4 @@
-import type { AuthoringSettingsPatch } from './authoring_preferences.ts';
+import type { AuthoringSettingsPatch } from "./authoring_preferences.ts";
 
 type Change = { readonly value: unknown };
 

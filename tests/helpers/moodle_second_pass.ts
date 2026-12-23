@@ -1,15 +1,15 @@
-import { moodleXmlAdapter } from '../../lib/import/adapters/moodle_xml.ts';
-import { analyzeImport } from './lms_import.ts';
+import { moodleXmlAdapter } from "../../lib/import/adapters/moodle_xml.ts";
+import { analyzeImport } from "./lms_import.ts";
 /** Exercise producer-shaped Moodle XML through parsing and review classification. */
 export async function importMoodleQuestion(
   type: string,
   body: string,
-  extra = '',
-  format = 'html',
-  files = '',
+  extra = "",
+  format = "html",
+  files = "",
 ) {
   const source = {
-    filename: 'moodle.xml',
+    filename: "moodle.xml",
     bytes: new TextEncoder().encode(
       `<quiz><question type="${type}"><name><text>Question</text></name><questiontext format="${format}"><text><![CDATA[${body}]]></text>${files}</questiontext>${extra}</question></quiz>`,
     ),

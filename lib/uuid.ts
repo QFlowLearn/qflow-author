@@ -3,7 +3,7 @@ const CANONICAL_UUID_PATTERN =
 
 /** Returns whether a boundary value is one canonical RFC 4122 UUID string. */
 export function isCanonicalUuid(value: unknown): value is string {
-  return typeof value === 'string' && CANONICAL_UUID_PATTERN.test(value);
+  return typeof value === "string" && CANONICAL_UUID_PATTERN.test(value);
 }
 
 /** Parses and lowercases one canonical UUID version 1 through 5 string. */

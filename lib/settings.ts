@@ -1,5 +1,5 @@
-type UserTheme = 'dark' | 'wireframe' | 'system';
-import { type InterfaceLocale, parseInterfaceLocale } from './i18n/locale.ts';
+type UserTheme = "dark" | "wireframe" | "system";
+import { type InterfaceLocale, parseInterfaceLocale } from "./i18n/locale.ts";
 
 /** Persisted user preferences. */
 export type UserSettings = {
@@ -10,7 +10,7 @@ export type UserSettings = {
 
 /** Non-locale preferences used when parsing a complete persisted document. */
 export const defaultSettings = {
-  theme: 'system',
+  theme: "system",
   choiceRichText: false,
 } as const;
 
@@ -27,7 +27,7 @@ type UserSettingsPatch = {
 
 /** Parses one current application theme without compatibility aliases. */
 export function parseUserTheme(value: unknown): UserTheme | null {
-  if (value === 'dark' || value === 'wireframe' || value === 'system') return value;
+  if (value === "dark" || value === "wireframe" || value === "system") return value;
   return null;
 }
 
@@ -36,8 +36,9 @@ export function parseUserSettingsPatch(value: unknown): UserSettingsPatch | null
   if (!isSettingsRecord(value)) return null;
   const record = value;
   if (
-    Object.keys(record).some((key) => !['theme', 'choiceRichText', 'interfaceLocale'].includes(key))
-  ) return null;
+    Object.keys(record).some((key) => !["theme", "choiceRichText", "interfaceLocale"].includes(key))
+  )
+    return null;
 
   let theme: UserTheme | undefined;
   if (record.theme !== undefined) {
@@ -48,7 +49,7 @@ export function parseUserSettingsPatch(value: unknown): UserSettingsPatch | null
 
   let choiceRichText: boolean | undefined;
   if (record.choiceRichText !== undefined) {
-    if (typeof record.choiceRichText !== 'boolean') return null;
+    if (typeof record.choiceRichText !== "boolean") return null;
     choiceRichText = record.choiceRichText;
   }
 
@@ -67,20 +68,21 @@ export function parseUserSettingsPatch(value: unknown): UserSettingsPatch | null
 }
 
 /** Complete HTTP settings fail through a typed result; persisted settings retain their storage contract. */
-export function parseUserSettings(value: unknown, mode: 'complete'): UserSettings | null;
+export function parseUserSettings(value: unknown, mode: "complete"): UserSettings | null;
 export function parseUserSettings(value: unknown): UserSettings;
-export function parseUserSettings(value: unknown, mode?: 'complete'): UserSettings | null {
+export function parseUserSettings(value: unknown, mode?: "complete"): UserSettings | null {
   const patch = parseUserSettingsPatch(value);
   if (
-    !patch || patch.interfaceLocale === undefined ||
-    (mode === 'complete' && (patch.theme === undefined || patch.choiceRichText === undefined))
+    !patch ||
+    patch.interfaceLocale === undefined ||
+    (mode === "complete" && (patch.theme === undefined || patch.choiceRichText === undefined))
   ) {
-    if (mode === 'complete') return null;
-    throw new Error('Stored user settings are invalid.');
+    if (mode === "complete") return null;
+    throw new Error("Stored user settings are invalid.");
   }
   return { ...defaultSettings, ...patch, interfaceLocale: patch.interfaceLocale };
 }
 
 function isSettingsRecord(value: unknown): value is Record<string, unknown> {
-  return typeof value === 'object' && value !== null && !Array.isArray(value);
+  return typeof value === "object" && value !== null && !Array.isArray(value);
 }

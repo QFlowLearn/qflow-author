@@ -1,15 +1,15 @@
-import { stat } from 'node:fs/promises';
-import { spawn } from 'node:child_process';
-import { createServer } from 'node:net';
-import { get as httpGet } from 'node:http';
-import { get as httpsGet } from 'node:https';
-import { resolve } from 'node:path';
-import { fileURLToPath } from 'node:url';
-import { setTimeout as delay } from 'node:timers/promises';
-import { requireQaDatabaseUrl } from '../tests/helpers/qa_database.ts';
-import { safeErrorSummary } from '../lib/error_summary.ts';
-import { readAuthorBuild } from './cloudflare_build.ts';
-import { localCa, localTls, parseLocalConfig } from './local_config.ts';
+import { stat } from "node:fs/promises";
+import { spawn } from "node:child_process";
+import { createServer } from "node:net";
+import { get as httpGet } from "node:http";
+import { get as httpsGet } from "node:https";
+import { resolve } from "node:path";
+import { fileURLToPath } from "node:url";
+import { setTimeout as delay } from "node:timers/promises";
+import { requireQaDatabaseUrl } from "../tests/helpers/qa_database.ts";
+import { safeErrorSummary } from "../lib/error_summary.ts";
+import { readAuthorBuild } from "./cloudflare_build.ts";
+import { localCa, localTls, parseLocalConfig } from "./local_config.ts";
 
 /** Owned production runtime process, observed until it exits and awaited during cleanup. */
 export type BuiltAppServer = {
@@ -23,34 +23,32 @@ export async function startBuiltAppServer(input: {
   readonly cwd: string;
   readonly port: number;
   readonly environment: Readonly<Record<string, string>>;
-  readonly mode: 'qa' | 'development';
+  readonly mode: "qa" | "development";
   readonly signal?: AbortSignal;
 }): Promise<BuiltAppServer> {
   if (!Number.isInteger(input.port) || input.port < 1 || input.port > 65535) {
-    throw new Error('Built app port must be an integer from 1 through 65535.');
+    throw new Error("Built app port must be an integer from 1 through 65535.");
   }
   const environment = { ...process.env, ...input.environment };
-  const local = input.mode === 'development' ? parseLocalConfig(environment, input.cwd) : undefined;
+  const local = input.mode === "development" ? parseLocalConfig(environment, input.cwd) : undefined;
   if (local) {
     localTls(local);
     if (input.port !== Number(local.listenOrigin.port)) {
       throw Error(
-        'Preview must use the configured local origin port. Stop pnpm dev before previewing.',
+        "Preview must use the configured local origin port. Stop pnpm dev before previewing.",
       );
     }
   } else requireQaDatabaseUrl(environment.DATABASE_URL);
   try {
     input.signal?.throwIfAborted();
     await readAuthorBuild(input.cwd);
-    for (
-      const path of [
-        '.cloudflare/output/v1/workers/default/bundle/index.js',
-        '.cloudflare/output/v1/workers/default/assets/.vite/manifest.json',
-      ]
-    ) {
+    for (const path of [
+      ".cloudflare/output/v1/workers/default/bundle/index.js",
+      ".cloudflare/output/v1/workers/default/assets/.vite/manifest.json",
+    ]) {
       const asset = await stat(resolve(input.cwd, path));
       if (!asset.isFile() || asset.size === 0) {
-        throw new Error('Required built Worker assets are missing.');
+        throw new Error("Required built Worker assets are missing.");
       }
     }
     input.signal?.throwIfAborted();
@@ -60,36 +58,40 @@ export async function startBuiltAppServer(input: {
   } catch (cause: unknown) {
     throw new Error(`Built app startup failed: ${safeErrorSummary(cause)}`, { cause });
   }
-  const child = spawn(process.execPath, [
-    '--import',
-    import.meta.resolve('tsx'),
-    fileURLToPath(new URL('./built_app_worker.ts', import.meta.url)),
-    String(input.port),
-    input.mode,
-  ], { cwd: input.cwd, env: environment, stdio: ['ignore', 'inherit', 'inherit'] });
+  const child = spawn(
+    process.execPath,
+    [
+      "--import",
+      import.meta.resolve("tsx"),
+      fileURLToPath(new URL("./built_app_worker.ts", import.meta.url)),
+      String(input.port),
+      input.mode,
+    ],
+    { cwd: input.cwd, env: environment, stdio: ["ignore", "inherit", "inherit"] },
+  );
   const exited = new Promise<{ code: number; success: boolean }>((done, reject) => {
-    child.once('error', reject);
-    child.once('close', (code) => done({ code: code ?? 1, success: code === 0 }));
+    child.once("error", reject);
+    child.once("close", (code) => done({ code: code ?? 1, success: code === 0 }));
   });
   const baseUrl = local ? local.listenOrigin.origin : `http://127.0.0.1:${input.port}`;
   let closing: Promise<void> | undefined;
   const close = () =>
-    closing ??= (async () => {
-      child.kill('SIGTERM');
-      const timer = setTimeout(() => child.kill('SIGKILL'), 5000);
+    (closing ??= (async () => {
+      child.kill("SIGTERM");
+      const timer = setTimeout(() => child.kill("SIGKILL"), 5000);
       try {
         await exited;
       } finally {
         clearTimeout(timer);
       }
-    })();
+    })());
   const startup = new AbortController();
   const signal = input.signal ? AbortSignal.any([input.signal, startup.signal]) : startup.signal;
   try {
     await Promise.race([
       waitForBuiltApp(baseUrl, signal, local ? localCa(local) : undefined),
       exited.then(() => {
-        throw new Error('Built app exited before readiness.');
+        throw new Error("Built app exited before readiness.");
       }),
     ]);
     input.signal?.throwIfAborted();
@@ -106,8 +108,10 @@ export async function startBuiltAppServer(input: {
 export function assertAvailablePort(port: number): Promise<void> {
   return new Promise((done, reject) => {
     const server = createServer();
-    server.once('error', reject);
-    server.listen(port, '127.0.0.1', () => server.close((cause) => cause ? reject(cause) : done()));
+    server.once("error", reject);
+    server.listen(port, "127.0.0.1", () =>
+      server.close((cause) => (cause ? reject(cause) : done())),
+    );
   });
 }
 
@@ -122,27 +126,30 @@ async function waitForBuiltApp(
     try {
       const ready = await new Promise<boolean>((done, reject) => {
         const get = ca ? httpsGet : httpGet;
-        const request = get(`${baseUrl}/health`, {
-          signal: AbortSignal.any([signal, AbortSignal.timeout(1000)]),
-          ...(ca ? { ca } : {}),
-        }, (response) => {
-          response.resume();
-          response.once('error', reject);
-          response.once('end', () => done(response.statusCode === 200));
-        });
-        request.once('error', reject);
+        const request = get(
+          `${baseUrl}/health`,
+          {
+            signal: AbortSignal.any([signal, AbortSignal.timeout(1000)]),
+            ...(ca ? { ca } : {}),
+          },
+          (response) => {
+            response.resume();
+            response.once("error", reject);
+            response.once("end", () => done(response.statusCode === 200));
+          },
+        );
+        request.once("error", reject);
       });
       if (ready) return;
     } catch (cause: unknown) {
       signal.throwIfAborted();
-      const code: unknown = cause && typeof cause === 'object'
-        ? Reflect.get(cause, 'code')
-        : undefined;
-      if (typeof code !== 'string' || !['ECONNREFUSED', 'ECONNRESET', 'ABORT_ERR'].includes(code)) {
+      const code: unknown =
+        cause && typeof cause === "object" ? Reflect.get(cause, "code") : undefined;
+      if (typeof code !== "string" || !["ECONNREFUSED", "ECONNRESET", "ABORT_ERR"].includes(code)) {
         throw cause;
       }
     }
     await delay(100, undefined, { signal });
   }
-  throw new Error('Built app did not become healthy within 45 seconds.');
+  throw new Error("Built app did not become healthy within 45 seconds.");
 }

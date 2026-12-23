@@ -1,5 +1,5 @@
 /** Synthetic MIT-licensed inputs following Canvas lib/cc/qti/qti_items.rb's exporter. */
-export function canvasChoiceXml(points: string = '3'): string {
+export function canvasChoiceXml(points: string = "3"): string {
   return `<questestinterop><assessment ident="QUIZ" title="Canvas quiz"><section ident="SECTION">
   <item ident="CHOICE" title="Capital city">
     <itemmetadata><qtimetadata>
@@ -21,7 +21,7 @@ export function canvasChoiceXml(points: string = '3'): string {
 }
 
 /** Canvas essays have a fill-in response without rows and a non-scoring other condition. */
-export function canvasEssayXml(points: string = '5'): string {
+export function canvasEssayXml(points: string = "5"): string {
   return `<questestinterop><assessment ident="QUIZ"><section ident="SECTION">
   <item ident="ESSAY" title="Explain your reasoning"><itemmetadata><qtimetadata>
     <qtimetadatafield><fieldlabel>question_type</fieldlabel><fieldentry>essay_question</fieldentry></qtimetadatafield>

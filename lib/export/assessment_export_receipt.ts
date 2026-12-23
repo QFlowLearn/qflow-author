@@ -1,44 +1,44 @@
-import type { QtiTranscodeFidelity, QtiTranscodeProfileId } from '@longsightgroup/qti3-transcoder';
+import type { QtiTranscodeFidelity, QtiTranscodeProfileId } from "@longsightgroup/qti3-transcoder";
 
-import { sha256Hex } from '../sha256.ts';
-import type { AssessmentTranscodeEvidence } from './assessment.ts';
+import { sha256Hex } from "../sha256.ts";
+import type { AssessmentTranscodeEvidence } from "./assessment.ts";
 import {
   assessmentExportTranscodeProfileId,
   type SelectableAssessmentExportTarget,
-} from './assessment_export_targets.ts';
+} from "./assessment_export_targets.ts";
 import {
   parseQti3AccessibilityReport,
   QTI3_ACCESSIBILITY_CORE_VERSION,
   type Qti3AccessibilityReport,
-} from '../qti3_accessibility.ts';
+} from "../qti3_accessibility.ts";
 
 declare const assessmentExportReceiptIdBrand: unique symbol;
 
 /** Content-addressed identity of one exact canonical package, target contract, and artifact. */
 export type AssessmentExportReceiptId = string & {
-  readonly [assessmentExportReceiptIdBrand]: 'AssessmentExportReceiptId';
+  readonly [assessmentExportReceiptIdBrand]: "AssessmentExportReceiptId";
 };
 
 /** Exact qti3 dependency versions represented by Task 8 fidelity receipts. */
 export const QTI3_PACKAGE_VERSIONS = {
   core: QTI3_ACCESSIBILITY_CORE_VERSION,
-  writer: '0.13.4',
+  writer: "0.13.4",
   conformance: null,
-  transcoder: '0.13.4',
+  transcoder: "0.13.4",
 } as const;
 
 /** Deterministic evidence sidecar for one generated assessment export artifact. */
 export type AssessmentExportFidelityReceipt = {
-  readonly schema: 'qflow.export-fidelity-receipt.v1';
+  readonly schema: "qflow.export-fidelity-receipt.v1";
   readonly receiptId: AssessmentExportReceiptId;
   readonly assessment: {
     readonly id: string;
-    readonly canonicalStandard: 'QTI 3.0';
+    readonly canonicalStandard: "QTI 3.0";
     readonly canonicalPackageSha256: string;
   };
   readonly target: {
-    readonly destinationId: SelectableAssessmentExportTarget['id'];
-    readonly targetContractId: SelectableAssessmentExportTarget['targetContractId'];
+    readonly destinationId: SelectableAssessmentExportTarget["id"];
+    readonly targetContractId: SelectableAssessmentExportTarget["targetContractId"];
     readonly transcodeProfileId: QtiTranscodeProfileId | null;
     readonly qti3Packages: {
       readonly core: typeof QTI3_PACKAGE_VERSIONS.core;
@@ -48,17 +48,17 @@ export type AssessmentExportFidelityReceipt = {
     };
   };
   readonly validation: {
-    readonly runtimeContract: 'xml-well-formed@1';
-    readonly qti3Conformance: 'NotRun';
+    readonly runtimeContract: "xml-well-formed@1";
+    readonly qti3Conformance: "NotRun";
     readonly accessibility: Qti3AccessibilityReport;
   };
   readonly evidence: {
-    readonly profileReleaseEvidence: 'NotRecorded' | 'NotApplicable';
+    readonly profileReleaseEvidence: "NotRecorded" | "NotApplicable";
     readonly productImportEvidence:
-      | { readonly _tag: 'NotRecorded' }
-      | { readonly _tag: 'NotApplicable' };
+      | { readonly _tag: "NotRecorded" }
+      | { readonly _tag: "NotApplicable" };
   };
-  readonly fidelity: QtiTranscodeFidelity | 'canonical';
+  readonly fidelity: QtiTranscodeFidelity | "canonical";
   readonly transcodeEvidence: AssessmentTranscodeEvidence | null;
   readonly packageDiagnosticCodes: readonly string[];
   readonly artifact: {
@@ -83,9 +83,9 @@ type CreateFidelityReceiptInput = {
   readonly additionalPackageDiagnosticCodes?: readonly string[];
 };
 
-const PRODUCT_IMPORT_EVIDENCE_NOT_RECORDED = 'product_import_evidence.not_recorded';
-const PROFILE_RELEASE_EVIDENCE_NOT_RECORDED = 'profile_release_evidence.not_recorded';
-const QTI3_CONFORMANCE_NOT_RUN = 'qti3_conformance.not_run';
+const PRODUCT_IMPORT_EVIDENCE_NOT_RECORDED = "product_import_evidence.not_recorded";
+const PROFILE_RELEASE_EVIDENCE_NOT_RECORDED = "profile_release_evidence.not_recorded";
+const QTI3_CONFORMANCE_NOT_RUN = "qti3_conformance.not_run";
 
 /**
  * Records exact package hashes and the qti3 evidence returned by the pinned public API.
@@ -107,20 +107,20 @@ export async function createAssessmentExportFidelityReceipt(
     sha256Hex(input.artifact.bytes),
   ]);
   const transcodeProfileId = assessmentExportTranscodeProfileId(input.target);
-  const productImportEvidence = input.target.kind === 'lms'
-    ? { _tag: 'NotRecorded' } as const
-    : { _tag: 'NotApplicable' } as const;
-  const profileReleaseEvidence = transcodeProfileId === null
-    ? 'NotApplicable' as const
-    : 'NotRecorded' as const;
+  const productImportEvidence =
+    input.target.kind === "lms"
+      ? ({ _tag: "NotRecorded" } as const)
+      : ({ _tag: "NotApplicable" } as const);
+  const profileReleaseEvidence =
+    transcodeProfileId === null ? ("NotApplicable" as const) : ("NotRecorded" as const);
   const packageDiagnosticCodes = Array.from(
     new Set([
       ...(input.transcodeEvidence?.diagnostics
-        .filter((diagnostic) => diagnostic.severity !== 'info')
+        .filter((diagnostic) => diagnostic.severity !== "info")
         .map((diagnostic) => diagnostic.code) ?? []),
-      ...(profileReleaseEvidence === 'NotRecorded' ? [PROFILE_RELEASE_EVIDENCE_NOT_RECORDED] : []),
-      ...(input.target.kind === 'lms' ? [PRODUCT_IMPORT_EVIDENCE_NOT_RECORDED] : []),
-      ...(input.target.id === 'qti3-conformant' ? [QTI3_CONFORMANCE_NOT_RUN] : []),
+      ...(profileReleaseEvidence === "NotRecorded" ? [PROFILE_RELEASE_EVIDENCE_NOT_RECORDED] : []),
+      ...(input.target.kind === "lms" ? [PRODUCT_IMPORT_EVIDENCE_NOT_RECORDED] : []),
+      ...(input.target.id === "qti3-conformant" ? [QTI3_CONFORMANCE_NOT_RUN] : []),
       ...accessibility.findings.map((finding) => finding.code),
       ...(input.additionalPackageDiagnosticCodes ?? []),
     ]),
@@ -135,16 +135,16 @@ export async function createAssessmentExportFidelityReceipt(
       accessibility.policyVersion,
       JSON.stringify(accessibility.findings),
       JSON.stringify([...(input.additionalPackageDiagnosticCodes ?? [])].sort()),
-    ].join('\n'),
+    ].join("\n"),
   );
   const receiptId = await createAssessmentExportReceiptId(receiptIdentity);
 
   return {
-    schema: 'qflow.export-fidelity-receipt.v1',
+    schema: "qflow.export-fidelity-receipt.v1",
     receiptId,
     assessment: {
       id: input.assessmentId,
-      canonicalStandard: 'QTI 3.0',
+      canonicalStandard: "QTI 3.0",
       canonicalPackageSha256,
     },
     target: {
@@ -159,15 +159,15 @@ export async function createAssessmentExportFidelityReceipt(
       },
     },
     validation: {
-      runtimeContract: 'xml-well-formed@1',
-      qti3Conformance: 'NotRun',
+      runtimeContract: "xml-well-formed@1",
+      qti3Conformance: "NotRun",
       accessibility,
     },
     evidence: {
       profileReleaseEvidence,
       productImportEvidence,
     },
-    fidelity: input.transcodeEvidence?.fidelity ?? 'canonical',
+    fidelity: input.transcodeEvidence?.fidelity ?? "canonical",
     transcodeEvidence: input.transcodeEvidence,
     packageDiagnosticCodes,
     artifact: {

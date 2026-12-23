@@ -1,6 +1,6 @@
-import { useDomId } from '../../lib/rendering/island_context.tsx';
-import type { ComponentChildren, JSX } from 'preact';
-import { useEffect, useRef, useState } from 'preact/hooks';
+import { useDomId } from "../../lib/rendering/island_context.tsx";
+import type { ComponentChildren, JSX } from "preact";
+import { useEffect, useRef, useState } from "preact/hooks";
 
 /** A selectable tab's stable value, visible label, and optional pointer-focus target. */
 export type TabDefinition = {
@@ -12,12 +12,12 @@ export type TabDefinition = {
 type TabItems = readonly [TabDefinition, ...ReadonlyArray<TabDefinition>];
 
 type Props<Items extends TabItems> = {
-  readonly value: NoInfer<Items[number]['value']>;
+  readonly value: NoInfer<Items[number]["value"]>;
   readonly items: Items;
-  readonly onChange: (value: NoInfer<Items[number]['value']>) => void;
-  readonly renderPanel: (value: Items[number]['value']) => ComponentChildren;
+  readonly onChange: (value: NoInfer<Items[number]["value"]>) => void;
+  readonly renderPanel: (value: Items[number]["value"]) => ComponentChildren;
   readonly ariaLabel: string;
-  readonly keepMounted?: readonly NoInfer<Items[number]['value']>[];
+  readonly keepMounted?: readonly NoInfer<Items[number]["value"]>[];
 };
 
 /**
@@ -34,12 +34,10 @@ export default function Tabs<const Items extends TabItems>({
   const id = useDomId();
   const buttonsRef = useRef<Array<HTMLButtonElement | null>>([]);
   const panelsRef = useRef<Array<HTMLDivElement | null>>([]);
-  const [panelFocusRequest, setPanelFocusRequest] = useState<
-    {
-      readonly index: number;
-      readonly selector: string;
-    } | null
-  >(null);
+  const [panelFocusRequest, setPanelFocusRequest] = useState<{
+    readonly index: number;
+    readonly selector: string;
+  } | null>(null);
   const selectedIndex = items.findIndex((item) => item.value === value);
   if (selectedIndex < 0) {
     throw new Error(`Tabs "${ariaLabel}" received an unknown value: ${value}.`);
@@ -62,16 +60,16 @@ export default function Tabs<const Items extends TabItems>({
   ) {
     let nextIndex: number;
     switch (event.key) {
-      case 'ArrowLeft':
+      case "ArrowLeft":
         nextIndex = (currentIndex - 1 + items.length) % items.length;
         break;
-      case 'ArrowRight':
+      case "ArrowRight":
         nextIndex = (currentIndex + 1) % items.length;
         break;
-      case 'Home':
+      case "Home":
         nextIndex = 0;
         break;
-      case 'End':
+      case "End":
         nextIndex = items.length - 1;
         break;
       default:
@@ -88,10 +86,10 @@ export default function Tabs<const Items extends TabItems>({
   return (
     <div>
       <div
-        role='tablist'
+        role="tablist"
         aria-label={ariaLabel}
-        aria-orientation='horizontal'
-        class='ds-tabs ds-tabs-border ds-tabs-md w-fit max-w-full overflow-x-auto'
+        aria-orientation="horizontal"
+        class="ds-tabs ds-tabs-border ds-tabs-md w-fit max-w-full overflow-x-auto"
       >
         {items.map((item, index) => {
           const selected = index === selectedIndex;
@@ -104,17 +102,17 @@ export default function Tabs<const Items extends TabItems>({
                 buttonsRef.current[index] = button;
               }}
               id={tabId}
-              role='tab'
-              type='button'
+              role="tab"
+              type="button"
               aria-selected={selected}
               aria-controls={panelId}
               tabIndex={selected ? 0 : -1}
               class={[
-                'ds-tab transition-colors duration-150',
+                "ds-tab transition-colors duration-150",
                 selected
-                  ? 'ds-tab-active font-medium text-base-content'
-                  : 'text-base-content/65 hover:text-base-content',
-              ].join(' ')}
+                  ? "ds-tab-active font-medium text-base-content"
+                  : "text-base-content/65 hover:text-base-content",
+              ].join(" ")}
               onClick={(event) => {
                 onChange(item.value);
                 if (event.detail > 0 && item.focusPanelSelector) {
@@ -138,11 +136,11 @@ export default function Tabs<const Items extends TabItems>({
               panelsRef.current[index] = panel;
             }}
             id={`${id}-panel-${index}`}
-            role='tabpanel'
+            role="tabpanel"
             aria-labelledby={`${id}-tab-${index}`}
             tabIndex={0}
             hidden={!selected}
-            class='mt-4 min-w-0 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-secondary'
+            class="mt-4 min-w-0 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-secondary"
           >
             {selected || keepMounted.includes(item.value) ? renderPanel(item.value) : null}
           </div>

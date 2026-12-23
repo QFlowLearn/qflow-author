@@ -1,7 +1,7 @@
 import {
   type CanvasPublishDestination,
   parseCanvasPublishDestination,
-} from './canvas_publish_contract.ts';
+} from "./canvas_publish_contract.ts";
 
 type CanvasPublishDestinationRecord = {
   readonly destinationKind: string;
@@ -15,23 +15,24 @@ export function parseStoredCanvasPublishDestination(
   record: CanvasPublishDestinationRecord,
 ): CanvasPublishDestination | null {
   if (
-    record.destinationKind === 'course' &&
+    record.destinationKind === "course" &&
     record.questionBankId === null &&
     record.questionBankName === null
-  ) return parseCanvasPublishDestination({ _tag: 'Course', courseId: record.courseId });
-  if (record.destinationKind !== 'question-bank') return null;
+  )
+    return parseCanvasPublishDestination({ _tag: "Course", courseId: record.courseId });
+  if (record.destinationKind !== "question-bank") return null;
   if (record.questionBankId !== null && record.questionBankName === null) {
     return parseCanvasPublishDestination({
-      _tag: 'QuestionBank',
+      _tag: "QuestionBank",
       courseId: record.courseId,
-      bank: { _tag: 'Existing', questionBankId: record.questionBankId },
+      bank: { _tag: "Existing", questionBankId: record.questionBankId },
     });
   }
   if (record.questionBankName !== null && record.questionBankId === null) {
     return parseCanvasPublishDestination({
-      _tag: 'QuestionBank',
+      _tag: "QuestionBank",
       courseId: record.courseId,
-      bank: { _tag: 'New', questionBankName: record.questionBankName },
+      bank: { _tag: "New", questionBankName: record.questionBankName },
     });
   }
   return null;
@@ -39,22 +40,22 @@ export function parseStoredCanvasPublishDestination(
 
 /** Projects one canonical Canvas destination into explicit persistence columns. */
 export function canvasPublishDestinationColumns(destination: CanvasPublishDestination): {
-  readonly destinationKind: 'course' | 'question-bank';
+  readonly destinationKind: "course" | "question-bank";
   readonly questionBankId: string | null;
   readonly questionBankName: string | null;
 } {
-  if (destination._tag === 'Course') {
-    return { destinationKind: 'course', questionBankId: null, questionBankName: null };
+  if (destination._tag === "Course") {
+    return { destinationKind: "course", questionBankId: null, questionBankName: null };
   }
-  return destination.bank._tag === 'Existing'
+  return destination.bank._tag === "Existing"
     ? {
-      destinationKind: 'question-bank',
-      questionBankId: destination.bank.questionBankId,
-      questionBankName: null,
-    }
+        destinationKind: "question-bank",
+        questionBankId: destination.bank.questionBankId,
+        questionBankName: null,
+      }
     : {
-      destinationKind: 'question-bank',
-      questionBankId: null,
-      questionBankName: destination.bank.questionBankName,
-    };
+        destinationKind: "question-bank",
+        questionBankId: null,
+        questionBankName: destination.bank.questionBankName,
+      };
 }

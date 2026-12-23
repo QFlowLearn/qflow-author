@@ -1,12 +1,12 @@
-import type { LibraryItem } from './question_bank_picker.ts';
+import type { LibraryItem } from "./question_bank_picker.ts";
 import {
   type BankProposalResponse,
   parseBankProposalCommand,
   type ProposalMode,
-} from './bank_question_proposal.ts';
-import type { QuestionBankQuestionsQuery } from './services/question_bank_query.ts';
-import { isCanonicalUuid } from './uuid.ts';
-import { parseValidPersistedDraft, type PersistedDraft } from './persisted_draft.ts';
+} from "./bank_question_proposal.ts";
+import type { QuestionBankQuestionsQuery } from "./services/question_bank_query.ts";
+import { isCanonicalUuid } from "./uuid.ts";
+import { parseValidPersistedDraft, type PersistedDraft } from "./persisted_draft.ts";
 
 /** Maximum questions in one picker selection, including manual and proposed choices. */
 export const BANK_SELECTION_LIMIT = 100;
@@ -53,42 +53,44 @@ export type BankSelectionResult = {
 export type SelectedBankQuestion = {
   readonly placementId: string;
   readonly question: LibraryItem;
-  readonly source: { readonly kind: 'manual' } | {
-    readonly kind: 'proposed';
-    readonly selection: string;
-    readonly versionId: string;
-    readonly categoryId: string;
-    readonly categoryLabel: string;
-    readonly mode: ProposalMode;
-    readonly audience: string;
-  };
+  readonly source:
+    | { readonly kind: "manual" }
+    | {
+        readonly kind: "proposed";
+        readonly selection: string;
+        readonly versionId: string;
+        readonly categoryId: string;
+        readonly categoryLabel: string;
+        readonly mode: ProposalMode;
+        readonly audience: string;
+      };
 };
 
 /** Local placement intent; the read-only sampling service does not own the unsaved selection. */
-export type BankSelectionChange =
-  & { readonly selection: string }
-  & (
-    | { readonly kind: 'append' }
-    | { readonly kind: 'replace'; readonly itemId: string }
-  );
+export type BankSelectionChange = { readonly selection: string } & (
+  | { readonly kind: "append" }
+  | { readonly kind: "replace"; readonly itemId: string }
+);
 
 /** Apply an explicit proposal atomically, preserving manual choices, order, and the selection cap. */
 export function applyBankProposal(
   current: readonly SelectedBankQuestion[],
   change: BankSelectionChange,
-  proposal: Extract<BankProposalResponse, { kind: 'proposal' }>,
+  proposal: Extract<BankProposalResponse, { kind: "proposal" }>,
   newPlacementId: () => string,
 ): readonly SelectedBankQuestion[] | null {
   if (
-    change.kind === 'replace' &&
+    change.kind === "replace" &&
     (proposal.items.length !== 1 ||
-      !current.some((item) =>
-        item.question.id === change.itemId && item.source.kind === 'proposed'
+      !current.some(
+        (item) => item.question.id === change.itemId && item.source.kind === "proposed",
       ))
-  ) return null;
-  const retained = change.kind === 'replace'
-    ? current.filter((item) => item.question.id !== change.itemId)
-    : current;
+  )
+    return null;
+  const retained =
+    change.kind === "replace"
+      ? current.filter((item) => item.question.id !== change.itemId)
+      : current;
   const ids = [
     ...retained.map((item) => item.question.id),
     ...proposal.items.map((item) => item.question.id),
@@ -102,7 +104,7 @@ export function applyBankProposal(
       placementId: newPlacementId(),
       question,
       source: {
-        kind: 'proposed',
+        kind: "proposed",
         selection: change.selection,
         versionId: proposal.version.id,
         categoryId,
@@ -112,9 +114,9 @@ export function applyBankProposal(
       },
     });
   }
-  return change.kind === 'append'
+  return change.kind === "append"
     ? [...current, ...incoming]
-    : current.map((item) => item.question.id === change.itemId ? incoming[0] : item);
+    : current.map((item) => (item.question.id === change.itemId ? incoming[0] : item));
 }
 
 /** Parse a bounded selection, rejecting duplicate questions and placement IDs. */
@@ -123,20 +125,23 @@ export function parseBankSelectionCommand(value: unknown): ParsedBankSelectionCo
     !record(value) ||
     !keys(
       value,
-      Object.hasOwn(value, 'beforePlacementId')
-        ? ['partId', 'items', 'beforePlacementId']
-        : ['partId', 'items'],
+      Object.hasOwn(value, "beforePlacementId")
+        ? ["partId", "items", "beforePlacementId"]
+        : ["partId", "items"],
     ) ||
     !isCanonicalUuid(value.partId)
   ) {
     return null;
   }
   if (
-    !Array.isArray(value.items) || !value.items.length || value.items.length > BANK_SELECTION_LIMIT
-  ) return null;
-  const items: ParsedBankSelectionCommand['items'][number][] = [];
+    !Array.isArray(value.items) ||
+    !value.items.length ||
+    value.items.length > BANK_SELECTION_LIMIT
+  )
+    return null;
+  const items: ParsedBankSelectionCommand["items"][number][] = [];
   for (const item of value.items) {
-    if (!record(item) || !keys(item, ['placementId', 'itemId', 'revision', 'proposal'])) {
+    if (!record(item) || !keys(item, ["placementId", "itemId", "revision", "proposal"])) {
       return null;
     }
     const parsed = selection(item);
@@ -147,17 +152,18 @@ export function parseBankSelectionCommand(value: unknown): ParsedBankSelectionCo
     }
     if (
       !record(item.proposal) ||
-      !keys(item.proposal, ['mode', 'selection', 'versionId', 'categoryId'])
-    ) return null;
+      !keys(item.proposal, ["mode", "selection", "versionId", "categoryId"])
+    )
+      return null;
     const proposal = parseBankProposalCommand({
-      kind: 'draw',
+      kind: "draw",
       mode: item.proposal.mode,
       selection: item.proposal.selection,
       excludedQuestions: [],
       versionId: item.proposal.versionId,
       counts: [{ categoryId: item.proposal.categoryId, count: 1 }],
     });
-    if (!proposal || proposal.kind !== 'draw') return null;
+    if (!proposal || proposal.kind !== "draw") return null;
     items.push({
       ...parsed,
       proposal: {
@@ -171,7 +177,8 @@ export function parseBankSelectionCommand(value: unknown): ParsedBankSelectionCo
   if (
     new Set(items.map((item) => item.itemId)).size !== items.length ||
     new Set(items.map((item) => item.placementId)).size !== items.length
-  ) return null;
+  )
+    return null;
   if (value.beforePlacementId !== undefined && !isCanonicalUuid(value.beforePlacementId)) {
     return null;
   }
@@ -190,17 +197,26 @@ export function parseBankSelectionResult(
   command: { readonly partId: string; readonly items: readonly BankSelectedQuestion[] },
 ): BankSelectionResult | null {
   if (
-    !record(value) || !keys(value, ['partId', 'items']) || value.partId !== command.partId ||
-    !Array.isArray(value.items) || value.items.length !== command.items.length
-  ) return null;
-  const items: BankSelectionResult['items'][number][] = [];
+    !record(value) ||
+    !keys(value, ["partId", "items"]) ||
+    value.partId !== command.partId ||
+    !Array.isArray(value.items) ||
+    value.items.length !== command.items.length
+  )
+    return null;
+  const items: BankSelectionResult["items"][number][] = [];
   for (const [index, raw] of value.items.entries()) {
-    if (!record(raw) || !keys(raw, ['placementId', 'itemId', 'revision', 'draft'])) return null;
-    const parsed = selection(raw), expected = command.items[index];
+    if (!record(raw) || !keys(raw, ["placementId", "itemId", "revision", "draft"])) return null;
+    const parsed = selection(raw),
+      expected = command.items[index];
     if (
-      !parsed || !expected || parsed.placementId !== expected.placementId ||
-      parsed.itemId !== expected.itemId || parsed.revision !== expected.revision
-    ) return null;
+      !parsed ||
+      !expected ||
+      parsed.placementId !== expected.placementId ||
+      parsed.itemId !== expected.itemId ||
+      parsed.revision !== expected.revision
+    )
+      return null;
     try {
       items.push({ ...parsed, draft: parseValidPersistedDraft(raw.draft) });
     } catch {
@@ -212,16 +228,21 @@ export function parseBankSelectionResult(
 
 function selection(value: Record<string, unknown>): BankSelectedQuestion | null {
   if (
-    !isCanonicalUuid(value.placementId) || !isCanonicalUuid(value.itemId) ||
-    typeof value.revision !== 'number' || !Number.isSafeInteger(value.revision) ||
+    !isCanonicalUuid(value.placementId) ||
+    !isCanonicalUuid(value.itemId) ||
+    typeof value.revision !== "number" ||
+    !Number.isSafeInteger(value.revision) ||
     value.revision < 1
-  ) return null;
+  )
+    return null;
   return { placementId: value.placementId, itemId: value.itemId, revision: value.revision };
 }
 function record(value: unknown): value is Record<string, unknown> {
-  return typeof value === 'object' && value !== null && !Array.isArray(value);
+  return typeof value === "object" && value !== null && !Array.isArray(value);
 }
 function keys(value: Record<string, unknown>, expected: readonly string[]): boolean {
-  return Object.keys(value).length === expected.length &&
-    expected.every((key) => Object.hasOwn(value, key));
+  return (
+    Object.keys(value).length === expected.length &&
+    expected.every((key) => Object.hasOwn(value, key))
+  );
 }

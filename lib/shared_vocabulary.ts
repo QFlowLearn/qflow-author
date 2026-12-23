@@ -16,9 +16,9 @@ import {
   SHARED_VOCABULARY_SELECTION_TONES,
   sharedVocabularyFieldById,
   sharedVocabularyInteractionFields,
-} from '@longsightgroup/qti3-core';
-import { qti3InteractionToQflowTypes } from './qti3_support.ts';
-import type { QuestionTypeId } from './types/registry.ts';
+} from "@longsightgroup/qti3-core";
+import { qti3InteractionToQflowTypes } from "./qti3_support.ts";
+import type { QuestionTypeId } from "./types/registry.ts";
 
 export const QTI_LABEL_STYLES = SHARED_VOCABULARY_LABEL_STYLES;
 export const QTI_LABEL_SUFFIXES = SHARED_VOCABULARY_LABEL_SUFFIXES;
@@ -29,14 +29,14 @@ export const QTI_WRITING_ORIENTATIONS = SHARED_VOCABULARY_CHOICE_WRITING_ORIENTA
 export const QTI_MEDIA_PLAYER_CONTROLS = SHARED_VOCABULARY_MEDIA_PLAYER_CONTROLS;
 const QTI_CHOICE_STACKING = SHARED_VOCABULARY_CHOICES_STACKING;
 
-export type QtiLabelStyle = typeof QTI_LABEL_STYLES[number];
-export type QtiLabelSuffix = typeof QTI_LABEL_SUFFIXES[number];
-export type QtiOrientation = typeof QTI_ORIENTATIONS[number];
-export type QtiChoicesPosition = typeof QTI_CHOICES_POSITIONS[number];
-export type QtiSelectionTone = typeof QTI_SELECTION_TONES[number];
-export type QtiWritingOrientation = typeof QTI_WRITING_ORIENTATIONS[number];
-export type QtiMediaPlayerControls = typeof QTI_MEDIA_PLAYER_CONTROLS[number];
-export type QtiChoiceStacking = typeof QTI_CHOICE_STACKING[number];
+export type QtiLabelStyle = (typeof QTI_LABEL_STYLES)[number];
+export type QtiLabelSuffix = (typeof QTI_LABEL_SUFFIXES)[number];
+export type QtiOrientation = (typeof QTI_ORIENTATIONS)[number];
+export type QtiChoicesPosition = (typeof QTI_CHOICES_POSITIONS)[number];
+export type QtiSelectionTone = (typeof QTI_SELECTION_TONES)[number];
+export type QtiWritingOrientation = (typeof QTI_WRITING_ORIENTATIONS)[number];
+export type QtiMediaPlayerControls = (typeof QTI_MEDIA_PLAYER_CONTROLS)[number];
+export type QtiChoiceStacking = (typeof QTI_CHOICE_STACKING)[number];
 
 export type QtiInteractionVocabulary = {
   labelStyle?: QtiLabelStyle;
@@ -61,53 +61,53 @@ export type QtiInteractionVocabulary = {
 export type SharedVocabularyProperty = keyof QtiInteractionVocabulary;
 
 export type SharedVocabularyInteractionDefinition = {
-  scope: 'interaction';
+  scope: "interaction";
   property: SharedVocabularyProperty;
   types: QuestionTypeId[];
   qtiFieldId: string;
 };
 
 const QTI_FIELD_PROPERTY_ALIASES = {
-  'labels-style': 'labelStyle',
-  'labels-suffix': 'labelSuffix',
-  'orientation': 'orientation',
-  'choices-stacking': 'choicesStacking',
-  'choices-position': 'choicesPosition',
-  'choices-container-width': 'choicesContainerWidth',
-  'selections-tone': 'selectionTone',
-  'input-control-hidden': 'inputControlHidden',
-  'unselected-hidden': 'unselectedHidden',
-  'writing-orientation': 'writingOrientation',
-  'match-tabular': 'matchTabular',
-  'header-hidden': 'matchHeaderHidden',
-  'first-column-header': 'matchFirstColumnHeader',
-  'gap-placement': 'gapPlacement',
-  'media-player-controls': 'mediaPlayerControls',
-  'media-player-pause-delay': 'mediaPauseDelay',
-  'media-player-pause-duration': 'mediaPauseDuration',
+  "labels-style": "labelStyle",
+  "labels-suffix": "labelSuffix",
+  orientation: "orientation",
+  "choices-stacking": "choicesStacking",
+  "choices-position": "choicesPosition",
+  "choices-container-width": "choicesContainerWidth",
+  "selections-tone": "selectionTone",
+  "input-control-hidden": "inputControlHidden",
+  "unselected-hidden": "unselectedHidden",
+  "writing-orientation": "writingOrientation",
+  "match-tabular": "matchTabular",
+  "header-hidden": "matchHeaderHidden",
+  "first-column-header": "matchFirstColumnHeader",
+  "gap-placement": "gapPlacement",
+  "media-player-controls": "mediaPlayerControls",
+  "media-player-pause-delay": "mediaPauseDelay",
+  "media-player-pause-duration": "mediaPauseDuration",
 } as const satisfies Record<string, SharedVocabularyProperty>;
 
 type QtiInteractionVocabularyFieldId = keyof typeof QTI_FIELD_PROPERTY_ALIASES;
 
 /** UI display order for interaction vocabulary controls in the right rail. */
 const SHARED_VOCABULARY_INTERACTION_FIELD_ORDER = [
-  'labels-style',
-  'labels-suffix',
-  'orientation',
-  'choices-stacking',
-  'choices-position',
-  'choices-container-width',
-  'selections-tone',
-  'input-control-hidden',
-  'unselected-hidden',
-  'writing-orientation',
-  'match-tabular',
-  'header-hidden',
-  'first-column-header',
-  'gap-placement',
-  'media-player-controls',
-  'media-player-pause-delay',
-  'media-player-pause-duration',
+  "labels-style",
+  "labels-suffix",
+  "orientation",
+  "choices-stacking",
+  "choices-position",
+  "choices-container-width",
+  "selections-tone",
+  "input-control-hidden",
+  "unselected-hidden",
+  "writing-orientation",
+  "match-tabular",
+  "header-hidden",
+  "first-column-header",
+  "gap-placement",
+  "media-player-controls",
+  "media-player-pause-delay",
+  "media-player-pause-duration",
 ] as const satisfies readonly QtiInteractionVocabularyFieldId[];
 
 const CORE_INTERACTION_FIELD_IDS = new Set(
@@ -131,13 +131,11 @@ export const SHARED_VOCABULARY_INTERACTION_DEFINITION_TABLE =
   }));
 
 export const SHARED_VOCABULARY_INTERACTION_DEFINITIONS: SharedVocabularyInteractionDefinition[] =
-  SHARED_VOCABULARY_INTERACTION_DEFINITION_TABLE.map(
-    (entry) => ({
-      ...entry,
-      scope: 'interaction',
-      types: qflowTypesForSharedVocabularyField(entry.qtiFieldId),
-    }),
-  );
+  SHARED_VOCABULARY_INTERACTION_DEFINITION_TABLE.map((entry) => ({
+    ...entry,
+    scope: "interaction",
+    types: qflowTypesForSharedVocabularyField(entry.qtiFieldId),
+  }));
 
 const QTI_FIELD_TO_PROPERTY = new Map<string, SharedVocabularyProperty>();
 const PROPERTY_TO_QTI_FIELD = new Map<SharedVocabularyProperty, string>();
@@ -162,33 +160,33 @@ function qflowTypesForSharedVocabularyField(fieldId: string): QuestionTypeId[] {
 
 export type QtiSelectOption = { value: string; label: string };
 
-const EMPTY_SELECT_OPTION: QtiSelectOption = { value: '', label: 'Default' };
+const EMPTY_SELECT_OPTION: QtiSelectOption = { value: "", label: "Default" };
 
 const LABEL_STYLE_LABELS: Record<QtiLabelStyle, string> = {
-  none: 'None',
-  decimal: 'Decimal',
-  'cjk-ideographic': 'CJK ideographic',
-  'lower-alpha': 'Lower alpha',
-  'upper-alpha': 'Upper alpha',
+  none: "None",
+  decimal: "Decimal",
+  "cjk-ideographic": "CJK ideographic",
+  "lower-alpha": "Lower alpha",
+  "upper-alpha": "Upper alpha",
 };
 
 const LABEL_SUFFIX_LABELS: Record<QtiLabelSuffix, string> = {
-  none: 'None',
-  period: 'Period',
-  parenthesis: 'Parenthesis',
+  none: "None",
+  period: "Period",
+  parenthesis: "Parenthesis",
 };
 
 export function parseVocabularyToken<T extends string>(
   value: string,
   allowed: readonly T[],
 ): T | undefined {
-  return (allowed as readonly string[]).includes(value) ? value as T : undefined;
+  return (allowed as readonly string[]).includes(value) ? (value as T) : undefined;
 }
 
 export function parseVocabularyStacking(value: string): QtiChoiceStacking | undefined {
   const stacking = Number(value);
   return (QTI_CHOICE_STACKING as readonly number[]).includes(stacking)
-    ? stacking as QtiChoiceStacking
+    ? (stacking as QtiChoiceStacking)
     : undefined;
 }
 
@@ -222,14 +220,13 @@ export const CHOICE_STACKING_OPTIONS: QtiSelectOption[] = [
   ...QTI_CHOICE_STACKING.map((value) => ({ value: String(value), label: String(value) })),
 ];
 export const CHOICES_POSITION_OPTIONS = qtiSelectOptionsWithDefault(QTI_CHOICES_POSITIONS);
-export const SELECTION_TONE_OPTIONS = qtiSelectOptionsWithDefault(
-  QTI_SELECTION_TONES,
-  (value) => value === 'light' ? 'Light' : 'Dark',
+export const SELECTION_TONE_OPTIONS = qtiSelectOptionsWithDefault(QTI_SELECTION_TONES, (value) =>
+  value === "light" ? "Light" : "Dark",
 );
 export const ORIENTATION_OPTIONS = qtiSelectOptionsWithDefault(QTI_ORIENTATIONS);
 export const WRITING_ORIENTATION_OPTIONS = qtiSelectOptionsWithDefault(
   QTI_WRITING_ORIENTATIONS,
-  (value) => (value === 'vertical-rl' ? 'Vertical RL' : 'Vertical LR'),
+  (value) => (value === "vertical-rl" ? "Vertical RL" : "Vertical LR"),
 );
 
 export function parseImportedInteractionVocabulary(
@@ -239,7 +236,7 @@ export function parseImportedInteractionVocabulary(
   orientationAttribute?: string,
 ): QtiInteractionVocabulary {
   const vocab = parseInteractionVocabulary(className, attrs, interaction);
-  const orientation = parseVocabularyToken(orientationAttribute ?? '', QTI_ORIENTATIONS);
+  const orientation = parseVocabularyToken(orientationAttribute ?? "", QTI_ORIENTATIONS);
   if (!orientation) return vocab;
   return mergeInteractionVocabulary({ orientation }, vocab) ?? { orientation };
 }
@@ -247,7 +244,7 @@ export function parseImportedInteractionVocabulary(
 export function parseMediaInteractionVocabulary(
   attrs: Record<string, string | undefined>,
 ): QtiInteractionVocabulary | undefined {
-  return pruneInteractionVocabulary(parseInteractionVocabulary(undefined, attrs, 'media'));
+  return pruneInteractionVocabulary(parseInteractionVocabulary(undefined, attrs, "media"));
 }
 
 export function parseInteractionVocabulary(
@@ -256,26 +253,23 @@ export function parseInteractionVocabulary(
   interaction?: QtiInteractionType,
 ): QtiInteractionVocabulary {
   const qtiState = {
-    ...parseSharedVocabularyClasses(className ?? '', interaction),
+    ...parseSharedVocabularyClasses(className ?? "", interaction),
     ...parseSharedVocabularyAttributes(attrs, interaction),
   };
   return interactionVocabularyFromQtiState(qtiState);
 }
 
-function normalizeTokenListFieldValue(
-  fieldId: string,
-  value: unknown,
-): string[] | undefined {
+function normalizeTokenListFieldValue(fieldId: string, value: unknown): string[] | undefined {
   const field = sharedVocabularyFieldById(fieldId);
-  if (!field || field.kind !== 'attribute' || field.valueType !== 'token-list') {
+  if (!field || field.kind !== "attribute" || field.valueType !== "token-list") {
     return undefined;
   }
   const allowed = new Set(field.values ?? []);
   const raw = Array.isArray(value)
     ? value
-    : typeof value === 'string' && value.trim()
-    ? [value.trim()]
-    : [];
+    : typeof value === "string" && value.trim()
+      ? [value.trim()]
+      : [];
   const tokens = raw
     .map((token) => String(token).trim())
     .filter((token) => token && allowed.has(token));
@@ -298,15 +292,15 @@ function vocabularyPropertyToQtiStateValue(
   if (value === undefined || value === false) return undefined;
   const field = sharedVocabularyFieldById(fieldId);
   if (!field) return undefined;
-  if (field.kind === 'class-fixed') return true;
-  if (field.kind === 'attribute') {
-    if (field.valueType === 'number') {
-      return typeof value === 'number' && Number.isFinite(value) ? value : undefined;
+  if (field.kind === "class-fixed") return true;
+  if (field.kind === "attribute") {
+    if (field.valueType === "number") {
+      return typeof value === "number" && Number.isFinite(value) ? value : undefined;
     }
-    if (field.valueType === 'token-list') {
+    if (field.valueType === "token-list") {
       return normalizeTokenListFieldValue(fieldId, value);
     }
-    if (typeof value === 'string') {
+    if (typeof value === "string") {
       const trimmed = value.trim();
       return trimmed ? trimmed : undefined;
     }
@@ -315,18 +309,15 @@ function vocabularyPropertyToQtiStateValue(
   return value as QtiSharedVocabularyState[string];
 }
 
-function qtiStateValueToVocabularyProperty(
-  fieldId: string,
-  value: unknown,
-): unknown {
+function qtiStateValueToVocabularyProperty(fieldId: string, value: unknown): unknown {
   if (value === undefined) return undefined;
   const field = sharedVocabularyFieldById(fieldId);
   if (!field) return undefined;
-  if (field.kind === 'class-fixed') return true;
-  if (field.kind === 'attribute' && field.valueType === 'number') {
-    return typeof value === 'number' ? value : undefined;
+  if (field.kind === "class-fixed") return true;
+  if (field.kind === "attribute" && field.valueType === "number") {
+    return typeof value === "number" ? value : undefined;
   }
-  if (field.kind === 'attribute' && field.valueType === 'token-list') {
+  if (field.kind === "attribute" && field.valueType === "token-list") {
     return normalizeTokenListFieldValue(fieldId, value);
   }
   return value;
@@ -357,17 +348,17 @@ function interactionVocabularyFromQtiState(
 }
 
 export function normalizeInputWidthClass(value?: string): string | undefined {
-  const token = (value ?? '').trim();
+  const token = (value ?? "").trim();
   return isSupportedInputWidthClassName(token) ? token : undefined;
 }
 
 export function normalizeExtendedTextHeightClass(value?: string): string | undefined {
-  const token = (value ?? '').trim();
+  const token = (value ?? "").trim();
   return isSupportedExtendedTextHeightLinesClassName(token) ? token : undefined;
 }
 
 export function isSupportedMediaPlayerControls(value?: string): value is QtiMediaPlayerControls {
-  return isSupportedMediaPlayerControlsToken(value ?? '');
+  return isSupportedMediaPlayerControlsToken(value ?? "");
 }
 
 export function mergeInteractionVocabulary(
@@ -388,7 +379,7 @@ function pruneInteractionVocabulary(
   for (const [key, value] of Object.entries(next)) {
     if (
       value === undefined ||
-      value === '' ||
+      value === "" ||
       value === false ||
       (Array.isArray(value) && value.length === 0)
     ) {

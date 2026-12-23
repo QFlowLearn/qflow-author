@@ -1,0 +1,39 @@
+{
+  "$schema": "./node_modules/oxfmt/configuration_schema.json",
+  "printWidth": 100,
+  "tabWidth": 2,
+  "useTabs": false,
+  "singleQuote": false,
+  "semi": true,
+  "trailingComma": "all",
+  "endOfLine": "lf",
+  "insertFinalNewline": true,
+  "ignorePatterns": [
+    "**/node_modules/**",
+    "**/dist/**",
+    "coverage/**",
+    "playwright-report/**",
+    "test-results/**",
+    "build/**",
+    "_fresh/**",
+    ".artifacts/**",
+    ".migration-build/**",
+    ".migration-inventory/**",
+    "tests/fixtures/**",
+    "vendor/**",
+    "output/**",
+    "deploy/cloudflare/private/**",
+    "static/tw.css",
+    "lib/demo_compatibility.generated.json",
+    "wrangler.jsonc",
+    "pnpm-lock.yaml"
+  ],
+  "overrides": [
+    {
+      "files": ["**/*.jsonc"],
+      "options": {
+        "trailingComma": "none"
+      }
+    }
+  ]
+}

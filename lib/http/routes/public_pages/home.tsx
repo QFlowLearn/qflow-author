@@ -1,7 +1,7 @@
-import { defineHttpRoute } from '../../route.ts';
+import { defineHttpRoute } from "../../route.ts";
 
 /** Shared route contract preserving the existing server-rendered page behavior. */
-export const homePageRoute = defineHttpRoute('/', { GET: handleGET, HEAD: handleGET });
+export const homePageRoute = defineHttpRoute("/", { GET: handleGET, HEAD: handleGET });
 
 export default function HomeRedirect() {
   return null;
@@ -10,6 +10,6 @@ export default function HomeRedirect() {
 function handleGET() {
   return new Response(null, {
     status: 302,
-    headers: { location: '/login' },
+    headers: { location: "/login" },
   });
 }

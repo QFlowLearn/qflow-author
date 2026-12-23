@@ -1,26 +1,26 @@
-import { defineHttpRoute, type HttpRequest } from '../../route.ts';
+import { defineHttpRoute, type HttpRequest } from "../../route.ts";
 
 import {
   AIGenerationJobInputError,
   parseAIGenerationJobInput,
-} from '../../../ai_generation_job.ts';
-import { enqueueAIGenerationJob } from '../../../services/ai_generation_job_store.ts';
+} from "../../../ai_generation_job.ts";
+import { enqueueAIGenerationJob } from "../../../services/ai_generation_job_store.ts";
 import {
   AIGenerationProviderConfigError,
   createAssessmentGenerationProvider,
-} from '../../../ai/assessment_generation_provider.ts';
-import { OpenRouterConfigError } from '../../../ai/openrouter.ts';
-import { checkAIGenerationAllowance } from '../../../services/ai_usage.ts';
-import { requireAuthContext } from '../../../tenants.ts';
-import { assessmentBlueprintQuestionCount } from '../../../assessment_blueprint.ts';
+} from "../../../ai/assessment_generation_provider.ts";
+import { OpenRouterConfigError } from "../../../ai/openrouter.ts";
+import { checkAIGenerationAllowance } from "../../../services/ai_usage.ts";
+import { requireAuthContext } from "../../../tenants.ts";
+import { assessmentBlueprintQuestionCount } from "../../../assessment_blueprint.ts";
 import {
   dispatchPendingWorkflowJobs,
   requireWorkflowBindings,
   WorkflowBindingConfigError,
-} from '../../../workflows/workflow_dispatch.ts';
+} from "../../../workflows/workflow_dispatch.ts";
 
-export const generationImportRoute = defineHttpRoute('/api/imports/:id/generate', {
-  'POST': handle,
+export const generationImportRoute = defineHttpRoute("/api/imports/:id/generate", {
+  POST: handle,
 });
 
 async function parseRequest(req: Request) {
@@ -31,9 +31,11 @@ async function parseRequest(req: Request) {
 function isGenerationConfigurationFailure(
   cause: unknown,
 ): cause is WorkflowBindingConfigError | AIGenerationProviderConfigError | OpenRouterConfigError {
-  return cause instanceof WorkflowBindingConfigError ||
+  return (
+    cause instanceof WorkflowBindingConfigError ||
     cause instanceof AIGenerationProviderConfigError ||
-    cause instanceof OpenRouterConfigError;
+    cause instanceof OpenRouterConfigError
+  );
 }
 
 function configurationFailureTag(
@@ -41,7 +43,7 @@ function configurationFailureTag(
 ): string {
   if (cause instanceof WorkflowBindingConfigError) return cause._tag;
   if (cause instanceof AIGenerationProviderConfigError) return cause._tag;
-  return 'OpenRouterConfigError';
+  return "OpenRouterConfigError";
 }
 
 async function handle(ctx: HttpRequest) {
@@ -52,12 +54,14 @@ async function handle(ctx: HttpRequest) {
     createAssessmentGenerationProvider(ctx.runtime);
   } catch (cause: unknown) {
     if (isGenerationConfigurationFailure(cause)) {
-      console.error(JSON.stringify({
-        event: 'ai_generation_configuration_invalid',
-        errorTag: configurationFailureTag(cause),
-      }));
+      console.error(
+        JSON.stringify({
+          event: "ai_generation_configuration_invalid",
+          errorTag: configurationFailureTag(cause),
+        }),
+      );
       return Response.json(
-        { error: 'AI generation is not configured for this environment.' },
+        { error: "AI generation is not configured for this environment." },
         { status: 503 },
       );
     }
@@ -72,7 +76,7 @@ async function handle(ctx: HttpRequest) {
     });
     if (!allowance.allowed) {
       return Response.json(
-        { error: 'AI generation is not available for this request.' },
+        { error: "AI generation is not available for this request." },
         { status: 403 },
       );
     }
@@ -82,11 +86,13 @@ async function handle(ctx: HttpRequest) {
       tenantId: auth.tenantId,
     });
     if (!dispatch.ok) {
-      console.error(JSON.stringify({
-        event: 'ai_generation_workflow_dispatch_deferred',
-        jobId: job.id,
-        errorTag: dispatch.error._tag,
-      }));
+      console.error(
+        JSON.stringify({
+          event: "ai_generation_workflow_dispatch_deferred",
+          jobId: job.id,
+          errorTag: dispatch.error._tag,
+        }),
+      );
     }
     return Response.json(
       {
@@ -101,9 +107,9 @@ async function handle(ctx: HttpRequest) {
       return Response.json({ error: cause.message }, { status: 422 });
     }
     if (cause instanceof SyntaxError) {
-      return Response.json({ error: 'Enter valid generation settings.' }, { status: 422 });
+      return Response.json({ error: "Enter valid generation settings." }, { status: 422 });
     }
-    console.error(JSON.stringify({ event: 'ai_generation_start_failed' }));
-    return Response.json({ error: 'QFlowLearn could not start AI generation.' }, { status: 500 });
+    console.error(JSON.stringify({ event: "ai_generation_start_failed" }));
+    return Response.json({ error: "QFlowLearn could not start AI generation." }, { status: 500 });
   }
 }

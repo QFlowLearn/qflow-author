@@ -1,9 +1,9 @@
-import { extractDocxDocument } from './extract_docx_source.ts';
-import { extractPdfDocument } from './extract_pdf_source.ts';
-import { extractTextDocument } from './extract_text_source.ts';
-import { SourceExtractionError, type StructuredSourceDocument } from './source_model.ts';
+import { extractDocxDocument } from "./extract_docx_source.ts";
+import { extractPdfDocument } from "./extract_pdf_source.ts";
+import { extractTextDocument } from "./extract_text_source.ts";
+import { SourceExtractionError, type StructuredSourceDocument } from "./source_model.ts";
 
-type ExtractableSourceKind = 'text' | 'markdown' | 'docx' | 'pdf';
+type ExtractableSourceKind = "text" | "markdown" | "docx" | "pdf";
 
 /** Return whether filename and MIME identify one supported source format. */
 export function isStructuredSourceExtractable(input: {
@@ -20,7 +20,7 @@ export async function extractStructuredSource(input: {
   readonly bytes: Uint8Array;
 }): Promise<StructuredSourceDocument> {
   const filename = input.filename.trim();
-  if (!filename) throw new SourceExtractionError('Source filename is required.');
+  if (!filename) throw new SourceExtractionError("Source filename is required.");
   const kind = classifySourceKind({ filename, mimeType: input.mimeType });
   if (!kind) {
     throw new SourceExtractionError(
@@ -28,12 +28,12 @@ export async function extractStructuredSource(input: {
     );
   }
   switch (kind) {
-    case 'docx':
+    case "docx":
       return await extractDocxDocument(filename, input.bytes);
-    case 'pdf':
+    case "pdf":
       return await extractPdfDocument(filename, input.bytes);
-    case 'markdown':
-    case 'text':
+    case "markdown":
+    case "text":
       return extractTextDocument(filename, kind, new TextDecoder().decode(input.bytes));
   }
 }
@@ -43,20 +43,17 @@ function classifySourceKind(input: {
   readonly mimeType?: string | null;
 }): ExtractableSourceKind | null {
   const lowerName = input.filename.trim().toLowerCase();
-  const mime = input.mimeType?.split(';', 1)[0].trim().toLowerCase() ?? '';
+  const mime = input.mimeType?.split(";", 1)[0].trim().toLowerCase() ?? "";
   if (
-    lowerName.endsWith('.docx') ||
-    mime === 'application/vnd.openxmlformats-officedocument.wordprocessingml.document'
+    lowerName.endsWith(".docx") ||
+    mime === "application/vnd.openxmlformats-officedocument.wordprocessingml.document"
   ) {
-    return 'docx';
+    return "docx";
   }
-  if (lowerName.endsWith('.pdf') || mime === 'application/pdf') return 'pdf';
-  if (
-    lowerName.endsWith('.md') || lowerName.endsWith('.markdown') ||
-    mime === 'text/markdown'
-  ) {
-    return 'markdown';
+  if (lowerName.endsWith(".pdf") || mime === "application/pdf") return "pdf";
+  if (lowerName.endsWith(".md") || lowerName.endsWith(".markdown") || mime === "text/markdown") {
+    return "markdown";
   }
-  if (mime.startsWith('text/') || lowerName.endsWith('.txt')) return 'text';
+  if (mime.startsWith("text/") || lowerName.endsWith(".txt")) return "text";
   return null;
 }

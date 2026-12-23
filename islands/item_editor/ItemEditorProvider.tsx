@@ -1,72 +1,72 @@
-import { useDomId } from '../../lib/rendering/island_context.tsx';
-import { prepareAnswerFeedbackForSave } from '../../lib/answer_feedback.ts';
-import { useQuestionPoints } from '../../components/item_editor/useQuestionPoints.ts';
-import QuestionPoints from '../../components/item_editor/QuestionPoints.tsx';
-import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'preact/hooks';
-import type { ComponentChildren } from 'preact';
-import type { RichTextEditorApi } from '../RichTextEditor.tsx';
-import { type QuestionTypeId, TYPE_DRIVERS } from '../../lib/types/registry.ts';
-import type { CatalogDraft, Draft, StylesheetDraft } from '../../lib/types/draft.ts';
-import { canonicalJsonStringify, projectJsonPersistenceObject } from '../../lib/canonical_json.ts';
-import { normalizeDraftForDriver, resolveDriver } from '../../lib/types/draft_utils.ts';
-import OptionalInstructionsField from '../../components/ui/OptionalInstructionsField.tsx';
-import type { FieldKey } from '../../lib/validation_fields.ts';
-import { collectA11yIssues } from '../../lib/a11y_checks.ts';
-import { autoTitleFromPrompt } from '../../lib/auto_title.ts';
+import { useDomId } from "../../lib/rendering/island_context.tsx";
+import { prepareAnswerFeedbackForSave } from "../../lib/answer_feedback.ts";
+import { useQuestionPoints } from "../../components/item_editor/useQuestionPoints.ts";
+import QuestionPoints from "../../components/item_editor/QuestionPoints.tsx";
+import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "preact/hooks";
+import type { ComponentChildren } from "preact";
+import type { RichTextEditorApi } from "../RichTextEditor.tsx";
+import { type QuestionTypeId, TYPE_DRIVERS } from "../../lib/types/registry.ts";
+import type { CatalogDraft, Draft, StylesheetDraft } from "../../lib/types/draft.ts";
+import { canonicalJsonStringify, projectJsonPersistenceObject } from "../../lib/canonical_json.ts";
+import { normalizeDraftForDriver, resolveDriver } from "../../lib/types/draft_utils.ts";
+import OptionalInstructionsField from "../../components/ui/OptionalInstructionsField.tsx";
+import type { FieldKey } from "../../lib/validation_fields.ts";
+import { collectA11yIssues } from "../../lib/a11y_checks.ts";
+import { autoTitleFromPrompt } from "../../lib/auto_title.ts";
 import {
   type CurriculumStandardAlignment,
   normalizeStandardCollection,
-} from '../../lib/standards.ts';
-import { buildQtiPreviewXml } from '../../lib/qti_preview.ts';
+} from "../../lib/standards.ts";
+import { buildQtiPreviewXml } from "../../lib/qti_preview.ts";
 import {
   applyDraftListField,
   type DraftListKey,
   type DraftListUpdater,
-} from '../drivers/draft_list_field.ts';
-import type { ItemEditorProps } from './types.ts';
+} from "../drivers/draft_list_field.ts";
+import type { ItemEditorProps } from "./types.ts";
 import {
   type ContentReviewField,
   type ContentReviewRequest,
   ItemEditorContext,
   type ItemEditorState,
-} from './context.ts';
-import { useDeferredQuestionReview } from './useDeferredQuestionReview.ts';
-import { useDriverViews } from './useDriverViews.ts';
-import { applyPersistedSettingsChange } from '../drivers/right_rail/settings_rail.ts';
-import { stripRailOnlyDraftFields } from '../../lib/types/draft_utils.ts';
-import type { DriverSettingsValues } from '../drivers/right_rail/settings_contract.ts';
+} from "./context.ts";
+import { useDeferredQuestionReview } from "./useDeferredQuestionReview.ts";
+import { useDriverViews } from "./useDriverViews.ts";
+import { applyPersistedSettingsChange } from "../drivers/right_rail/settings_rail.ts";
+import { stripRailOnlyDraftFields } from "../../lib/types/draft_utils.ts";
+import type { DriverSettingsValues } from "../drivers/right_rail/settings_contract.ts";
 import {
   type ItemEditorFailureCode,
   type PersistedEditorFieldIssue,
   PublishRequestFailure,
   useItemEditorPersistence,
-} from './useItemEditorPersistence.ts';
-import { parseItemLanguage } from '../../lib/types/item_language.ts';
-import { useI18n } from '../../lib/i18n/context.tsx';
-import type { I18n } from '../../lib/i18n/messages.ts';
-import { standaloneInlineChoice } from '../../lib/types/inline_choice.ts';
-import { useQuestionPresentation } from './useQuestionPresentation.ts';
+} from "./useItemEditorPersistence.ts";
+import { parseItemLanguage } from "../../lib/types/item_language.ts";
+import { useI18n } from "../../lib/i18n/context.tsx";
+import type { I18n } from "../../lib/i18n/messages.ts";
+import { standaloneInlineChoice } from "../../lib/types/inline_choice.ts";
+import { useQuestionPresentation } from "./useQuestionPresentation.ts";
 
-export type ItemEditorPresentationFailureCode = ItemEditorFailureCode | 'alignment_failed';
+export type ItemEditorPresentationFailureCode = ItemEditorFailureCode | "alignment_failed";
 
 /** Maps closed editor failure codes to request-scoped UI copy. */
 export function itemEditorFailureMessage(
-  i18n: Pick<I18n, 't'>,
+  i18n: Pick<I18n, "t">,
   code: ItemEditorPresentationFailureCode,
 ): string {
   switch (code) {
-    case 'save_failed':
-      return i18n.t('editor.saveFailed');
-    case 'stale_revision':
-      return i18n.t('editor.staleRevision');
-    case 'alignment_failed':
-      return i18n.t('editor.alignmentFailed');
+    case "save_failed":
+      return i18n.t("editor.saveFailed");
+    case "stale_revision":
+      return i18n.t("editor.staleRevision");
+    case "alignment_failed":
+      return i18n.t("editor.alignmentFailed");
   }
 }
 
 /** Converts closed persistence field issues into localized field highlighting copy. */
 export function itemEditorFieldIssues(
-  i18n: Pick<I18n, 't'>,
+  i18n: Pick<I18n, "t">,
   issues: readonly PersistedEditorFieldIssue[],
 ): Record<FieldKey, string[]> {
   const map: Record<FieldKey, string[]> = {
@@ -85,7 +85,7 @@ export function itemEditorFieldIssues(
     textEntry: [],
     general: [],
   };
-  const message = i18n.t('editor.fieldInvalid');
+  const message = i18n.t("editor.fieldInvalid");
   for (const issue of issues) {
     if (!map[issue.field].includes(message)) map[issue.field].push(message);
   }
@@ -93,13 +93,16 @@ export function itemEditorFieldIssues(
 }
 
 function stripHtml(input: string): string {
-  if (!input) return '';
-  return input.replace(/<[^>]*>/g, ' ').replace(/\s+/g, ' ').trim();
+  if (!input) return "";
+  return input
+    .replace(/<[^>]*>/g, " ")
+    .replace(/\s+/g, " ")
+    .trim();
 }
 
 function plainTextValue(text?: string, html?: string): string {
   if (html && html.trim()) return stripHtml(html);
-  return text ?? '';
+  return text ?? "";
 }
 
 function buildItemEditorPersistenceDraft(input: {
@@ -114,7 +117,10 @@ function buildItemEditorPersistenceDraft(input: {
     ...serialized,
     itemId: input.itemId ?? serialized.itemId,
     type: input.qtype,
-    tags: input.tagsCsv.split(',').map((tag) => tag.trim()).filter(Boolean),
+    tags: input.tagsCsv
+      .split(",")
+      .map((tag) => tag.trim())
+      .filter(Boolean),
     standards: normalizeStandardCollection(input.draft.standards),
   };
 }
@@ -128,7 +134,7 @@ function persistenceFingerprint(draft: Draft): string {
 function useItemEditorModel(props: ItemEditorProps): ItemEditorState {
   const i18n = useI18n();
   const promptId = useDomId();
-  const [persistencePhase, setPersistencePhase] = useState<'idle' | 'saving'>('idle');
+  const [persistencePhase, setPersistencePhase] = useState<"idle" | "saving">("idle");
   const [feedbackUploads, setFeedbackUploads] = useState(0);
   const feedbackUploadsRef = useRef(0);
   function setFeedbackUploadBusy(busy: boolean) {
@@ -138,7 +144,7 @@ function useItemEditorModel(props: ItemEditorProps): ItemEditorState {
   const [assistancePending, setAssistancePending] = useState(Boolean(props.textAssistance));
   const [draft, setDraft] = useState<Draft>(() => {
     const rawDraft: Draft = {
-      itemLanguage: parseItemLanguage('en-US'),
+      itemLanguage: parseItemLanguage("en-US"),
       ...(props.initialDraft ?? {}),
       type: props.initialType ?? props.initialDraft?.type,
     };
@@ -146,7 +152,7 @@ function useItemEditorModel(props: ItemEditorProps): ItemEditorState {
     return normalizeDraftForDriver(typeId, { ...rawDraft, type: typeId });
   });
   const [titleLocked, setTitleLocked] = useState(() =>
-    Boolean(props.initialDraft?.title && props.initialDraft.title.trim().length > 0)
+    Boolean(props.initialDraft?.title && props.initialDraft.title.trim().length > 0),
   );
   const setDraftField = <K extends keyof Draft>(
     key: K,
@@ -154,80 +160,76 @@ function useItemEditorModel(props: ItemEditorProps): ItemEditorState {
   ) => {
     setDraft((prev) => {
       const prevValue = prev[key];
-      const nextValue = typeof value === 'function'
-        ? (value as (prev: Draft[K]) => Draft[K])(prevValue)
-        : value;
+      const nextValue =
+        typeof value === "function" ? (value as (prev: Draft[K]) => Draft[K])(prevValue) : value;
       if (prevValue === nextValue) return prev;
       return { ...prev, [key]: nextValue };
     });
   };
-  const setDraftListField = <K extends DraftListKey>(
-    key: K,
-    value: DraftListUpdater<K>,
-  ) => {
+  const setDraftListField = <K extends DraftListKey>(key: K, value: DraftListUpdater<K>) => {
     setDraft((prev) => applyDraftListField(prev, key, value));
   };
-  const qtype = draft.type ?? props.initialType ?? 'single_select';
+  const qtype = draft.type ?? props.initialType ?? "single_select";
   const points = useQuestionPoints(
     draft,
     qtype,
     setDraft,
     props.pointEditingAuthority,
     i18n,
-    props.persistence._tag !== 'Assessment' && persistencePhase === 'saving',
+    props.persistence._tag !== "Assessment" && persistencePhase === "saving",
   );
-  const title = draft.title ?? '';
-  const setTitle = (value: string) => setDraftField('title', value);
-  const promptHtml = draft.promptHtml ?? '';
+  const title = draft.title ?? "";
+  const setTitle = (value: string) => setDraftField("title", value);
+  const promptHtml = draft.promptHtml ?? "";
   const setPromptHtml = (value: string | ((prev: string) => string)) =>
-    setDraftField(
-      'promptHtml',
-      typeof value === 'function' ? (prev) => value(prev ?? '') : value,
-    );
-  const standalone = qtype === 'inline_choice'
-    ? standaloneInlineChoice({ bodyHtml: draft.bodyHtml, inlineChoices: draft.inlineChoices ?? [] })
-    : null;
-  const bodyHtml = standalone?.questionHtml ?? draft.bodyHtml ?? '';
+    setDraftField("promptHtml", typeof value === "function" ? (prev) => value(prev ?? "") : value);
+  const standalone =
+    qtype === "inline_choice"
+      ? standaloneInlineChoice({
+          bodyHtml: draft.bodyHtml,
+          inlineChoices: draft.inlineChoices ?? [],
+        })
+      : null;
+  const bodyHtml = standalone?.questionHtml ?? draft.bodyHtml ?? "";
   const setBodyHtml = (value: string | ((prev: string) => string)) =>
     setDraft((current) => {
-      const dropdown = current.type === 'inline_choice'
-        ? standaloneInlineChoice({
-          bodyHtml: current.bodyHtml,
-          inlineChoices: current.inlineChoices ?? [],
-        })
-        : null;
-      const previous = dropdown?.questionHtml ?? current.bodyHtml ?? '';
-      const next = typeof value === 'function' ? value(previous) : value;
-      return { ...current, bodyHtml: `${next}${dropdown?.suffix ?? ''}` };
+      const dropdown =
+        current.type === "inline_choice"
+          ? standaloneInlineChoice({
+              bodyHtml: current.bodyHtml,
+              inlineChoices: current.inlineChoices ?? [],
+            })
+          : null;
+      const previous = dropdown?.questionHtml ?? current.bodyHtml ?? "";
+      const next = typeof value === "function" ? value(previous) : value;
+      return { ...current, bodyHtml: `${next}${dropdown?.suffix ?? ""}` };
     });
   const catalogs = draft.catalogs ?? [];
-  const setCatalogs = (value: CatalogDraft[]) => setDraftListField('catalogs', value);
+  const setCatalogs = (value: CatalogDraft[]) => setDraftListField("catalogs", value);
   const stylesheets = draft.stylesheets ?? [];
-  const setStylesheets = (value: StylesheetDraft[]) => setDraftListField('stylesheets', value);
+  const setStylesheets = (value: StylesheetDraft[]) => setDraftListField("stylesheets", value);
   const standards = draft.standards ?? [];
   const setStandards = (
     value:
       | CurriculumStandardAlignment[]
       | ((prev: CurriculumStandardAlignment[]) => CurriculumStandardAlignment[]),
-  ) => setDraftListField('standards', value);
-  const [blueprintTargetId, setBlueprintTargetId] = useState(
-    props.initialBlueprintTargetId,
-  );
+  ) => setDraftListField("standards", value);
+  const [blueprintTargetId, setBlueprintTargetId] = useState(props.initialBlueprintTargetId);
   const [savedId, setSavedId] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [serverIssues, setServerIssues] = useState<PersistedEditorFieldIssue[]>([]);
-  const [tagsCsv] = useState('math, sample');
-  const [tab, setTab] = useState<'content' | 'preview'>('content');
+  const [tagsCsv] = useState("math, sample");
+  const [tab, setTab] = useState<"content" | "preview">("content");
   const reviewSequence = useRef(0);
   const [contentReview, setContentReview] = useState<ContentReviewRequest | null>(null);
   function reviewContentField(field: ContentReviewField) {
-    setTab('content');
+    setTab("content");
     setContentReview({ field, sequence: ++reviewSequence.current });
   }
   function finishContentReview(sequence: number) {
-    setContentReview((current) => current?.sequence === sequence ? null : current);
+    setContentReview((current) => (current?.sequence === sequence ? null : current));
   }
-  function selectTab(next: 'content' | 'preview') {
+  function selectTab(next: "content" | "preview") {
     setContentReview(null);
     setTab(next);
   }
@@ -250,31 +252,36 @@ function useItemEditorModel(props: ItemEditorProps): ItemEditorState {
   );
   const currentFingerprintRef = useRef(currentFingerprint);
   currentFingerprintRef.current = currentFingerprint;
-  const manualPersistence = props.persistence._tag === 'Assessment';
+  const manualPersistence = props.persistence._tag === "Assessment";
   const [choiceHistoryVersion, setChoiceHistoryVersion] = useState(0);
   const presentation = useQuestionPresentation(
     draft,
     setDraft,
-    persistencePhase === 'saving' || assistancePending || points.blocked ||
+    persistencePhase === "saving" ||
+      assistancePending ||
+      points.blocked ||
       Boolean(props.authoringSettingsResetting),
     choiceHistoryVersion,
   );
   const [savedFingerprint, setSavedFingerprint] = useState<string | null>(() =>
-    manualPersistence && props.itemId === undefined ? null : currentFingerprint
+    manualPersistence && props.itemId === undefined ? null : currentFingerprint,
   );
-  const dirty = feedbackUploads > 0 || points.invalid ||
-    manualPersistence && savedFingerprint !== currentFingerprint;
-  const saveStatus = persistencePhase === 'saving'
-    ? 'saving' as const
-    : points.invalid
-    ? 'dirty' as const
-    : !manualPersistence
-    ? 'clean' as const
-    : dirty
-    ? 'dirty' as const
-    : savedId
-    ? 'saved' as const
-    : 'clean' as const;
+  const dirty =
+    feedbackUploads > 0 ||
+    points.invalid ||
+    (manualPersistence && savedFingerprint !== currentFingerprint);
+  const saveStatus =
+    persistencePhase === "saving"
+      ? ("saving" as const)
+      : points.invalid
+        ? ("dirty" as const)
+        : !manualPersistence
+          ? ("clean" as const)
+          : dirty
+            ? ("dirty" as const)
+            : savedId
+              ? ("saved" as const)
+              : ("clean" as const);
   const persistence = useItemEditorPersistence(
     {
       ...props.persistence,
@@ -305,45 +312,48 @@ function useItemEditorModel(props: ItemEditorProps): ItemEditorState {
     aiSuggestions: props.aiReviewSuggestions,
     enabled: props.advisoryReviewEnabled ?? true,
   });
-  const feedbackInvalid = draft.answerFeedback !== undefined &&
-    !prepareAnswerFeedbackForSave(draft.answerFeedback).ok;
-  const canSave = !feedbackInvalid && feedbackUploads === 0 && !points.blocked &&
-    !assistancePending && !props.authoringSettingsResetting &&
+  const feedbackInvalid =
+    draft.answerFeedback !== undefined && !prepareAnswerFeedbackForSave(draft.answerFeedback).ok;
+  const canSave =
+    !feedbackInvalid &&
+    feedbackUploads === 0 &&
+    !points.blocked &&
+    !assistancePending &&
+    !props.authoringSettingsResetting &&
     errors.length === 0 &&
-    !a11yIssues.some((issue) => issue.severity === 'error');
+    !a11yIssues.some((issue) => issue.severity === "error");
   const showPreviewOnly = props.showPreviewOnly === true;
-  const previewXml = useMemo(
-    () => {
-      if (showPreviewOnly || tab !== 'preview') return null;
-      if (points.blocked) {
-        return {
-          ok: false as const,
-          typeId: qtype,
-          title,
-          issues: [{
-            field: 'general' as const,
-            message: points.message ?? i18n.t('driver.points.invalid'),
-          }],
-        };
-      }
-      return buildQtiPreviewXml(
-        { ...draft, type: qtype },
-        { identifier: `preview-${qtype}`, previewFeedbackWhileEditing: true },
-      );
-    },
-    [draft, qtype, showPreviewOnly, tab, points.blocked, points.message, title, i18n],
-  );
+  const previewXml = useMemo(() => {
+    if (showPreviewOnly || tab !== "preview") return null;
+    if (points.blocked) {
+      return {
+        ok: false as const,
+        typeId: qtype,
+        title,
+        issues: [
+          {
+            field: "general" as const,
+            message: points.message ?? i18n.t("driver.points.invalid"),
+          },
+        ],
+      };
+    }
+    return buildQtiPreviewXml(
+      { ...draft, type: qtype },
+      { identifier: `preview-${qtype}`, previewFeedbackWhileEditing: true },
+    );
+  }, [draft, qtype, showPreviewOnly, tab, points.blocked, points.message, title, i18n]);
 
   function addStandard() {
     setStandards((prev) => [
       ...prev,
-      { standardId: '', code: '', label: '', uri: '', providerId: 'CASE' },
+      { standardId: "", code: "", label: "", uri: "", providerId: "CASE" },
     ]);
   }
 
   function updateStandard(index: number, patch: Partial<CurriculumStandardAlignment>) {
     setStandards((prev) =>
-      prev.map((standard, idx) => (idx === index ? { ...standard, ...patch } : standard))
+      prev.map((standard, idx) => (idx === index ? { ...standard, ...patch } : standard)),
     );
   }
 
@@ -352,12 +362,12 @@ function useItemEditorModel(props: ItemEditorProps): ItemEditorState {
   }
 
   async function save() {
-    if (!canSave || feedbackUploadsRef.current > 0 || persistencePhase === 'saving') return false;
+    if (!canSave || feedbackUploadsRef.current > 0 || persistencePhase === "saving") return false;
     if (!manualPersistence) points.lockPublicationInput();
     const submittedPointEdit = points.editVersion();
     const submittedDraft = persistenceDraft;
     const submittedFingerprint = currentFingerprint;
-    setPersistencePhase('saving');
+    setPersistencePhase("saving");
     setError(null);
     try {
       const data = await persistence.save({
@@ -374,7 +384,8 @@ function useItemEditorModel(props: ItemEditorProps): ItemEditorState {
       }
       setSavedId(`${data.itemId}/r/${data.rev}`);
       setSavedFingerprint(submittedFingerprint);
-      const unchanged = currentFingerprintRef.current === submittedFingerprint &&
+      const unchanged =
+        currentFingerprintRef.current === submittedFingerprint &&
         points.editVersion() === submittedPointEdit;
       if (unchanged) setChoiceHistoryVersion((version) => version + 1);
       return unchanged;
@@ -385,13 +396,13 @@ function useItemEditorModel(props: ItemEditorProps): ItemEditorState {
       setError(
         itemEditorFailureMessage(
           i18n,
-          cause instanceof PublishRequestFailure ? cause.code : 'save_failed',
+          cause instanceof PublishRequestFailure ? cause.code : "save_failed",
         ),
       );
       return false;
     } finally {
       points.unlockPublicationInput();
-      setPersistencePhase('idle');
+      setPersistencePhase("idle");
     }
   }
 
@@ -400,30 +411,28 @@ function useItemEditorModel(props: ItemEditorProps): ItemEditorState {
     setServerIssues([]);
   }, [draft]);
 
-  const fieldIssues = useMemo(() => ({
-    ...itemEditorFieldIssues(i18n, serverIssues),
-    ...(points.blocked && points.message ? { maximumScore: [points.message] } : {}),
-  }), [
-    i18n,
-    serverIssues,
-    points.blocked,
-    points.message,
-  ]);
+  const fieldIssues = useMemo(
+    () => ({
+      ...itemEditorFieldIssues(i18n, serverIssues),
+      ...(points.blocked && points.message ? { maximumScore: [points.message] } : {}),
+    }),
+    [i18n, serverIssues, points.blocked, points.message],
+  );
   const fieldHasIssue = (field: FieldKey) => fieldIssues[field]?.length > 0;
   const fieldIssueText = (field: FieldKey) => fieldIssues[field]?.[0];
   const promptInputValue = useMemo(() => {
-    if (!promptHtml) return '';
-    if (promptHtml.includes('<')) return stripHtml(promptHtml);
+    if (!promptHtml) return "";
+    if (promptHtml.includes("<")) return stripHtml(promptHtml);
     return promptHtml;
   }, [promptHtml]);
   const renderPromptField = (placeholder: string) => (
     <OptionalInstructionsField
       id={promptId}
-      label={i18n.t('editor.optionalInstruction')}
-      addLabel={i18n.t('editor.addInstructions')}
+      label={i18n.t("editor.optionalInstruction")}
+      addLabel={i18n.t("editor.addInstructions")}
       value={promptInputValue}
       placeholder={placeholder}
-      issue={fieldIssueText('prompt')}
+      issue={fieldIssueText("prompt")}
       onInput={setPromptHtml}
     />
   );
@@ -438,10 +447,10 @@ function useItemEditorModel(props: ItemEditorProps): ItemEditorState {
     const preventUnsavedUnload = (event: Event) => {
       event.preventDefault();
       // SAFETY: This listener is registered only for the browser's beforeunload event.
-      (event as BeforeUnloadEvent).returnValue = '';
+      (event as BeforeUnloadEvent).returnValue = "";
     };
-    globalThis.addEventListener('beforeunload', preventUnsavedUnload);
-    return () => globalThis.removeEventListener('beforeunload', preventUnsavedUnload);
+    globalThis.addEventListener("beforeunload", preventUnsavedUnload);
+    return () => globalThis.removeEventListener("beforeunload", preventUnsavedUnload);
   }, [dirty]);
 
   const bodyEditorApi = useRef<RichTextEditorApi | null>(null);
@@ -536,10 +545,11 @@ function useItemEditorModel(props: ItemEditorProps): ItemEditorState {
       blueprintTargetId,
       setBlueprintTargetId: (targetId) => {
         if (targetId && props.onBlueprintTargetChange) {
-          props.onBlueprintTargetChange(targetId)
+          props
+            .onBlueprintTargetChange(targetId)
             .then(() => setBlueprintTargetId(targetId))
             .catch(() => {
-              setError(itemEditorFailureMessage(i18n, 'alignment_failed'));
+              setError(itemEditorFailureMessage(i18n, "alignment_failed"));
             });
           return;
         }
@@ -556,9 +566,5 @@ export default function ItemEditorProvider(
 ) {
   const { children, ...editorProps } = props;
   const state = useItemEditorModel(editorProps);
-  return (
-    <ItemEditorContext.Provider value={state}>
-      {children}
-    </ItemEditorContext.Provider>
-  );
+  return <ItemEditorContext.Provider value={state}>{children}</ItemEditorContext.Provider>;
 }

@@ -2,7 +2,7 @@ import {
   type QuestionCompletion,
   questionCompletionKey,
   type QuestionComposition,
-} from '../../lib/authoring/question_composition.ts';
+} from "../../lib/authoring/question_composition.ts";
 
 type CompletionRequest = (
   question: QuestionComposition,

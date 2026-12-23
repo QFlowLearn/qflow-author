@@ -1,5 +1,5 @@
-import type { ComponentChildren } from 'preact';
-import { useEffect, useRef } from 'preact/hooks';
+import type { ComponentChildren } from "preact";
+import { useEffect, useRef } from "preact/hooks";
 
 type ModalProps = {
   open: boolean;
@@ -14,27 +14,25 @@ type ModalProps = {
 };
 
 const FOCUSABLE_SELECTOR = [
-  'button:not([disabled])',
-  '[href]',
-  'input:not([disabled])',
-  'select:not([disabled])',
-  'textarea:not([disabled])',
+  "button:not([disabled])",
+  "[href]",
+  "input:not([disabled])",
+  "select:not([disabled])",
+  "textarea:not([disabled])",
   '[tabindex]:not([tabindex="-1"])',
-].join(', ');
+].join(", ");
 
-export default function Modal(
-  {
-    open,
-    onClose,
-    children,
-    ariaLabel,
-    ariaLabelledBy,
-    class: cls,
-    boxClass,
-    initialFocusSelector,
-    returnFocusRef,
-  }: ModalProps,
-) {
+export default function Modal({
+  open,
+  onClose,
+  children,
+  ariaLabel,
+  ariaLabelledBy,
+  class: cls,
+  boxClass,
+  initialFocusSelector,
+  returnFocusRef,
+}: ModalProps) {
   const dialogRef = useRef<HTMLDialogElement | null>(null);
   const previousFocusRef = useRef<HTMLElement | null>(null);
   const onCloseRef = useRef(onClose);
@@ -53,10 +51,11 @@ export default function Modal(
       return;
     }
 
-    previousFocusRef.current = returnFocusRef?.current ??
+    previousFocusRef.current =
+      returnFocusRef?.current ??
       (document.activeElement instanceof HTMLElement ? document.activeElement : null);
     const previousOverflow = document.body.style.overflow;
-    document.body.style.overflow = 'hidden';
+    document.body.style.overflow = "hidden";
 
     if (!currentDialog.open) currentDialog.showModal();
     setTimeout(() => findInitialFocusTarget(currentDialog, initialFocusSelector)?.focus(), 0);
@@ -66,10 +65,10 @@ export default function Modal(
       onCloseRef.current();
     }
 
-    currentDialog.addEventListener('cancel', handleCancel);
+    currentDialog.addEventListener("cancel", handleCancel);
 
     return () => {
-      currentDialog.removeEventListener('cancel', handleCancel);
+      currentDialog.removeEventListener("cancel", handleCancel);
       if (currentDialog.open) currentDialog.close();
       document.body.style.overflow = previousOverflow;
       const previousFocus = previousFocusRef.current;
@@ -79,9 +78,11 @@ export default function Modal(
           // A newly opened editor may already own focus; delayed cleanup must not steal it.
           const active = document.activeElement;
           if (
-            active === document.body || active === previousFocus ||
+            active === document.body ||
+            active === previousFocus ||
             (active && currentDialog.contains(active))
-          ) previousFocus.focus();
+          )
+            previousFocus.focus();
         }, 50);
       }
     };
@@ -90,17 +91,15 @@ export default function Modal(
   return (
     <dialog
       ref={dialogRef}
-      class={['ds-modal', cls || ''].filter(Boolean).join(' ')}
+      class={["ds-modal", cls || ""].filter(Boolean).join(" ")}
       aria-label={ariaLabel}
       aria-labelledby={ariaLabelledBy}
-      aria-modal='true'
+      aria-modal="true"
       onClick={(event) => {
         if (event.target === dialogRef.current) onCloseRef.current();
       }}
     >
-      <div class={['ds-modal-box', boxClass || ''].filter(Boolean).join(' ')}>
-        {children}
-      </div>
+      <div class={["ds-modal-box", boxClass || ""].filter(Boolean).join(" ")}>{children}</div>
     </dialog>
   );
 }
@@ -116,13 +115,15 @@ function findInitialFocusTarget(
   return getFocusableElements(dialog)[0] ?? null;
 }
 
-function getFocusableElements(root: Pick<ParentNode, 'querySelectorAll'>): HTMLElement[] {
+function getFocusableElements(root: Pick<ParentNode, "querySelectorAll">): HTMLElement[] {
   return Array.from(root.querySelectorAll<HTMLElement>(FOCUSABLE_SELECTOR)).filter(isFocusable);
 }
 
 function isFocusable(element: HTMLElement): boolean {
-  return element.tabIndex >= 0 &&
-    !element.hasAttribute('disabled') &&
-    element.getAttribute('aria-hidden') !== 'true' &&
-    Boolean(element.offsetWidth || element.offsetHeight || element.getClientRects().length);
+  return (
+    element.tabIndex >= 0 &&
+    !element.hasAttribute("disabled") &&
+    element.getAttribute("aria-hidden") !== "true" &&
+    Boolean(element.offsetWidth || element.offsetHeight || element.getClientRects().length)
+  );
 }

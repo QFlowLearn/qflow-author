@@ -1,4 +1,4 @@
-import Input from './Input.tsx';
+import Input from "./Input.tsx";
 
 type Props = {
   readonly id: string;
@@ -36,46 +36,46 @@ export default function FileDropzone({
   }
 
   return (
-    <div class='space-y-2'>
+    <div class="space-y-2">
       <label
         class={[
-          'relative block min-h-32 rounded-lg border border-dashed border-base-300 bg-base-100 p-5',
-          'transition-colors focus-within:border-primary focus-within:ring-2 focus-within:ring-primary/30',
+          "relative block min-h-32 rounded-lg border border-dashed border-base-300 bg-base-100 p-5",
+          "transition-colors focus-within:border-primary focus-within:ring-2 focus-within:ring-primary/30",
           disabled
-            ? 'cursor-not-allowed opacity-60'
-            : 'cursor-pointer hover:border-base-content/40',
-        ].join(' ')}
+            ? "cursor-not-allowed opacity-60"
+            : "cursor-pointer hover:border-base-content/40",
+        ].join(" ")}
         for={id}
         onDragOver={(event) => {
           event.preventDefault();
-          if (event.dataTransfer) event.dataTransfer.dropEffect = 'copy';
+          if (event.dataTransfer) event.dataTransfer.dropEffect = "copy";
         }}
         onDrop={(event) => {
           event.preventDefault();
           if (!disabled) receiveFiles(event.dataTransfer?.files ?? null);
         }}
       >
-        <span class='block text-sm font-medium text-base-content'>{label}</span>
-        <span id={helpId} class='mt-1 block text-xs leading-5 text-base-content/60'>
+        <span class="block text-sm font-medium text-base-content">{label}</span>
+        <span id={helpId} class="mt-1 block text-xs leading-5 text-base-content/60">
           {help}
         </span>
         <Input
           id={id}
-          type='file'
+          type="file"
           accept={accept}
           multiple={multiple}
           disabled={disabled}
-          aria-describedby={`${helpId}${files.length ? ` ${filesId}` : ''}`}
-          class='absolute inset-0 h-full w-full cursor-pointer opacity-0'
+          aria-describedby={`${helpId}${files.length ? ` ${filesId}` : ""}`}
+          class="absolute inset-0 h-full w-full cursor-pointer opacity-0"
           onInput={(event) => receiveFiles(event.currentTarget.files)}
-          data-focus-ai-source={focusSourceOnOpen ? 'true' : undefined}
+          data-focus-ai-source={focusSourceOnOpen ? "true" : undefined}
         />
       </label>
       {files.length > 0 && (
-        <ul id={filesId} class='space-y-1 text-xs text-base-content/70'>
+        <ul id={filesId} class="space-y-1 text-xs text-base-content/70">
           {files.map((file) => (
             <li key={`${file.name}-${file.size}`}>
-              <span class='font-medium'>{file.name}</span> · {formatFileSize(file.size)}
+              <span class="font-medium">{file.name}</span> · {formatFileSize(file.size)}
             </li>
           ))}
         </ul>

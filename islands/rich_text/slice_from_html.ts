@@ -1,5 +1,5 @@
-import { nodeFromHTML } from '@prosekit/core';
-import { Fragment, type ProseMirrorNode, type Schema, Slice } from '@prosekit/pm/model';
+import { nodeFromHTML } from "@prosekit/core";
+import { Fragment, type ProseMirrorNode, type Schema, Slice } from "@prosekit/pm/model";
 
 export function sliceFromHtml(clean: string, schema: Schema, asInline: boolean) {
   const parsed = nodeFromHTML(clean, { schema });

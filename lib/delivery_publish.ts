@@ -1,9 +1,9 @@
-import type { DeliveryPublishUnavailableStatus } from './delivery_publish_failure.ts';
-import { getEnv } from './config.ts';
-import { signDeliveryValue } from './delivery_signature.ts';
-import { isSafeHttpsUrl, isSafeHttpUrl } from './http_url.ts';
-import type { AssessmentRecord } from './services/assessment_records.ts';
-import type { RequestContext } from './tenants.ts';
+import type { DeliveryPublishUnavailableStatus } from "./delivery_publish_failure.ts";
+import { getEnv } from "./config.ts";
+import { signDeliveryValue } from "./delivery_signature.ts";
+import { isSafeHttpsUrl, isSafeHttpUrl } from "./http_url.ts";
+import type { AssessmentRecord } from "./services/assessment_records.ts";
+import type { RequestContext } from "./tenants.ts";
 
 export type DeliveryPublishRequest = {
   publishId: string;
@@ -19,7 +19,7 @@ export type DeliveryPublishRequest = {
 
 export type DeliveryPublishResponse = {
   publishId: string;
-  status: 'published';
+  status: "published";
   version: {
     assessmentId: string;
     assessmentVersionId: string;
@@ -34,7 +34,7 @@ export type DeliveryPublishResponse = {
 
 export type DeliveryPublishReceipt = {
   publishId: string;
-  status: DeliveryPublishResponse['status'];
+  status: DeliveryPublishResponse["status"];
   assessmentId: string;
   assessmentVersionId: string;
   assignmentId?: string;
@@ -57,10 +57,9 @@ type DeliveryPublishCapabilityContext = {
 };
 
 /** Whether hosted assessment delivery is configured and available for one workspace. */
-export type DeliveryPublishCapability =
-  & DeliveryPublishCapabilityContext
-  & (
-    | { readonly enabled: true; readonly status: 'configured' }
+export type DeliveryPublishCapability = DeliveryPublishCapabilityContext &
+  (
+    | { readonly enabled: true; readonly status: "configured" }
     | { readonly enabled: false; readonly status: DeliveryPublishUnavailableStatus }
   );
 
@@ -81,15 +80,15 @@ type HarborDeliveryCapabilityResponse = {
 };
 
 const HARBOR_DELIVERY_SETUP_MESSAGE =
-  'QFlowLearn Delivery is not connected for this workspace. Ask an administrator to connect the workspace before publishing.';
+  "QFlowLearn Delivery is not connected for this workspace. Ask an administrator to connect the workspace before publishing.";
 
 export const HARBOR_DELIVERY_SETUP_HINT =
-  'An administrator must configure QFLOW_DELIVERY_PUBLISH_URL, QFLOW_DELIVERY_CAPABILITY_URL, QFLOW_DELIVERY_STATE_URL, QFLOW_DELIVERY_SSO_LAUNCH_URL, QFLOW_DELIVERY_SIGNING_SECRET, and a matching QFLOW_RUNNER_KEY in QFlow, then link this QFlow tenant to an active QFlowLearn Delivery tenant with QFlow publish entitlement.';
+  "An administrator must configure QFLOW_DELIVERY_PUBLISH_URL, QFLOW_DELIVERY_CAPABILITY_URL, QFLOW_DELIVERY_STATE_URL, QFLOW_DELIVERY_SSO_LAUNCH_URL, QFLOW_DELIVERY_SIGNING_SECRET, and a matching QFLOW_RUNNER_KEY in QFlow, then link this QFlow tenant to an active QFlowLearn Delivery tenant with QFlow publish entitlement.";
 
 export class DeliveryPublishConfigurationError extends Error {
-  constructor(message = 'Delivery publishing is not configured.') {
+  constructor(message = "Delivery publishing is not configured.") {
     super(message);
-    this.name = 'DeliveryPublishConfigurationError';
+    this.name = "DeliveryPublishConfigurationError";
   }
 }
 
@@ -99,27 +98,27 @@ export class DeliveryPublishRequestError extends Error {
 
   constructor(status: number, message: string, code?: string) {
     super(message);
-    this.name = 'DeliveryPublishRequestError';
+    this.name = "DeliveryPublishRequestError";
     this.status = status;
     this.code = code;
   }
 }
 
 export function getDeliveryPublishUrl(): string | null {
-  return readHttpUrlEnv('QFLOW_DELIVERY_PUBLISH_URL');
+  return readHttpUrlEnv("QFLOW_DELIVERY_PUBLISH_URL");
 }
 
 function getDeliveryCapabilityUrl(): string | null {
-  return readHttpUrlEnv('QFLOW_DELIVERY_CAPABILITY_URL');
+  return readHttpUrlEnv("QFLOW_DELIVERY_CAPABILITY_URL");
 }
 
 function getDeliveryPublishConfig(): DeliveryPublishConfig | null {
   const url = getDeliveryPublishUrl();
-  const secret = String(getEnv('QFLOW_DELIVERY_SIGNING_SECRET') ?? '').trim();
+  const secret = String(getEnv("QFLOW_DELIVERY_SIGNING_SECRET") ?? "").trim();
   if (!url && !secret) return null;
   if (!url || !secret) {
     throw new DeliveryPublishConfigurationError(
-      'QFLOW_DELIVERY_PUBLISH_URL and QFLOW_DELIVERY_SIGNING_SECRET must both be configured.',
+      "QFLOW_DELIVERY_PUBLISH_URL and QFLOW_DELIVERY_SIGNING_SECRET must both be configured.",
     );
   }
   return { url, secret };
@@ -127,11 +126,11 @@ function getDeliveryPublishConfig(): DeliveryPublishConfig | null {
 
 function getDeliveryCapabilityConfig(): DeliveryCapabilityConfig | null {
   const url = getDeliveryCapabilityUrl();
-  const secret = String(getEnv('QFLOW_DELIVERY_SIGNING_SECRET') ?? '').trim();
+  const secret = String(getEnv("QFLOW_DELIVERY_SIGNING_SECRET") ?? "").trim();
   if (!url && !secret) return null;
   if (!url || !secret) {
     throw new DeliveryPublishConfigurationError(
-      'QFLOW_DELIVERY_CAPABILITY_URL and QFLOW_DELIVERY_SIGNING_SECRET must both be configured.',
+      "QFLOW_DELIVERY_CAPABILITY_URL and QFLOW_DELIVERY_SIGNING_SECRET must both be configured.",
     );
   }
   return { url, secret };
@@ -144,26 +143,26 @@ function getDeliveryPublishConfigurationCapability(): DeliveryPublishCapability 
     if (!publishConfig && !capabilityConfig) {
       return {
         enabled: false,
-        status: 'not_configured',
+        status: "not_configured",
         message: HARBOR_DELIVERY_SETUP_MESSAGE,
         setupHint: HARBOR_DELIVERY_SETUP_HINT,
       };
     }
     if (!publishConfig || !capabilityConfig) {
       throw new DeliveryPublishConfigurationError(
-        'QFLOW_DELIVERY_PUBLISH_URL, QFLOW_DELIVERY_CAPABILITY_URL, and QFLOW_DELIVERY_SIGNING_SECRET must all be configured.',
+        "QFLOW_DELIVERY_PUBLISH_URL, QFLOW_DELIVERY_CAPABILITY_URL, and QFLOW_DELIVERY_SIGNING_SECRET must all be configured.",
       );
     }
     return {
       enabled: true,
-      status: 'configured',
-      message: 'QFlowLearn Delivery is configured.',
+      status: "configured",
+      message: "QFlowLearn Delivery is configured.",
     };
   } catch (err) {
     return {
       enabled: false,
-      status: 'invalid_config',
-      message: (err as Error).message || 'QFlowLearn Delivery configuration is invalid.',
+      status: "invalid_config",
+      message: (err as Error).message || "QFlowLearn Delivery configuration is invalid.",
       setupHint: HARBOR_DELIVERY_SETUP_HINT,
     };
   }
@@ -182,7 +181,7 @@ export async function getDeliveryPublishCapability(
     if (err instanceof DeliveryPublishConfigurationError) {
       return {
         enabled: false,
-        status: 'invalid_config',
+        status: "invalid_config",
         message: err.message,
         setupHint: HARBOR_DELIVERY_SETUP_HINT,
         qflowTenantId,
@@ -192,10 +191,10 @@ export async function getDeliveryPublishCapability(
 
     return {
       enabled: false,
-      status: 'unavailable',
+      status: "unavailable",
       message:
-        'QFlowLearn Delivery status could not be verified. Ask an administrator to confirm the workspace connection before publishing.',
-      setupHint: `${HARBOR_DELIVERY_SETUP_HINT} ${((err as Error).message || '').trim()}`.trim(),
+        "QFlowLearn Delivery status could not be verified. Ask an administrator to confirm the workspace connection before publishing.",
+      setupHint: `${HARBOR_DELIVERY_SETUP_HINT} ${((err as Error).message || "").trim()}`.trim(),
       qflowTenantId,
       httpStatus: 503,
     };
@@ -204,7 +203,7 @@ export async function getDeliveryPublishCapability(
 
 export function buildDeliveryPublishRequest(
   auth: RequestContext,
-  assessment: Pick<AssessmentRecord, 'id' | 'title'>,
+  assessment: Pick<AssessmentRecord, "id" | "title">,
   packageUrl: string,
   options: {
     readonly publishId: string;
@@ -212,15 +211,15 @@ export function buildDeliveryPublishRequest(
   },
 ): DeliveryPublishRequest {
   const publishId = parseNonEmptyString(options.publishId);
-  if (!publishId) throw new Error('Delivery publish ID is required.');
+  if (!publishId) throw new Error("Delivery publish ID is required.");
   return {
     publishId,
     qflowTenantId: auth.tenantId,
     qflowAssessmentId: assessment.id,
     packageUrl,
     assessmentSlug: slugify(assessment.title || assessment.id),
-    packageName: `${slugify(assessment.title || assessment.id) || 'assessment'}.zip`,
-    exportFormat: 'qti3',
+    packageName: `${slugify(assessment.title || assessment.id) || "assessment"}.zip`,
+    exportFormat: "qti3",
     actorId: auth.userId,
     issuedAt: (options.now ?? new Date()).toISOString(),
   };
@@ -236,24 +235,27 @@ export async function publishAssessmentToDelivery(
   const body = JSON.stringify(request);
   const signature = await signDeliveryValue(body, config.secret);
   const response = await fetchImpl(config.url, {
-    method: 'POST',
+    method: "POST",
     headers: {
-      'content-type': 'application/json',
-      'x-harbor-qflow-signature': signature,
+      "content-type": "application/json",
+      "x-harbor-qflow-signature": signature,
     },
     body,
   });
 
   const payload = await response.json().catch(() => null);
   if (!response.ok) {
-    const error = payload && typeof payload === 'object' ? payload as Record<string, unknown> : {};
-    const rawError = typeof error.error === 'string' ? error.error.trim() : undefined;
-    const message = typeof error.message === 'string' && error.message.trim().length > 0
-      ? error.message.trim()
-      : getDeliveryPublishFailureMessage(response.status, rawError);
-    const code = typeof error.code === 'string' && error.code.trim().length > 0
-      ? error.code.trim()
-      : getDeliveryPublishFailureCode(response.status, rawError);
+    const error =
+      payload && typeof payload === "object" ? (payload as Record<string, unknown>) : {};
+    const rawError = typeof error.error === "string" ? error.error.trim() : undefined;
+    const message =
+      typeof error.message === "string" && error.message.trim().length > 0
+        ? error.message.trim()
+        : getDeliveryPublishFailureMessage(response.status, rawError);
+    const code =
+      typeof error.code === "string" && error.code.trim().length > 0
+        ? error.code.trim()
+        : getDeliveryPublishFailureCode(response.status, rawError);
     throw new DeliveryPublishRequestError(response.status, message, code);
   }
 
@@ -298,8 +300,8 @@ export function mergeDeliveryPublishMetadata(
 function slugify(value: string): string {
   return value
     .toLowerCase()
-    .replace(/[^a-z0-9]+/g, '-')
-    .replace(/^-+|-+$/g, '')
+    .replace(/[^a-z0-9]+/g, "-")
+    .replace(/^-+|-+$/g, "")
     .slice(0, 80);
 }
 
@@ -316,35 +318,35 @@ async function fetchDeliveryCapability(
   });
   const signature = await signDeliveryValue(body, config.secret);
   const response = await fetchImpl(config.url, {
-    method: 'POST',
+    method: "POST",
     headers: {
-      'content-type': 'application/json',
-      'x-harbor-qflow-signature': signature,
+      "content-type": "application/json",
+      "x-harbor-qflow-signature": signature,
     },
     body,
   });
   const payload = await response.json().catch(() => null);
-  const bodyObject = isRecord(payload) ? payload as HarborDeliveryCapabilityResponse : {};
+  const bodyObject = isRecord(payload) ? (payload as HarborDeliveryCapabilityResponse) : {};
 
   if (response.ok && bodyObject.enabled === true) {
     return {
       enabled: true,
-      status: 'configured',
-      message: 'QFlowLearn Delivery is configured.',
+      status: "configured",
+      message: "QFlowLearn Delivery is configured.",
       qflowTenantId,
       httpStatus: response.status,
     };
   }
 
-  const rawError = typeof bodyObject.error === 'string' ? bodyObject.error.trim() : undefined;
-  const rawMessage = typeof bodyObject.message === 'string' ? bodyObject.message.trim() : undefined;
+  const rawError = typeof bodyObject.error === "string" ? bodyObject.error.trim() : undefined;
+  const rawMessage = typeof bodyObject.message === "string" ? bodyObject.message.trim() : undefined;
 
   if (response.status === 401) {
     return {
       enabled: false,
-      status: 'invalid_config',
+      status: "invalid_config",
       message:
-        'QFlowLearn Delivery rejected the QFlow delivery capability check. Confirm QFLOW_DELIVERY_SIGNING_SECRET matches the delivery service QFLOW_HANDOFF_SECRET.',
+        "QFlowLearn Delivery rejected the QFlow delivery capability check. Confirm QFLOW_DELIVERY_SIGNING_SECRET matches the delivery service QFLOW_HANDOFF_SECRET.",
       setupHint: HARBOR_DELIVERY_SETUP_HINT,
       qflowTenantId,
       httpStatus: response.status,
@@ -362,7 +364,7 @@ async function fetchDeliveryCapability(
 }
 
 function readHttpUrlEnv(key: string): string | null {
-  const raw = String(getEnv(key) ?? '').trim();
+  const raw = String(getEnv(key) ?? "").trim();
   if (!raw) return null;
 
   let url: URL;
@@ -372,7 +374,7 @@ function readHttpUrlEnv(key: string): string | null {
     throw new Error(`${key} must be an absolute http(s) URL.`);
   }
 
-  if (url.protocol !== 'http:' && url.protocol !== 'https:') {
+  if (url.protocol !== "http:" && url.protocol !== "https:") {
     throw new Error(`${key} must use http or https.`);
   }
 
@@ -380,7 +382,7 @@ function readHttpUrlEnv(key: string): string | null {
 }
 
 function isRecord(value: unknown): value is Record<string, unknown> {
-  return Boolean(value) && typeof value === 'object' && !Array.isArray(value);
+  return Boolean(value) && typeof value === "object" && !Array.isArray(value);
 }
 
 /** Parse one stored or remote Harbor publish response into its trusted application shape. */
@@ -392,7 +394,7 @@ export function parseDeliveryPublishResponsePayload(
   if (
     !isRecord(payload) ||
     payload.publishId !== expectedPublishId ||
-    payload.status !== 'published' ||
+    payload.status !== "published" ||
     !isRecord(payload.version)
   ) {
     return null;
@@ -415,7 +417,7 @@ export function parseDeliveryPublishResponsePayload(
 
   return {
     publishId: expectedPublishId,
-    status: 'published',
+    status: "published",
     version: {
       assessmentId,
       assessmentVersionId,
@@ -429,7 +431,7 @@ export function parseDeliveryPublishResponsePayload(
 function parseDeliveryPublishLinks(
   value: unknown,
   allowedOrigin: string | undefined,
-): DeliveryPublishResponse['links'] | null {
+): DeliveryPublishResponse["links"] | null {
   if (value === undefined) return undefined;
   if (!isRecord(value)) return null;
 
@@ -480,7 +482,8 @@ export function parseDeliveryPublishRequestPayload(
     exportFormat === null ||
     actorId === null ||
     issuedAt === null
-  ) return null;
+  )
+    return null;
   return {
     publishId,
     qflowTenantId,
@@ -494,13 +497,11 @@ export function parseDeliveryPublishRequestPayload(
   };
 }
 
-function parseDeliveryPublishWarnings(
-  value: unknown,
-): DeliveryPublishResponse['warnings'] | null {
+function parseDeliveryPublishWarnings(value: unknown): DeliveryPublishResponse["warnings"] | null {
   if (value === undefined) return undefined;
   if (!Array.isArray(value)) return null;
 
-  const warnings: NonNullable<DeliveryPublishResponse['warnings']> = [];
+  const warnings: NonNullable<DeliveryPublishResponse["warnings"]> = [];
   for (const warning of value) {
     if (!isRecord(warning)) return null;
     const code = parseNonEmptyString(warning.code);
@@ -517,7 +518,7 @@ function parseDeliveryPublishWarnings(
 }
 
 function parseNonEmptyString(value: unknown): string | null {
-  if (typeof value !== 'string') return null;
+  if (typeof value !== "string") return null;
   const normalized = value.trim();
   return normalized.length > 0 ? normalized : null;
 }
@@ -536,58 +537,60 @@ function parseOptionalTimestamp(value: unknown): string | null | undefined {
 function invalidDeliveryPublishResponse(): DeliveryPublishRequestError {
   return new DeliveryPublishRequestError(
     502,
-    'QFlowLearn Delivery returned an invalid delivery publish response.',
-    'delivery_publish_invalid_response',
+    "QFlowLearn Delivery returned an invalid delivery publish response.",
+    "delivery_publish_invalid_response",
   );
 }
 
 function isDeliveryPublishReceipt(value: unknown): value is DeliveryPublishReceipt {
-  return isRecord(value) &&
-    typeof value.publishId === 'string' &&
-    typeof value.status === 'string' &&
-    typeof value.assessmentId === 'string' &&
-    typeof value.assessmentVersionId === 'string' &&
-    typeof value.publishedAt === 'string';
+  return (
+    isRecord(value) &&
+    typeof value.publishId === "string" &&
+    typeof value.status === "string" &&
+    typeof value.assessmentId === "string" &&
+    typeof value.assessmentVersionId === "string" &&
+    typeof value.publishedAt === "string"
+  );
 }
 
 function getDeliveryPublishFailureMessage(status: number, rawError?: string): string {
-  const normalized = rawError?.toLowerCase() ?? '';
+  const normalized = rawError?.toLowerCase() ?? "";
   if (
     status === 403 &&
-    (normalized.includes('not linked') || normalized === 'qflow_tenant_not_linked')
+    (normalized.includes("not linked") || normalized === "qflow_tenant_not_linked")
   ) {
     return HARBOR_DELIVERY_SETUP_MESSAGE;
   }
   if (
     status === 403 &&
-    (normalized.includes('not entitled') || normalized === 'qflow_publish_not_entitled')
+    (normalized.includes("not entitled") || normalized === "qflow_publish_not_entitled")
   ) {
-    return 'This workspace is not entitled to publish to QFlowLearn Delivery. Ask an administrator to activate delivery publishing.';
+    return "This workspace is not entitled to publish to QFlowLearn Delivery. Ask an administrator to activate delivery publishing.";
   }
-  if (normalized.includes('package fetch')) {
+  if (normalized.includes("package fetch")) {
     return `${rawError}. Confirm QFLOW_RUNNER_KEY matches between QFlow and QFlowLearn Delivery and that the delivery service can reach this QFlow package endpoint.`;
   }
   if (rawError) return rawError;
   if (status === 403) return HARBOR_DELIVERY_SETUP_MESSAGE;
-  return 'Delivery publish failed.';
+  return "Delivery publish failed.";
 }
 
 function getDeliveryPublishFailureCode(status: number, rawError?: string): string | undefined {
-  const normalized = rawError?.toLowerCase() ?? '';
+  const normalized = rawError?.toLowerCase() ?? "";
   if (
     status === 403 &&
-    (normalized === 'qflow_tenant_not_linked' || normalized.includes('not linked'))
+    (normalized === "qflow_tenant_not_linked" || normalized.includes("not linked"))
   ) {
-    return 'delivery_publish_tenant_not_linked';
+    return "delivery_publish_tenant_not_linked";
   }
   if (
     status === 403 &&
-    (normalized === 'qflow_publish_not_entitled' || normalized.includes('not entitled'))
+    (normalized === "qflow_publish_not_entitled" || normalized.includes("not entitled"))
   ) {
-    return 'delivery_publish_not_entitled';
+    return "delivery_publish_not_entitled";
   }
-  if (normalized.includes('package fetch')) {
-    return 'delivery_publish_package_fetch_failed';
+  if (normalized.includes("package fetch")) {
+    return "delivery_publish_package_fetch_failed";
   }
   return undefined;
 }
@@ -596,8 +599,8 @@ function getDeliveryCapabilityFailureStatus(
   rawError: string | undefined,
   httpStatus: number,
 ): DeliveryPublishUnavailableStatus {
-  if (rawError === 'qflow_tenant_not_linked') return 'not_linked';
-  if (rawError === 'qflow_publish_not_entitled') return 'not_entitled';
-  if (httpStatus >= 500) return 'unavailable';
-  return 'invalid_config';
+  if (rawError === "qflow_tenant_not_linked") return "not_linked";
+  if (rawError === "qflow_publish_not_entitled") return "not_entitled";
+  if (httpStatus >= 500) return "unavailable";
+  return "invalid_config";
 }

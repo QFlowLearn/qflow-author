@@ -1,16 +1,16 @@
-import { access } from 'node:fs/promises';
-import { engines } from '../package.json' with { type: 'json' };
-import { localDatabaseStatus } from './local_database.ts';
+import { access } from "node:fs/promises";
+import { engines } from "../package.json" with { type: "json" };
+import { localDatabaseStatus } from "./local_database.ts";
 import {
   assertSingleLocalEnvironment,
   localCa,
   LocalConfigurationError,
   localTls,
   parseLocalConfig,
-} from './local_config.ts';
-import { loadAndParseConfig } from '@cloudflare/config';
-import { runCommand } from './process_command.ts';
-import { safeErrorSummary } from '../lib/error_summary.ts';
+} from "./local_config.ts";
+import { loadAndParseConfig } from "@cloudflare/config";
+import { runCommand } from "./process_command.ts";
+import { safeErrorSummary } from "../lib/error_summary.ts";
 
 export type DoctorCheck = {
   readonly name: string;
@@ -24,85 +24,85 @@ export async function inspectDevelopment(): Promise<readonly DoctorCheck[]> {
   const check = async (name: string, remedy: string, inspect: () => void | Promise<void>) => {
     try {
       await inspect();
-      checks.push({ name, ok: true, message: 'ready' });
+      checks.push({ name, ok: true, message: "ready" });
     } catch {
       checks.push({ name, ok: false, message: remedy });
     }
   };
-  await check('Node', `Use Node ${engines.node}; see .node-version.`, () => {
-    if (process.versions.node !== engines.node) throw Error('Node version differs.');
+  await check("Node", `Use Node ${engines.node}; see .node-version.`, () => {
+    if (process.versions.node !== engines.node) throw Error("Node version differs.");
   });
-  await check('pnpm', `Use pnpm ${engines.pnpm}.`, async () => {
-    const result = await runCommand('pnpm', ['--version']);
+  await check("pnpm", `Use pnpm ${engines.pnpm}.`, async () => {
+    const result = await runCommand("pnpm", ["--version"]);
     if (!result.success || new TextDecoder().decode(result.stdout).trim() !== engines.pnpm) {
-      throw Error('pnpm version differs.');
+      throw Error("pnpm version differs.");
     }
   });
   let config;
   try {
     config = parseLocalConfig(process.env);
-    checks.push({ name: 'Local configuration', ok: true, message: '.env.local is consistent' });
+    checks.push({ name: "Local configuration", ok: true, message: ".env.local is consistent" });
   } catch (cause: unknown) {
     // parseLocalConfig owns this diagnostic; it never interpolates boundary values.
     checks.push({
-      name: 'Local configuration',
+      name: "Local configuration",
       ok: false,
-      message: cause instanceof LocalConfigurationError ? cause.message : 'Run pnpm setup:local.',
+      message: cause instanceof LocalConfigurationError ? cause.message : "Run pnpm setup:local.",
     });
   }
   await check(
-    'Environment files',
-    'Use .env.local only. Move local settings out of .env and .dev.vars, then remove those files.',
+    "Environment files",
+    "Use .env.local only. Move local settings out of .env and .dev.vars, then remove those files.",
     () => assertSingleLocalEnvironment(),
   );
   if (!config) return checks;
   const selected = config;
   await check(
-    'Worker configuration',
-    'Check cloudflare.config.ts and run pnpm setup:local.',
+    "Worker configuration",
+    "Check cloudflare.config.ts and run pnpm setup:local.",
     async () => {
       const { result } = await loadAndParseConfig(selected.cloudflareConfig, {
-        mode: 'development',
+        mode: "development",
         isPreview: false,
       });
-      if (!result.success || result.data.worker?.name !== 'qflow-local' || result.data.accountId) {
-        throw Error('Select the local Worker configuration.');
+      if (!result.success || result.data.worker?.name !== "qflow-local" || result.data.accountId) {
+        throw Error("Select the local Worker configuration.");
       }
     },
   );
   if (selected.tls) {
     await check(
-      'HTTPS certificate',
-      'Run pnpm setup:local; check the certificate paths, expiry and matching private key.',
+      "HTTPS certificate",
+      "Run pnpm setup:local; check the certificate paths, expiry and matching private key.",
       () => {
         localTls(selected);
       },
     );
     await check(
-      'Local certificate authority',
-      'Set NODE_EXTRA_CA_CERTS to the mkcert rootCA.pem path that signs your local certificate.',
+      "Local certificate authority",
+      "Set NODE_EXTRA_CA_CERTS to the mkcert rootCA.pem path that signs your local certificate.",
       () => {
         localCa(selected);
       },
     );
   } else {
     checks.push({
-      name: 'HTTPS preview proxy',
+      name: "HTTPS preview proxy",
       ok: true,
-      message: 'Configured; verify browser access through the workspace preview URL.',
+      message: "Configured; verify browser access through the workspace preview URL.",
     });
   }
-  for (const database of ['qflow_local', 'qflow_test']) {
+  for (const database of ["qflow_local", "qflow_test"]) {
     const url = new URL(selected.databaseUrl);
-    url.pathname = '/' + database;
+    url.pathname = "/" + database;
     const status = await localDatabaseStatus(url.href);
     checks.push({ name: `PostgreSQL: ${database}`, ...status });
   }
-  await check('QTI validation', 'Install xmllint (libxml2) for schema validation.', async () => {
-    if (!(await runCommand('xmllint', ['--version'])).success) throw Error('xmllint unavailable.');
+  await check("QTI validation", "Install xmllint (libxml2) for schema validation.", async () => {
+    if (!(await runCommand("xmllint", ["--version"])).success) throw Error("xmllint unavailable.");
   });
-  await check('Browser tests', 'Run pnpm exec playwright install chromium.', async () => {
-    const { chromium } = await import('playwright');
+  await check("Browser tests", "Run pnpm exec playwright install chromium.", async () => {
+    const { chromium } = await import("playwright");
     await access(chromium.executablePath());
   });
   return checks;
@@ -112,7 +112,7 @@ if (import.meta.main) {
   try {
     const checks = await inspectDevelopment();
     for (const check of checks) {
-      console.log(`${check.ok ? 'OK' : 'FIX'} ${check.name}: ${check.message}`);
+      console.log(`${check.ok ? "OK" : "FIX"} ${check.name}: ${check.message}`);
     }
     process.exitCode = checks.every((check) => check.ok) ? 0 : 1;
   } catch (cause: unknown) {

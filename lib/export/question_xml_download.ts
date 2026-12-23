@@ -2,8 +2,8 @@ import {
   buildItemXmlFromPreparedDraft,
   prepareDriverDraft,
   type QtiBuildIssue,
-} from '../qti_build.ts';
-import type { Draft } from '../types/draft.ts';
+} from "../qti_build.ts";
+import type { Draft } from "../types/draft.ts";
 
 /** Download preparation preserves the working draft and reports every omitted empty style row. */
 export type QuestionXmlDownload =

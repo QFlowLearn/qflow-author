@@ -4,17 +4,16 @@ type PutStorageObjectBase = {
 };
 
 /** Input for an ordinary replaceable object write or an immutable content-addressed write. */
-export type PutStorageObjectInput =
-  & PutStorageObjectBase
-  & (
+export type PutStorageObjectInput = PutStorageObjectBase &
+  (
     | {
-      readonly contentType?: string;
-      readonly immutableIdentity?: undefined;
-    }
+        readonly contentType?: string;
+        readonly immutableIdentity?: undefined;
+      }
     | {
-      readonly contentType: string;
-      readonly immutableIdentity: { readonly sha256: string };
-    }
+        readonly contentType: string;
+        readonly immutableIdentity: { readonly sha256: string };
+      }
   );
 
 /** Streaming object body plus immutable HTTP metadata required by download boundaries. */
@@ -57,29 +56,28 @@ export type ObjectWriteLifecycle = ObjectWriter & ObjectDeleter;
 export type ObjectReadWriter = ObjectReader & ObjectWriter;
 
 /** Complete storage adapter installed at the runtime composition seam. */
-export type ObjectStorage =
-  & ObjectWriteLifecycle
-  & ObjectReader
-  & ObjectStreamReader
-  & ObjectRangeReader;
+export type ObjectStorage = ObjectWriteLifecycle &
+  ObjectReader &
+  ObjectStreamReader &
+  ObjectRangeReader;
 
 /** Signals that a requested storage key does not exist. */
 export class StorageObjectNotFoundError extends Error {
-  readonly _tag = 'StorageObjectNotFoundError' as const;
+  readonly _tag = "StorageObjectNotFoundError" as const;
 
   constructor(readonly key: string) {
     super(`Storage object not found: ${key}`);
-    this.name = 'StorageObjectNotFoundError';
+    this.name = "StorageObjectNotFoundError";
   }
 }
 
 /** Signals that an immutable object key already belongs to different content. */
 export class StorageObjectIdentityConflictError extends Error {
-  readonly _tag = 'StorageObjectIdentityConflictError' as const;
+  readonly _tag = "StorageObjectIdentityConflictError" as const;
 
   constructor(readonly key: string) {
     super(`Immutable storage object identity conflict: ${key}`);
-    this.name = 'StorageObjectIdentityConflictError';
+    this.name = "StorageObjectIdentityConflictError";
   }
 }
 
@@ -91,7 +89,7 @@ export async function parseStorageObjectStream(input: {
   readonly contentSha256: string | null;
 }): Promise<StorageObjectStream> {
   if (!input.body) {
-    throw new Error('Storage object is missing required streaming metadata.');
+    throw new Error("Storage object is missing required streaming metadata.");
   }
   try {
     return { body: input.body, ...parseStorageObjectMetadata(input) };
@@ -106,7 +104,7 @@ export function immutableContentSha256(input: PutStorageObjectInput): string | u
   const sha256 = input.immutableIdentity?.sha256;
   if (sha256 === undefined) return undefined;
   if (!/^[0-9a-f]{64}$/.test(sha256)) {
-    throw new Error('Immutable storage object SHA-256 is invalid.');
+    throw new Error("Immutable storage object SHA-256 is invalid.");
   }
   return sha256;
 }
@@ -123,9 +121,11 @@ export function storageObjectMetadataMatches(
   if (!input.immutableIdentity) return false;
   try {
     const parsed = parseStorageObjectMetadata(metadata);
-    return parsed.contentLength === input.data.byteLength &&
+    return (
+      parsed.contentLength === input.data.byteLength &&
       parsed.contentType === input.contentType &&
-      parsed.contentSha256 === input.immutableIdentity.sha256;
+      parsed.contentSha256 === input.immutableIdentity.sha256
+    );
   } catch (_cause: unknown) {
     return false;
   }
@@ -135,20 +135,23 @@ function parseStorageObjectMetadata(input: {
   readonly contentLength: number | string | null;
   readonly contentType: string | null;
   readonly contentSha256: string | null;
-}): Omit<StorageObjectStream, 'body'> {
-  const contentLength = typeof input.contentLength === 'string'
-    ? (/^\d+$/.test(input.contentLength) ? Number(input.contentLength) : Number.NaN)
-    : input.contentLength;
-  const contentType = input.contentType?.trim() ?? '';
+}): Omit<StorageObjectStream, "body"> {
+  const contentLength =
+    typeof input.contentLength === "string"
+      ? /^\d+$/.test(input.contentLength)
+        ? Number(input.contentLength)
+        : Number.NaN
+      : input.contentLength;
+  const contentType = input.contentType?.trim() ?? "";
   const contentSha256 = input.contentSha256?.trim().toLowerCase() ?? null;
   if (
-    typeof contentLength !== 'number' ||
+    typeof contentLength !== "number" ||
     !Number.isSafeInteger(contentLength) ||
     contentLength < 0 ||
     contentType.length === 0 ||
     (contentSha256 !== null && !/^[0-9a-f]{64}$/.test(contentSha256))
   ) {
-    throw new Error('Storage object is missing required streaming metadata.');
+    throw new Error("Storage object is missing required streaming metadata.");
   }
   return { contentLength, contentType, contentSha256 };
 }

@@ -1,44 +1,44 @@
-import { decodeBase64Url, encodeBase64Url } from './base64.ts';
-import { getEnv } from './config.ts';
-import { redact, type Redacted, reveal } from './redacted.ts';
-import type { RuntimeSource } from './runtime.ts';
+import { decodeBase64Url, encodeBase64Url } from "./base64.ts";
+import { getEnv } from "./config.ts";
+import { redact, type Redacted, reveal } from "./redacted.ts";
+import type { RuntimeSource } from "./runtime.ts";
 
-const CIPHER_VERSION = 'v1';
-const CIPHER_KEY_ENV = 'QFLOW_CREDENTIAL_ENCRYPTION_KEY_V1';
+const CIPHER_VERSION = "v1";
+const CIPHER_KEY_ENV = "QFLOW_CREDENTIAL_ENCRYPTION_KEY_V1";
 const AES_GCM_NONCE_BYTES = 12;
 
 /** Classified credential-cipher failure safe to inspect without exposing secret material. */
 export class CredentialCipherError extends Error {
   constructor(
     readonly _tag:
-      | 'CredentialCipherConfigurationInvalid'
-      | 'CredentialCipherEnvelopeInvalid'
-      | 'CredentialCipherOperationFailed',
+      | "CredentialCipherConfigurationInvalid"
+      | "CredentialCipherEnvelopeInvalid"
+      | "CredentialCipherOperationFailed",
     message: string,
   ) {
     super(message);
-    this.name = 'CredentialCipherError';
+    this.name = "CredentialCipherError";
   }
 }
 
 /** Authenticated context that prevents one encrypted credential from being moved to another owner. */
 export type CredentialContext =
   | {
-    readonly purpose: 'canvas-client-secret' | 'canvas-refresh-token';
-    readonly tenantId: string;
-    readonly connectionId: string;
-    readonly userId?: string;
-  }
+      readonly purpose: "canvas-client-secret" | "canvas-refresh-token";
+      readonly tenantId: string;
+      readonly connectionId: string;
+      readonly userId?: string;
+    }
   | {
-    readonly purpose: 'oidc-client-secret';
-    readonly tenantId: string;
-    readonly provider: 'google' | 'microsoft';
-  }
+      readonly purpose: "oidc-client-secret";
+      readonly tenantId: string;
+      readonly provider: "google" | "microsoft";
+    }
   | {
-    readonly purpose: 'password-reset-token';
-    readonly resetTokenId: string;
-    readonly userId: string;
-  };
+      readonly purpose: "password-reset-token";
+      readonly resetTokenId: string;
+      readonly userId: string;
+    };
 
 /** Encrypt one redacted credential into the versioned persistence representation. */
 export async function encryptCredential(
@@ -51,7 +51,7 @@ export async function encryptCredential(
   try {
     ciphertext = await crypto.subtle.encrypt(
       {
-        name: 'AES-GCM',
+        name: "AES-GCM",
         iv: toArrayBuffer(nonce),
         additionalData: toArrayBuffer(encodeContext(context)),
       },
@@ -61,13 +61,13 @@ export async function encryptCredential(
   } catch (cause: unknown) {
     if (cause instanceof CredentialCipherError) throw cause;
     throw new CredentialCipherError(
-      'CredentialCipherOperationFailed',
-      'Credential encryption failed.',
+      "CredentialCipherOperationFailed",
+      "Credential encryption failed.",
     );
   }
-  return `${CIPHER_VERSION}.${encodeBase64Url(nonce)}.${
-    encodeBase64Url(new Uint8Array(ciphertext))
-  }`;
+  return `${CIPHER_VERSION}.${encodeBase64Url(nonce)}.${encodeBase64Url(
+    new Uint8Array(ciphertext),
+  )}`;
 }
 
 /** Decrypt one persisted credential and keep its plaintext behind the redacted wrapper. */
@@ -76,96 +76,93 @@ export async function decryptCredential(
   envelope: string,
   context: CredentialContext,
 ): Promise<Redacted<string>> {
-  const parts = envelope.split('.');
+  const parts = envelope.split(".");
   if (parts.length !== 3 || parts[0] !== CIPHER_VERSION) {
     throw new CredentialCipherError(
-      'CredentialCipherEnvelopeInvalid',
-      'Encrypted credential has an unsupported version.',
+      "CredentialCipherEnvelopeInvalid",
+      "Encrypted credential has an unsupported version.",
     );
   }
   let nonce: Uint8Array;
   let ciphertext: Uint8Array;
   try {
-    nonce = decodeBase64Url(parts[1] ?? '');
-    ciphertext = decodeBase64Url(parts[2] ?? '');
+    nonce = decodeBase64Url(parts[1] ?? "");
+    ciphertext = decodeBase64Url(parts[2] ?? "");
   } catch (_cause: unknown) {
     throw new CredentialCipherError(
-      'CredentialCipherEnvelopeInvalid',
-      'Encrypted credential is invalid.',
+      "CredentialCipherEnvelopeInvalid",
+      "Encrypted credential is invalid.",
     );
   }
   if (nonce.byteLength !== AES_GCM_NONCE_BYTES || ciphertext.byteLength === 0) {
     throw new CredentialCipherError(
-      'CredentialCipherEnvelopeInvalid',
-      'Encrypted credential is invalid.',
+      "CredentialCipherEnvelopeInvalid",
+      "Encrypted credential is invalid.",
     );
   }
   try {
     const plaintext = await crypto.subtle.decrypt(
       {
-        name: 'AES-GCM',
+        name: "AES-GCM",
         iv: toArrayBuffer(nonce),
         additionalData: toArrayBuffer(encodeContext(context)),
       },
       await importCipherKey(runtime),
       toArrayBuffer(ciphertext),
     );
-    const value = new TextDecoder('utf-8', { fatal: true }).decode(plaintext);
+    const value = new TextDecoder("utf-8", { fatal: true }).decode(plaintext);
     if (!value) {
       throw new CredentialCipherError(
-        'CredentialCipherEnvelopeInvalid',
-        'Encrypted credential contains an empty value.',
+        "CredentialCipherEnvelopeInvalid",
+        "Encrypted credential contains an empty value.",
       );
     }
     return redact(value);
   } catch (cause: unknown) {
     if (
       cause instanceof CredentialCipherError &&
-      cause._tag === 'CredentialCipherConfigurationInvalid'
-    ) throw cause;
+      cause._tag === "CredentialCipherConfigurationInvalid"
+    )
+      throw cause;
     throw new CredentialCipherError(
-      'CredentialCipherEnvelopeInvalid',
-      'Encrypted credential could not be authenticated.',
+      "CredentialCipherEnvelopeInvalid",
+      "Encrypted credential could not be authenticated.",
     );
   }
 }
 
 function encodeContext(context: CredentialContext): Uint8Array {
-  if (context.purpose === 'password-reset-token') {
-    return new TextEncoder().encode([
-      CIPHER_VERSION,
-      context.purpose,
-      context.resetTokenId,
-      context.userId,
-    ].join('\n'));
+  if (context.purpose === "password-reset-token") {
+    return new TextEncoder().encode(
+      [CIPHER_VERSION, context.purpose, context.resetTokenId, context.userId].join("\n"),
+    );
   }
-  if (context.purpose === 'oidc-client-secret') {
-    return new TextEncoder().encode([
+  if (context.purpose === "oidc-client-secret") {
+    return new TextEncoder().encode(
+      [CIPHER_VERSION, context.purpose, context.tenantId, context.provider].join("\n"),
+    );
+  }
+  return new TextEncoder().encode(
+    [
       CIPHER_VERSION,
       context.purpose,
       context.tenantId,
-      context.provider,
-    ].join('\n'));
-  }
-  return new TextEncoder().encode([
-    CIPHER_VERSION,
-    context.purpose,
-    context.tenantId,
-    context.connectionId,
-    context.userId ?? '',
-  ].join('\n'));
+      context.connectionId,
+      context.userId ?? "",
+    ].join("\n"),
+  );
 }
 
 async function importCipherKey(runtime: RuntimeSource): Promise<CryptoKey> {
   const keyBytes = readCipherKeyBytes(runtime);
   try {
-    return await crypto.subtle.importKey('raw', toArrayBuffer(keyBytes), 'AES-GCM', false, [
-      'encrypt',
-      'decrypt',
+    return await crypto.subtle.importKey("raw", toArrayBuffer(keyBytes), "AES-GCM", false, [
+      "encrypt",
+      "decrypt",
     ]);
   } catch (_cause: unknown) {
     throw new CredentialCipherError(
-      'CredentialCipherConfigurationInvalid',
+      "CredentialCipherConfigurationInvalid",
       `${CIPHER_KEY_ENV} could not be imported as an AES-GCM key.`,
     );
   }
@@ -180,7 +177,7 @@ function readCipherKeyBytes(runtime: RuntimeSource): Uint8Array {
   const encoded = getEnv(CIPHER_KEY_ENV, runtime);
   if (!encoded) {
     throw new CredentialCipherError(
-      'CredentialCipherConfigurationInvalid',
+      "CredentialCipherConfigurationInvalid",
       `Missing required env var ${CIPHER_KEY_ENV}`,
     );
   }
@@ -189,13 +186,13 @@ function readCipherKeyBytes(runtime: RuntimeSource): Uint8Array {
     keyBytes = decodeBase64Url(encoded);
   } catch (_cause: unknown) {
     throw new CredentialCipherError(
-      'CredentialCipherConfigurationInvalid',
+      "CredentialCipherConfigurationInvalid",
       `${CIPHER_KEY_ENV} must contain one base64url-encoded 256-bit key.`,
     );
   }
   if (keyBytes.byteLength !== 32) {
     throw new CredentialCipherError(
-      'CredentialCipherConfigurationInvalid',
+      "CredentialCipherConfigurationInvalid",
       `${CIPHER_KEY_ENV} must contain one base64url-encoded 256-bit key.`,
     );
   }

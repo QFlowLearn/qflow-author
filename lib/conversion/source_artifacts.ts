@@ -1,30 +1,27 @@
-import { and, eq } from 'drizzle-orm';
+import { and, eq } from "drizzle-orm";
 
-import { db, type QflowDatabase } from '../db.ts';
-import { conversionSourceArtifacts, migrationRuns } from '../db/schema.ts';
-import { MigrationLeaseLostError } from '../import/migration_jobs.ts';
-import type { ImportSource } from '../import/types.ts';
-import type { ObjectReader, ObjectWriter } from '../storage_contract.ts';
-import type { WorkerContext } from '../tenants.ts';
-import { sha256Hex } from '../sha256.ts';
-import { uuidV5 } from '../uuid_v5.ts';
-import { parseStructuredSourceDocument } from './source_codec.ts';
-import type { StructuredSourceDocument } from './source_model.ts';
+import { db, type QflowDatabase } from "../db.ts";
+import { conversionSourceArtifacts, migrationRuns } from "../db/schema.ts";
+import { MigrationLeaseLostError } from "../import/migration_jobs.ts";
+import type { ImportSource } from "../import/types.ts";
+import type { ObjectReader, ObjectWriter } from "../storage_contract.ts";
+import type { WorkerContext } from "../tenants.ts";
+import { sha256Hex } from "../sha256.ts";
+import { uuidV5 } from "../uuid_v5.ts";
+import { parseStructuredSourceDocument } from "./source_codec.ts";
+import type { StructuredSourceDocument } from "./source_model.ts";
 
-type SourceArtifactRow = Omit<
-  typeof conversionSourceArtifacts.$inferSelect,
-  'kind' | 'document'
->;
+type SourceArtifactRow = Omit<typeof conversionSourceArtifacts.$inferSelect, "kind" | "document">;
 
 /** Persisted original source artifact with no normalized document payload. */
 export type PersistedOriginalSourceArtifact = SourceArtifactRow & {
-  readonly kind: 'original';
+  readonly kind: "original";
   readonly document: null;
 };
 
 /** Persisted normalized source artifact with its required structured document. */
 export type PersistedNormalizedSourceArtifact = SourceArtifactRow & {
-  readonly kind: 'normalized';
+  readonly kind: "normalized";
   readonly document: StructuredSourceDocument;
 };
 
@@ -37,7 +34,7 @@ export type PersistedSourceArtifact =
 export type StagedOriginalSourceArtifact = {
   readonly id: string;
   readonly runId: string;
-  readonly kind: 'original';
+  readonly kind: "original";
   readonly filename: string;
   readonly mimeType: string;
   readonly size: number;
@@ -61,9 +58,9 @@ export async function stageOriginalSource(input: {
   readonly storage: ObjectWriter;
 }): Promise<StagedOriginalSourceArtifact> {
   const filename = requireSourceFilename(input.source.filename);
-  const mimeType = input.source.mime?.trim() || 'application/octet-stream';
+  const mimeType = input.source.mime?.trim() || "application/octet-stream";
   if (!/^[0-9a-f]{64}$/.test(input.sha256)) {
-    throw new Error('Original source hash is invalid.');
+    throw new Error("Original source hash is invalid.");
   }
   const storageKey = originalSourceStorageKey(
     input.tenantId,
@@ -78,9 +75,9 @@ export async function stageOriginalSource(input: {
     immutableIdentity: { sha256: input.sha256 },
   });
   return {
-    id: await uuidV5(input.runId, 'source-artifact:original'),
+    id: await uuidV5(input.runId, "source-artifact:original"),
     runId: input.runId,
-    kind: 'original',
+    kind: "original",
     filename,
     mimeType,
     size: input.source.bytes.byteLength,
@@ -98,7 +95,7 @@ export function originalSourceStorageKey(
   attemptId: string,
   sha256: string,
 ): string {
-  return ['conversion-sources', tenantId, runId, 'original', attemptId, sha256].join('/');
+  return ["conversion-sources", tenantId, runId, "original", attemptId, sha256].join("/");
 }
 
 export async function persistNormalizedSource(input: {
@@ -113,14 +110,9 @@ export async function persistNormalizedSource(input: {
   const document = parseStructuredSourceDocument(input.document);
   const filename = requireSourceFilename(input.source.filename);
   const bytes = new TextEncoder().encode(JSON.stringify(document));
-  const mimeType = 'application/vnd.qflow.structured-source+json';
+  const mimeType = "application/vnd.qflow.structured-source+json";
   const sha256 = await sha256Hex(bytes);
-  const storageKey = sourceStorageKey(
-    input.ctx.tenantId,
-    input.runId,
-    'normalized',
-    sha256,
-  );
+  const storageKey = sourceStorageKey(input.ctx.tenantId, input.runId, "normalized", sha256);
   await input.storage.putObject({
     key: storageKey,
     data: bytes,
@@ -128,44 +120,51 @@ export async function persistNormalizedSource(input: {
   });
 
   const rows = await (input.database ?? db).transaction(async (tx) => {
-    const owned = await tx.select({ id: migrationRuns.id })
+    const owned = await tx
+      .select({ id: migrationRuns.id })
       .from(migrationRuns)
-      .where(and(
-        eq(migrationRuns.id, input.runId),
-        eq(migrationRuns.tenantId, input.ctx.tenantId),
-        eq(migrationRuns.status, 'analyzing'),
-        eq(migrationRuns.leaseToken, input.leaseToken),
-      ))
-      .for('update')
+      .where(
+        and(
+          eq(migrationRuns.id, input.runId),
+          eq(migrationRuns.tenantId, input.ctx.tenantId),
+          eq(migrationRuns.status, "analyzing"),
+          eq(migrationRuns.leaseToken, input.leaseToken),
+        ),
+      )
+      .for("update")
       .limit(1);
     if (!owned.length) throw new MigrationLeaseLostError(input.runId);
 
-    return await tx.insert(conversionSourceArtifacts).values({
-      id: await uuidV5(input.runId, 'source-artifact:normalized'),
-      runId: input.runId,
-      kind: 'normalized',
-      filename: `${filename}.normalized.json`,
-      mimeType,
-      size: bytes.byteLength,
-      sha256,
-      storageKey,
-      document: document as unknown as Record<string, unknown>,
-    }).onConflictDoUpdate({
-      target: [conversionSourceArtifacts.runId, conversionSourceArtifacts.kind],
-      set: {
+    return await tx
+      .insert(conversionSourceArtifacts)
+      .values({
+        id: await uuidV5(input.runId, "source-artifact:normalized"),
+        runId: input.runId,
+        kind: "normalized",
         filename: `${filename}.normalized.json`,
         mimeType,
         size: bytes.byteLength,
         sha256,
         storageKey,
         document: document as unknown as Record<string, unknown>,
-        createdAt: new Date(),
-      },
-    }).returning();
+      })
+      .onConflictDoUpdate({
+        target: [conversionSourceArtifacts.runId, conversionSourceArtifacts.kind],
+        set: {
+          filename: `${filename}.normalized.json`,
+          mimeType,
+          size: bytes.byteLength,
+          sha256,
+          storageKey,
+          document: document as unknown as Record<string, unknown>,
+          createdAt: new Date(),
+        },
+      })
+      .returning();
   });
   const row = rows[0];
-  if (!row) throw new Error('Failed to persist normalized source artifact.');
-  return { ...row, kind: 'normalized', document };
+  if (!row) throw new Error("Failed to persist normalized source artifact.");
+  return { ...row, kind: "normalized", document };
 }
 
 export async function readOriginalSource(input: {
@@ -174,8 +173,8 @@ export async function readOriginalSource(input: {
   storage: ObjectReader;
   database?: QflowDatabase;
 }): Promise<ImportSource> {
-  const artifact = await getSourceArtifact(input.ctx, input.runId, 'original', input.database);
-  if (!artifact) throw new Error('Conversion run is missing its original source artifact.');
+  const artifact = await getSourceArtifact(input.ctx, input.runId, "original", input.database);
+  if (!artifact) throw new Error("Conversion run is missing its original source artifact.");
   return {
     filename: artifact.filename,
     mime: artifact.mimeType,
@@ -186,45 +185,45 @@ export async function readOriginalSource(input: {
 function getSourceArtifact(
   ctx: WorkerContext,
   runId: string,
-  kind: 'original',
+  kind: "original",
   database?: QflowDatabase,
 ): Promise<PersistedOriginalSourceArtifact | null>;
 function getSourceArtifact(
   ctx: WorkerContext,
   runId: string,
-  kind: 'normalized',
+  kind: "normalized",
   database?: QflowDatabase,
 ): Promise<PersistedNormalizedSourceArtifact | null>;
 async function getSourceArtifact(
   ctx: WorkerContext,
   runId: string,
-  kind: 'original' | 'normalized',
+  kind: "original" | "normalized",
   database: QflowDatabase = db,
 ): Promise<PersistedSourceArtifact | null> {
-  const rows = await database.select({ artifact: conversionSourceArtifacts })
+  const rows = await database
+    .select({ artifact: conversionSourceArtifacts })
     .from(conversionSourceArtifacts)
-    .innerJoin(
-      migrationRuns,
-      eq(conversionSourceArtifacts.runId, migrationRuns.id),
+    .innerJoin(migrationRuns, eq(conversionSourceArtifacts.runId, migrationRuns.id))
+    .where(
+      and(
+        eq(conversionSourceArtifacts.runId, runId),
+        eq(conversionSourceArtifacts.kind, kind),
+        eq(migrationRuns.tenantId, ctx.tenantId),
+      ),
     )
-    .where(and(
-      eq(conversionSourceArtifacts.runId, runId),
-      eq(conversionSourceArtifacts.kind, kind),
-      eq(migrationRuns.tenantId, ctx.tenantId),
-    ))
     .limit(1);
   const artifact = rows[0]?.artifact;
   if (!artifact) return null;
-  if (artifact.kind === 'original') {
+  if (artifact.kind === "original") {
     if (artifact.document !== null) {
-      throw new Error('Original source artifact cannot contain a normalized document.');
+      throw new Error("Original source artifact cannot contain a normalized document.");
     }
-    return { ...artifact, kind: 'original', document: null };
+    return { ...artifact, kind: "original", document: null };
   }
-  if (artifact.kind === 'normalized') {
+  if (artifact.kind === "normalized") {
     return {
       ...artifact,
-      kind: 'normalized',
+      kind: "normalized",
       document: parseStructuredSourceDocument(artifact.document),
     };
   }
@@ -233,15 +232,15 @@ async function getSourceArtifact(
 
 function requireSourceFilename(value: string | undefined): string {
   const filename = value?.trim();
-  if (!filename) throw new Error('Conversion source filename is required.');
+  if (!filename) throw new Error("Conversion source filename is required.");
   return filename;
 }
 
 function sourceStorageKey(
   tenantId: string,
   runId: string,
-  kind: 'original' | 'normalized',
+  kind: "original" | "normalized",
   sha256: string,
 ): string {
-  return ['conversion-sources', tenantId, runId, kind, sha256].join('/');
+  return ["conversion-sources", tenantId, runId, kind, sha256].join("/");
 }

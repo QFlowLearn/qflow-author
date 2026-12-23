@@ -1,21 +1,21 @@
-import { sql } from 'drizzle-orm';
-import type { QflowDatabaseTransaction } from '../db.ts';
-import type { RequestContext } from '../tenants.ts';
-import { ENRICHMENT_DIMENSIONS } from './bank_enrichment_contract.ts';
+import { sql } from "drizzle-orm";
+import type { QflowDatabaseTransaction } from "../db.ts";
+import type { RequestContext } from "../tenants.ts";
+import { ENRICHMENT_DIMENSIONS } from "./bank_enrichment_contract.ts";
 import type {
   EnrichmentBrowseScheme,
   EnrichmentOverview,
   EnrichmentOverviewBucket,
-} from './bank_enrichment_browse_contract.ts';
-import { ENRICHMENT_VOCABULARY_KEYS } from './bank_enrichment_query_sql.ts';
-import type { QuestionBankQuery } from './question_bank_query.ts';
+} from "./bank_enrichment_browse_contract.ts";
+import { ENRICHMENT_VOCABULARY_KEYS } from "./bank_enrichment_query_sql.ts";
+import type { QuestionBankQuery } from "./question_bank_query.ts";
 import {
   type EnrichmentOverviewGroup,
   loadEnrichmentOverviewGroups,
   overviewBucketKey,
   parseOverviewCategory,
-} from './bank_enrichment_overview_sql.ts';
-import { loadEnrichmentOverviewTopics } from './bank_enrichment_overview_topics.ts';
+} from "./bank_enrichment_overview_sql.ts";
+import { loadEnrichmentOverviewTopics } from "./bank_enrichment_overview_topics.ts";
 
 /** Whole-selection aggregates and versioned labels share the authorized browse snapshot. */
 export async function loadEnrichmentOverview(
@@ -29,8 +29,8 @@ export async function loadEnrichmentOverview(
     loadEnrichmentOverviewTopics(tx, ctx, query, scheme.id),
   ]);
   const [subjects, columns] = await Promise.all([
-    loadBuckets(tx, ctx, query, scheme, groups, 'subject'),
-    loadBuckets(tx, ctx, query, scheme, groups, 'difficulty'),
+    loadBuckets(tx, ctx, query, scheme, groups, "subject"),
+    loadBuckets(tx, ctx, query, scheme, groups, "difficulty"),
   ]);
   const counts = new Map<string, number>();
   for (const group of groups) {
@@ -47,10 +47,10 @@ export async function loadEnrichmentOverview(
     >();
     for (const group of topicGroups) {
       if (overviewBucketKey(group.subject) !== bucket.key) continue;
-      const index = columns.findIndex((column) =>
-        column.key === overviewBucketKey(group.difficulty)
+      const index = columns.findIndex(
+        (column) => column.key === overviewBucketKey(group.difficulty),
       );
-      if (index < 0) throw new Error('Missing topic difficulty column.');
+      if (index < 0) throw new Error("Missing topic difficulty column.");
       let topic = topics.get(group.topic.key);
       if (!topic) {
         topic = { bucket: group.topic, counts: columns.map(() => 0), total: 0 };
@@ -81,26 +81,27 @@ async function loadBuckets(
   query: QuestionBankQuery,
   scheme: EnrichmentBrowseScheme,
   groups: readonly EnrichmentOverviewGroup[],
-  dimension: 'subject' | 'difficulty',
+  dimension: "subject" | "difficulty",
 ): Promise<readonly EnrichmentOverviewBucket[]> {
   const selected = query.enrichment?.[dimension];
   const present = new Map(
     groups.map((group) => [overviewBucketKey(group[dimension]), group[dimension]]),
   );
   const missing: EnrichmentOverviewBucket[] = [];
-  for (const kind of ['unassigned', 'pending', 'outside'] as const) {
+  for (const kind of ["unassigned", "pending", "outside"] as const) {
     if (present.has(kind)) {
-      missing.push({ key: kind, filter: { kind, freshness: 'any' }, category: null });
+      missing.push({ key: kind, filter: { kind, freshness: "any" }, category: null });
     }
   }
-  if (selected && selected.kind !== 'value' && selected.kind !== 'unconstrained') return missing;
+  if (selected && selected.kind !== "value" && selected.kind !== "unconstrained") return missing;
 
   const identities = [...present.values()].flatMap((filter) =>
-    filter.kind === 'value' ? [{ versionId: filter.versionId, valueId: filter.valueId }] : []
+    filter.kind === "value" ? [{ versionId: filter.versionId, valueId: filter.valueId }] : [],
   );
-  const selection = selected?.kind === 'value'
-    ? sql`ev.id = ${selected.versionId} AND category ->> 'id' = ${selected.valueId}`
-    : sql`(ev.id = ${scheme.versionId} OR EXISTS (
+  const selection =
+    selected?.kind === "value"
+      ? sql`ev.id = ${selected.versionId} AND category ->> 'id' = ${selected.valueId}`
+      : sql`(ev.id = ${scheme.versionId} OR EXISTS (
       SELECT 1 FROM jsonb_to_recordset(${JSON.stringify(identities)}::jsonb)
         AS present("versionId" uuid, "valueId" text)
       WHERE present."versionId" = ev.id AND present."valueId" = category ->> 'id'
@@ -126,21 +127,21 @@ async function loadBuckets(
   const buckets = [...values, ...missing];
   const loaded = new Set(buckets.map((bucket) => bucket.key));
   for (const key of present.keys()) {
-    if (!loaded.has(key)) throw new Error('Missing overview category.');
+    if (!loaded.has(key)) throw new Error("Missing overview category.");
   }
   return buckets;
 }
 
-function statusCounts(groups: readonly EnrichmentOverviewGroup[]): EnrichmentOverview['statuses'] {
+function statusCounts(groups: readonly EnrichmentOverviewGroup[]): EnrichmentOverview["statuses"] {
   const counts = {
     subject: { unassigned: 0, pending: 0, outside: 0, outdated: 0 },
     topic: { unassigned: 0, pending: 0, outside: 0, outdated: 0 },
     difficulty: { unassigned: 0, pending: 0, outside: 0, outdated: 0 },
   };
   for (const group of groups) {
-    for (const dimension of ['subject', 'difficulty'] as const) {
+    for (const dimension of ["subject", "difficulty"] as const) {
       const kind = group[dimension].kind;
-      if (kind === 'unassigned' || kind === 'pending' || kind === 'outside') {
+      if (kind === "unassigned" || kind === "pending" || kind === "outside") {
         counts[dimension][kind] += group.count;
       }
     }
@@ -152,9 +153,9 @@ function statusCounts(groups: readonly EnrichmentOverviewGroup[]): EnrichmentOve
     counts.topic.outside += group.topicOutside;
   }
   return ENRICHMENT_DIMENSIONS.flatMap((dimension) =>
-    (['unassigned', 'pending', 'outside', 'outdated'] as const).flatMap((kind) =>
-      counts[dimension][kind] > 0 ? [{ dimension, kind, count: counts[dimension][kind] }] : []
-    )
+    (["unassigned", "pending", "outside", "outdated"] as const).flatMap((kind) =>
+      counts[dimension][kind] > 0 ? [{ dimension, kind, count: counts[dimension][kind] }] : [],
+    ),
   );
 }
 

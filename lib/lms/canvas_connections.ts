@@ -2,14 +2,14 @@ import {
   CredentialCipherError,
   decryptCredential,
   encryptCredential,
-} from '../credential_cipher.ts';
-import { encodeBase64Url } from '../base64.ts';
-import { getDb, type QflowDatabase } from '../db.ts';
-import { parseHttpsOrigin } from '../http_url.ts';
-import { type Redacted, reveal } from '../redacted.ts';
-import { roleAtLeast } from '../roles.ts';
-import { sha256Hex } from '../sha256.ts';
-import type { RequestContext } from '../tenants.ts';
+} from "../credential_cipher.ts";
+import { encodeBase64Url } from "../base64.ts";
+import { getDb, type QflowDatabase } from "../db.ts";
+import { parseHttpsOrigin } from "../http_url.ts";
+import { type Redacted, reveal } from "../redacted.ts";
+import { roleAtLeast } from "../roles.ts";
+import { sha256Hex } from "../sha256.ts";
+import type { RequestContext } from "../tenants.ts";
 import {
   type AuthorizedCanvasConnection,
   type CanvasAuthorizationState,
@@ -23,7 +23,7 @@ import {
   parseCanvasConnectionId,
   publicCanvasConnection,
   type StoredCanvasConnection,
-} from './canvas_connection_types.ts';
+} from "./canvas_connection_types.ts";
 import {
   type CanvasAuthorizationTarget,
   createCanvasAuthorizationState,
@@ -38,12 +38,12 @@ import {
   takeCanvasAuthorizationState,
   updateCanvasConnectionLifecycle,
   upsertStoredCanvasGrant,
-} from './canvas_connection_store.ts';
-import type { RuntimeSource } from '../runtime.ts';
+} from "./canvas_connection_store.ts";
+import type { RuntimeSource } from "../runtime.ts";
 import {
   requestCanvasAccessToken,
   requestCanvasAuthorizationToken,
-} from './canvas_oauth_client.ts';
+} from "./canvas_oauth_client.ts";
 
 export type {
   AuthorizedCanvasConnection,
@@ -56,30 +56,27 @@ export type {
   CanvasConnectionSettings,
   CanvasOperationResult,
   CanvasPublishTargetId,
-} from './canvas_connection_types.ts';
-export { parseCanvasConnectionId } from './canvas_connection_types.ts';
+} from "./canvas_connection_types.ts";
+export { parseCanvasConnectionId } from "./canvas_connection_types.ts";
 
-type PersistenceFailure = 'CanvasPersistenceUnavailable';
-type CipherFailure = 'CanvasCredentialInvalid' | 'CanvasConfigurationInvalid';
-type AdministrationFailure = 'CanvasAdministrationDenied';
-type CanvasAdministrator = Omit<RequestContext, 'role'> & {
-  readonly role: 'owner' | 'admin';
+type PersistenceFailure = "CanvasPersistenceUnavailable";
+type CipherFailure = "CanvasCredentialInvalid" | "CanvasConfigurationInvalid";
+type AdministrationFailure = "CanvasAdministrationDenied";
+type CanvasAdministrator = Omit<RequestContext, "role"> & {
+  readonly role: "owner" | "admin";
 };
 type ConnectionLookupFailure =
-  | 'CanvasConnectionNotFound'
-  | 'CanvasAuthorizationRequired'
+  | "CanvasConnectionNotFound"
+  | "CanvasAuthorizationRequired"
   | PersistenceFailure;
-type AuthorizationFailure =
-  | ConnectionLookupFailure
-  | CipherFailure
-  | 'CanvasOAuthRequestFailed';
+type AuthorizationFailure = ConnectionLookupFailure | CipherFailure | "CanvasOAuthRequestFailed";
 
 const OAUTH_STATE_TTL_MS = 10 * 60 * 1000;
 const CANVAS_DIRECT_PUBLISH_SCOPES = [
-  'url:POST|/api/v1/courses/:course_id/content_migrations',
-  'url:PUT|/api/v1/courses/:course_id/content_migrations/:id',
-  'url:GET|/api/v1/courses/:course_id/content_migrations/:id',
-  'url:GET|/api/v1/progress/:id',
+  "url:POST|/api/v1/courses/:course_id/content_migrations",
+  "url:PUT|/api/v1/courses/:course_id/content_migrations/:id",
+  "url:GET|/api/v1/courses/:course_id/content_migrations/:id",
+  "url:GET|/api/v1/progress/:id",
 ] as const;
 
 /** List active tenant connections already authorized by the current author. */
@@ -93,7 +90,7 @@ export async function listCanvasConnections(
     const connections = await listAuthorizedCanvasConnections(database.value, auth);
     return { ok: true, value: connections.map(publicCanvasConnection) };
   } catch (_cause: unknown) {
-    return canvasFailure('CanvasPersistenceUnavailable');
+    return canvasFailure("CanvasPersistenceUnavailable");
   }
 }
 
@@ -111,7 +108,7 @@ export async function listCanvasConnectionSettings(
       value: rows.map((row) => canvasConnectionSettings(row.connection, row.currentUserAuthorized)),
     };
   } catch (_cause: unknown) {
-    return canvasFailure('CanvasPersistenceUnavailable');
+    return canvasFailure("CanvasPersistenceUnavailable");
   }
 }
 
@@ -128,14 +125,11 @@ export async function createCanvasConnection(
 ): Promise<
   CanvasOperationResult<
     CanvasConnectionSettings,
-    | 'CanvasInputInvalid'
-    | 'CanvasConfigurationInvalid'
-    | AdministrationFailure
-    | PersistenceFailure
+    "CanvasInputInvalid" | "CanvasConfigurationInvalid" | AdministrationFailure | PersistenceFailure
   >
 > {
   const administrator = parseCanvasAdministrator(auth);
-  if (!administrator) return canvasFailure('CanvasAdministrationDenied');
+  if (!administrator) return canvasFailure("CanvasAdministrationDenied");
   const parsed = parseConnectionInput(input);
   if (!parsed.ok) return parsed;
   const database = canvasDatabase(runtime);
@@ -144,12 +138,12 @@ export async function createCanvasConnection(
   let encryptedClientSecret: string;
   try {
     encryptedClientSecret = await encryptCredential(runtime, input.clientSecret, {
-      purpose: 'canvas-client-secret',
+      purpose: "canvas-client-secret",
       tenantId: administrator.tenantId,
       connectionId: id,
     });
   } catch (_cause: unknown) {
-    return canvasFailure('CanvasConfigurationInvalid');
+    return canvasFailure("CanvasConfigurationInvalid");
   }
   try {
     const connection = await insertCanvasConnection(database.value, administrator, {
@@ -159,7 +153,7 @@ export async function createCanvasConnection(
     });
     return { ok: true, value: canvasConnectionSettings(connection, false) };
   } catch (_cause: unknown) {
-    return canvasFailure('CanvasPersistenceUnavailable');
+    return canvasFailure("CanvasPersistenceUnavailable");
   }
 }
 
@@ -167,16 +161,16 @@ export async function createCanvasConnection(
 export async function setCanvasConnectionLifecycle(
   auth: RequestContext,
   connectionId: CanvasConnectionId,
-  lifecycleState: 'active' | 'disabled',
+  lifecycleState: "active" | "disabled",
   runtime?: RuntimeSource,
 ): Promise<
   CanvasOperationResult<
-    'changed' | 'unchanged',
-    'CanvasConnectionNotFound' | AdministrationFailure | PersistenceFailure
+    "changed" | "unchanged",
+    "CanvasConnectionNotFound" | AdministrationFailure | PersistenceFailure
   >
 > {
   const administrator = parseCanvasAdministrator(auth);
-  if (!administrator) return canvasFailure('CanvasAdministrationDenied');
+  if (!administrator) return canvasFailure("CanvasAdministrationDenied");
   const database = canvasDatabase(runtime);
   if (!database.ok) return database;
   try {
@@ -186,11 +180,11 @@ export async function setCanvasConnectionLifecycle(
       connectionId,
       lifecycleState,
     );
-    return outcome === 'not_found'
-      ? canvasFailure('CanvasConnectionNotFound')
+    return outcome === "not_found"
+      ? canvasFailure("CanvasConnectionNotFound")
       : { ok: true, value: outcome };
   } catch (_cause: unknown) {
-    return canvasFailure('CanvasPersistenceUnavailable');
+    return canvasFailure("CanvasPersistenceUnavailable");
   }
 }
 
@@ -207,29 +201,30 @@ export async function rotateCanvasDeveloperKey(
 ): Promise<
   | { readonly ok: true; readonly credentialVersion: number }
   | {
-    readonly ok: false;
-    readonly error: {
-      readonly _tag:
-        | 'CanvasInputInvalid'
-        | 'CanvasConnectionNotFound'
-        | 'CanvasCredentialRotationConflict'
-        | 'CanvasConfigurationInvalid'
-        | AdministrationFailure
-        | PersistenceFailure;
-      readonly message: string;
-    };
-  }
+      readonly ok: false;
+      readonly error: {
+        readonly _tag:
+          | "CanvasInputInvalid"
+          | "CanvasConnectionNotFound"
+          | "CanvasCredentialRotationConflict"
+          | "CanvasConfigurationInvalid"
+          | AdministrationFailure
+          | PersistenceFailure;
+        readonly message: string;
+      };
+    }
 > {
   const administrator = parseCanvasAdministrator(auth);
-  if (!administrator) return canvasFailure('CanvasAdministrationDenied');
+  if (!administrator) return canvasFailure("CanvasAdministrationDenied");
   const clientId = parseBoundedText(input.clientId, 1, 255);
   if (!clientId || !reveal(input.clientSecret).trim()) {
-    return canvasFailure('CanvasInputInvalid', 'Enter a Canvas client ID and client secret.');
+    return canvasFailure("CanvasInputInvalid", "Enter a Canvas client ID and client secret.");
   }
   if (
-    !Number.isSafeInteger(input.expectedCredentialVersion) || input.expectedCredentialVersion < 1
+    !Number.isSafeInteger(input.expectedCredentialVersion) ||
+    input.expectedCredentialVersion < 1
   ) {
-    return canvasFailure('CanvasInputInvalid', 'The Canvas credential version is invalid.');
+    return canvasFailure("CanvasInputInvalid", "The Canvas credential version is invalid.");
   }
   const database = canvasDatabase(runtime);
   if (!database.ok) return database;
@@ -241,22 +236,22 @@ export async function rotateCanvasDeveloperKey(
       connectionId,
     );
   } catch (_cause: unknown) {
-    return canvasFailure('CanvasPersistenceUnavailable');
+    return canvasFailure("CanvasPersistenceUnavailable");
   }
-  if (!connection) return canvasFailure('CanvasConnectionNotFound');
+  if (!connection) return canvasFailure("CanvasConnectionNotFound");
   if (connection.credentialVersion !== input.expectedCredentialVersion) {
-    return canvasFailure('CanvasCredentialRotationConflict');
+    return canvasFailure("CanvasCredentialRotationConflict");
   }
 
   let encryptedClientSecret: string;
   try {
     encryptedClientSecret = await encryptCredential(runtime, input.clientSecret, {
-      purpose: 'canvas-client-secret',
+      purpose: "canvas-client-secret",
       tenantId: administrator.tenantId,
       connectionId,
     });
   } catch (_cause: unknown) {
-    return canvasFailure('CanvasConfigurationInvalid');
+    return canvasFailure("CanvasConfigurationInvalid");
   }
   try {
     const rotated = await rotateStoredCanvasDeveloperKey(database.value, administrator, {
@@ -267,9 +262,9 @@ export async function rotateCanvasDeveloperKey(
     });
     return rotated
       ? { ok: true, credentialVersion: input.expectedCredentialVersion + 1 }
-      : canvasFailure('CanvasCredentialRotationConflict');
+      : canvasFailure("CanvasCredentialRotationConflict");
   } catch (_cause: unknown) {
-    return canvasFailure('CanvasPersistenceUnavailable');
+    return canvasFailure("CanvasPersistenceUnavailable");
   }
 }
 
@@ -278,9 +273,7 @@ export async function disconnectCanvasConnection(
   auth: RequestContext,
   connectionId: CanvasConnectionId,
   runtime?: RuntimeSource,
-): Promise<
-  CanvasOperationResult<'disconnected' | 'already_disconnected', PersistenceFailure>
-> {
+): Promise<CanvasOperationResult<"disconnected" | "already_disconnected", PersistenceFailure>> {
   const database = canvasDatabase(runtime);
   if (!database.ok) return database;
   try {
@@ -289,7 +282,7 @@ export async function disconnectCanvasConnection(
       value: await deleteStoredCanvasGrant(database.value, auth, connectionId),
     };
   } catch (_cause: unknown) {
-    return canvasFailure('CanvasPersistenceUnavailable');
+    return canvasFailure("CanvasPersistenceUnavailable");
   }
 }
 
@@ -312,12 +305,7 @@ export async function authorizeCanvasConnection(
   auth: RequestContext,
   connectionId: CanvasConnectionId,
   options: { readonly fetchImpl?: typeof fetch; readonly signal?: AbortSignal } = {},
-): Promise<
-  CanvasConnectionResult<
-    AuthorizedCanvasConnection,
-    AuthorizationFailure
-  >
-> {
+): Promise<CanvasConnectionResult<AuthorizedCanvasConnection, AuthorizationFailure>> {
   const database = canvasDatabase(runtime);
   if (!database.ok) return database;
   const stored = await loadAuthorizedConnection(database.value, auth, connectionId);
@@ -328,12 +316,12 @@ export async function authorizeCanvasConnection(
   try {
     [clientSecret, refreshToken] = await Promise.all([
       decryptCredential(runtime, stored.connection.encryptedClientSecret, {
-        purpose: 'canvas-client-secret',
+        purpose: "canvas-client-secret",
         tenantId: auth.tenantId,
         connectionId,
       }),
       decryptCredential(runtime, stored.grant.encryptedRefreshToken, {
-        purpose: 'canvas-refresh-token',
+        purpose: "canvas-refresh-token",
         tenantId: auth.tenantId,
         connectionId,
         userId: auth.userId,
@@ -366,12 +354,12 @@ export async function beginCanvasAuthorization(
 ): Promise<
   | { readonly ok: true; readonly authorizationUrl: string }
   | {
-    readonly ok: false;
-    readonly error: {
-      readonly _tag: 'CanvasConnectionNotFound' | PersistenceFailure;
-      readonly message: string;
-    };
-  }
+      readonly ok: false;
+      readonly error: {
+        readonly _tag: "CanvasConnectionNotFound" | PersistenceFailure;
+        readonly message: string;
+      };
+    }
 > {
   const database = canvasDatabase(runtime);
   if (!database.ok) return database;
@@ -384,28 +372,28 @@ export async function beginCanvasAuthorization(
       connectionId,
       tenantId: auth.tenantId,
       userId: auth.userId,
-      returnPath: '/settings/canvas',
+      returnPath: "/settings/canvas",
       createdAt: now,
       expiresAt: new Date(now.getTime() + OAUTH_STATE_TTL_MS),
     });
     switch (outcome._tag) {
-      case 'ConnectionNotActive':
-        return canvasFailure('CanvasConnectionNotFound');
-      case 'Stored':
+      case "ConnectionNotActive":
+        return canvasFailure("CanvasConnectionNotFound");
+      case "Stored":
         target = outcome.target;
         break;
       default:
         return unexpectedCanvasAuthorizationStateWriteOutcome(outcome);
     }
   } catch (_cause: unknown) {
-    return canvasFailure('CanvasPersistenceUnavailable');
+    return canvasFailure("CanvasPersistenceUnavailable");
   }
-  const authorizationUrl = new URL('/login/oauth2/auth', target.baseUrl);
-  authorizationUrl.searchParams.set('client_id', target.clientId);
-  authorizationUrl.searchParams.set('response_type', 'code');
-  authorizationUrl.searchParams.set('redirect_uri', redirectUri);
-  authorizationUrl.searchParams.set('state', state);
-  authorizationUrl.searchParams.set('scope', CANVAS_DIRECT_PUBLISH_SCOPES.join(' '));
+  const authorizationUrl = new URL("/login/oauth2/auth", target.baseUrl);
+  authorizationUrl.searchParams.set("client_id", target.clientId);
+  authorizationUrl.searchParams.set("response_type", "code");
+  authorizationUrl.searchParams.set("redirect_uri", redirectUri);
+  authorizationUrl.searchParams.set("state", state);
+  authorizationUrl.searchParams.set("scope", CANVAS_DIRECT_PUBLISH_SCOPES.join(" "));
   return { ok: true, authorizationUrl: authorizationUrl.toString() };
 }
 
@@ -417,11 +405,11 @@ export async function consumeCanvasAuthorizationState(
 ): Promise<
   CanvasOperationResult<
     CanvasAuthorizationState,
-    'CanvasAuthorizationStateInvalid' | PersistenceFailure
+    "CanvasAuthorizationStateInvalid" | PersistenceFailure
   >
 > {
   if (!/^[A-Za-z0-9_-]{32,128}$/u.test(state)) {
-    return canvasFailure('CanvasAuthorizationStateInvalid');
+    return canvasFailure("CanvasAuthorizationStateInvalid");
   }
   const database = canvasDatabase(runtime);
   if (!database.ok) return database;
@@ -433,9 +421,9 @@ export async function consumeCanvasAuthorizationState(
     );
     return consumed
       ? { ok: true, value: consumed }
-      : canvasFailure('CanvasAuthorizationStateInvalid');
+      : canvasFailure("CanvasAuthorizationStateInvalid");
   } catch (_cause: unknown) {
-    return canvasFailure('CanvasPersistenceUnavailable');
+    return canvasFailure("CanvasPersistenceUnavailable");
   }
 }
 
@@ -449,19 +437,19 @@ export async function completeCanvasAuthorization(
   options: { readonly fetchImpl?: typeof fetch; readonly signal?: AbortSignal } = {},
 ): Promise<
   CanvasOperationResult<
-    'authorized',
-    | 'CanvasAuthorizationStateInvalid'
-    | 'CanvasConnectionNotFound'
-    | 'CanvasCredentialRotationConflict'
-    | 'CanvasOAuthRequestFailed'
+    "authorized",
+    | "CanvasAuthorizationStateInvalid"
+    | "CanvasConnectionNotFound"
+    | "CanvasCredentialRotationConflict"
+    | "CanvasOAuthRequestFailed"
     | CipherFailure
     | PersistenceFailure
   >
 > {
   if (state.tenantId !== auth.tenantId || state.userId !== auth.userId) {
-    return canvasFailure('CanvasAuthorizationStateInvalid');
+    return canvasFailure("CanvasAuthorizationStateInvalid");
   }
-  if (!code.trim()) return canvasFailure('CanvasOAuthRequestFailed');
+  if (!code.trim()) return canvasFailure("CanvasOAuthRequestFailed");
   const database = canvasDatabase(runtime);
   if (!database.ok) return database;
   let connection: StoredCanvasConnection | null;
@@ -472,19 +460,19 @@ export async function completeCanvasAuthorization(
       state.connectionId,
     );
   } catch (_cause: unknown) {
-    return canvasFailure('CanvasPersistenceUnavailable');
+    return canvasFailure("CanvasPersistenceUnavailable");
   }
-  if (!connection || connection.lifecycleState !== 'active') {
-    return canvasFailure('CanvasConnectionNotFound');
+  if (!connection || connection.lifecycleState !== "active") {
+    return canvasFailure("CanvasConnectionNotFound");
   }
   if (connection.credentialVersion !== state.credentialVersion) {
-    return canvasFailure('CanvasCredentialRotationConflict');
+    return canvasFailure("CanvasCredentialRotationConflict");
   }
 
   let clientSecret: Redacted<string>;
   try {
     clientSecret = await decryptCredential(runtime, connection.encryptedClientSecret, {
-      purpose: 'canvas-client-secret',
+      purpose: "canvas-client-secret",
       tenantId: auth.tenantId,
       connectionId: connection.id,
     });
@@ -501,7 +489,7 @@ export async function completeCanvasAuthorization(
   let encryptedRefreshToken: string;
   try {
     encryptedRefreshToken = await encryptCredential(runtime, token.value.refreshToken, {
-      purpose: 'canvas-refresh-token',
+      purpose: "canvas-refresh-token",
       tenantId: auth.tenantId,
       connectionId: connection.id,
       userId: auth.userId,
@@ -517,32 +505,32 @@ export async function completeCanvasAuthorization(
       expectedCredentialVersion: state.credentialVersion,
     });
     switch (outcome) {
-      case 'stored':
-        return { ok: true, value: 'authorized' };
-      case 'credential_changed':
-        return canvasFailure('CanvasCredentialRotationConflict');
-      case 'connection_not_active':
-        return canvasFailure('CanvasConnectionNotFound');
+      case "stored":
+        return { ok: true, value: "authorized" };
+      case "credential_changed":
+        return canvasFailure("CanvasCredentialRotationConflict");
+      case "connection_not_active":
+        return canvasFailure("CanvasConnectionNotFound");
       default:
         return unexpectedCanvasGrantWriteOutcome(outcome);
     }
   } catch (_cause: unknown) {
-    return canvasFailure('CanvasPersistenceUnavailable');
+    return canvasFailure("CanvasPersistenceUnavailable");
   }
 }
 
 function unexpectedCanvasAuthorizationStateWriteOutcome(_outcome: never): never {
-  throw new Error('Unhandled Canvas authorization-state write outcome.');
+  throw new Error("Unhandled Canvas authorization-state write outcome.");
 }
 
 function parseCanvasAdministrator(auth: RequestContext): CanvasAdministrator | null {
-  if (!roleAtLeast(auth.role, 'admin')) return null;
+  if (!roleAtLeast(auth.role, "admin")) return null;
   // SAFETY: roleAtLeast established that the closed role union is owner or admin.
   return auth as CanvasAdministrator;
 }
 
 function unexpectedCanvasGrantWriteOutcome(_outcome: never): never {
-  throw new Error('Unhandled Canvas grant write outcome.');
+  throw new Error("Unhandled Canvas grant write outcome.");
 }
 
 async function loadAuthorizedConnection(
@@ -551,14 +539,14 @@ async function loadAuthorizedConnection(
   connectionId: CanvasConnectionId,
 ): Promise<
   | {
-    readonly ok: true;
-    readonly connection: StoredCanvasConnection;
-    readonly grant: StoredCanvasGrant;
-  }
+      readonly ok: true;
+      readonly connection: StoredCanvasConnection;
+      readonly grant: StoredCanvasGrant;
+    }
   | {
-    readonly ok: false;
-    readonly error: { readonly _tag: ConnectionLookupFailure; readonly message: string };
-  }
+      readonly ok: false;
+      readonly error: { readonly _tag: ConnectionLookupFailure; readonly message: string };
+    }
 > {
   try {
     const authorization = await loadStoredCanvasConnectionAuthorization(
@@ -566,11 +554,11 @@ async function loadAuthorizedConnection(
       auth,
       connectionId,
     );
-    if (!authorization) return canvasFailure('CanvasConnectionNotFound');
-    if (!authorization.grant) return canvasFailure('CanvasAuthorizationRequired');
+    if (!authorization) return canvasFailure("CanvasConnectionNotFound");
+    if (!authorization.grant) return canvasFailure("CanvasAuthorizationRequired");
     return { ok: true, ...authorization, grant: authorization.grant };
   } catch (_cause: unknown) {
-    return canvasFailure('CanvasPersistenceUnavailable');
+    return canvasFailure("CanvasPersistenceUnavailable");
   }
 }
 
@@ -580,7 +568,7 @@ function canvasDatabase(
   try {
     return { ok: true, value: getDb(runtime) };
   } catch (_cause: unknown) {
-    return canvasFailure('CanvasPersistenceUnavailable');
+    return canvasFailure("CanvasPersistenceUnavailable");
   }
 }
 
@@ -591,18 +579,18 @@ function parseConnectionInput(input: {
   readonly clientSecret: Redacted<string>;
 }): CanvasOperationResult<
   { readonly name: string; readonly baseUrl: string; readonly clientId: string },
-  'CanvasInputInvalid'
+  "CanvasInputInvalid"
 > {
   const name = parseBoundedText(input.name, 1, 120);
-  if (!name) return canvasFailure('CanvasInputInvalid', 'Enter a Canvas connection name.');
+  if (!name) return canvasFailure("CanvasInputInvalid", "Enter a Canvas connection name.");
   const baseUrl = parseHttpsOrigin(input.baseUrl);
   if (!baseUrl) {
-    return canvasFailure('CanvasInputInvalid', 'Enter one HTTPS Canvas URL without a path.');
+    return canvasFailure("CanvasInputInvalid", "Enter one HTTPS Canvas URL without a path.");
   }
   const clientId = parseBoundedText(input.clientId, 1, 255);
-  if (!clientId) return canvasFailure('CanvasInputInvalid', 'Enter a Canvas client ID.');
+  if (!clientId) return canvasFailure("CanvasInputInvalid", "Enter a Canvas client ID.");
   if (!reveal(input.clientSecret).trim()) {
-    return canvasFailure('CanvasInputInvalid', 'Enter a Canvas client secret.');
+    return canvasFailure("CanvasInputInvalid", "Enter a Canvas client secret.");
   }
   return { ok: true, value: { name, baseUrl, clientId } };
 }
@@ -614,7 +602,7 @@ function parseBoundedText(input: string, minimum: number, maximum: number): stri
 
 function requireGeneratedConnectionId(): CanvasConnectionId {
   const id = parseCanvasConnectionId(crypto.randomUUID());
-  if (!id) throw new Error('Generated Canvas connection ID is invalid.');
+  if (!id) throw new Error("Generated Canvas connection ID is invalid.");
   return id;
 }
 
@@ -626,14 +614,11 @@ async function hashOAuthState(state: string): Promise<string> {
   return await sha256Hex(new TextEncoder().encode(state));
 }
 
-function classifyCipherFailure(
-  cause: unknown,
-): {
+function classifyCipherFailure(cause: unknown): {
   readonly ok: false;
   readonly error: { readonly _tag: CipherFailure; readonly message: string };
 } {
-  return cause instanceof CredentialCipherError &&
-      cause._tag === 'CredentialCipherEnvelopeInvalid'
-    ? canvasFailure('CanvasCredentialInvalid')
-    : canvasFailure('CanvasConfigurationInvalid');
+  return cause instanceof CredentialCipherError && cause._tag === "CredentialCipherEnvelopeInvalid"
+    ? canvasFailure("CanvasCredentialInvalid")
+    : canvasFailure("CanvasConfigurationInvalid");
 }

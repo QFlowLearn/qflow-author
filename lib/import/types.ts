@@ -1,9 +1,9 @@
-import type { ImportedOrganizationGroup } from './organization_groups.ts';
-import type { PartOptions } from '../test_export.ts';
-import type { ImportedDraft } from './imported_draft.ts';
-import type { StructuredSourceDocument } from '../conversion/source_model.ts';
-import type { MigrationWarningCode } from './migration_warning_catalog.ts';
-import type { AssessmentStandaloneContent } from '../assessment_standalone_content.ts';
+import type { ImportedOrganizationGroup } from "./organization_groups.ts";
+import type { PartOptions } from "../test_export.ts";
+import type { ImportedDraft } from "./imported_draft.ts";
+import type { StructuredSourceDocument } from "../conversion/source_model.ts";
+import type { MigrationWarningCode } from "./migration_warning_catalog.ts";
+import type { AssessmentStandaloneContent } from "../assessment_standalone_content.ts";
 
 export type ImportSource = {
   filename?: string;
@@ -20,8 +20,8 @@ export type ImportedPlacement =
 export function importedQuestionPlacements(
   placements: readonly ImportedPlacement[],
 ): ImportedQuestionPlacement[] {
-  return placements.filter((placement): placement is ImportedQuestionPlacement =>
-    'href' in placement
+  return placements.filter(
+    (placement): placement is ImportedQuestionPlacement => "href" in placement,
   );
 }
 export type ImportedPart = {
@@ -31,7 +31,7 @@ export type ImportedPart = {
   options?: PartOptions;
 };
 export type ImportedDraftValidation = {
-  readonly _tag: 'validated';
+  readonly _tag: "validated";
   readonly warnings: readonly ImportWarning[];
 };
 export type ImportedItem = {
@@ -48,7 +48,7 @@ export type ImportedAsset = { path: string; name: string; data: Uint8Array; mime
 
 /** Source locations established by a deterministic import adapter. */
 export type ImportedSourceEvidence = {
-  readonly kind: 'block';
+  readonly kind: "block";
   readonly blockId: string;
   readonly quote: string;
 };

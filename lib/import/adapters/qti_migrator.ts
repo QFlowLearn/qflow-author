@@ -1,6 +1,6 @@
-import { importStandaloneHtml } from './standalone_html.ts';
-import { importQti12SourceGroups } from './qti12_source_groups.ts';
-import { organizationGroupsFromParts } from '../organization_groups.ts';
+import { importStandaloneHtml } from "./standalone_html.ts";
+import { importQti12SourceGroups } from "./qti12_source_groups.ts";
+import { organizationGroupsFromParts } from "../organization_groups.ts";
 import {
   detectQtiMigrationSource,
   migrateQtiResourceToQti3,
@@ -9,7 +9,7 @@ import {
   type QtiMigrationResourceInput,
   type QtiMigrationResult,
   type QtiMigrationSourceFormat,
-} from '@longsightgroup/qti3-migrator';
+} from "@longsightgroup/qti3-migrator";
 
 import type {
   ImportAdapter,
@@ -21,11 +21,11 @@ import type {
   ImportSource,
   ImportWarning,
   SniffResult,
-} from '../types.ts';
-import { migrationWarningCodeFromExternal } from '../external_diagnostic_codes.ts';
-import { parseItemXml } from './qti3/parse_item.ts';
-import { validateQtiResourceReview } from './qti_resource_review.ts';
-import { QTI_MIGRATOR_DIAGNOSTIC_CODES } from './qti_migrator_diagnostic_codes.ts';
+} from "../types.ts";
+import { migrationWarningCodeFromExternal } from "../external_diagnostic_codes.ts";
+import { parseItemXml } from "./qti3/parse_item.ts";
+import { validateQtiResourceReview } from "./qti_resource_review.ts";
+import { QTI_MIGRATOR_DIAGNOSTIC_CODES } from "./qti_migrator_diagnostic_codes.ts";
 
 type MigratorAdapterOptions = {
   readonly id: string;
@@ -57,8 +57,8 @@ export async function migrateQtiResourceToImportResult(
   input: QtiMigrationResourceInput,
 ): Promise<QtiResourceImportResult> {
   const result = await migrateQtiResourceToQti3(input, {
-    repairPolicy: 'safe',
-    unsupportedPolicy: 'stub',
+    repairPolicy: "safe",
+    unsupportedPolicy: "stub",
   });
 
   if (!result.migration.items.length) {
@@ -87,12 +87,10 @@ function sniffMigratorSource(
   };
 }
 
-async function migrateQtiSource(
-  source: ImportSource,
-): Promise<QtiMigrationResult> {
+async function migrateQtiSource(source: ImportSource): Promise<QtiMigrationResult> {
   return await migrateQtiToQti3(source, {
-    repairPolicy: 'safe',
-    unsupportedPolicy: 'stub',
+    repairPolicy: "safe",
+    unsupportedPolicy: "stub",
   });
 }
 
@@ -106,13 +104,15 @@ function qtiMigrationResultToImportResult(result: QtiMigrationResult): ImportRes
   const items: ImportedItem[] = result.items.flatMap((item) => {
     if (item.standaloneHtml !== undefined) {
       const passage = importStandaloneHtml(item.standaloneHtml, item.href);
-      passages.set(item.href, passage.content.map((content) => ({ content })));
+      passages.set(
+        item.href,
+        passage.content.map((content) => ({ content })),
+      );
       warnings.push({
-        code: 'LMS_CONTENT_REVIEW',
-        message:
-          `Passage "${item.title}" is retained as ordered unscored text and images, without an answer field. Text formatting is simplified and link targets are written as text. ${
-            passage.omissions.join(' ')
-          }`,
+        code: "LMS_CONTENT_REVIEW",
+        message: `Passage "${item.title}" is retained as ordered unscored text and images, without an answer field. Text formatting is simplified and link targets are written as text. ${passage.omissions.join(
+          " ",
+        )}`,
       });
       return [];
     }
@@ -120,40 +120,44 @@ function qtiMigrationResultToImportResult(result: QtiMigrationResult): ImportRes
       warnings.push({
         ...diagnosticToWarning(diagnostic),
         path: item.href,
-      })
+      }),
     );
     if (!item.xml) return [];
 
     const parsed = parseItemXml(item.xml);
-    return [{
-      href: item.href,
-      identifier: item.identifier,
-      title: item.title,
-      xml: item.xml,
-      draft: parsed.draft,
-    }];
+    return [
+      {
+        href: item.href,
+        identifier: item.identifier,
+        title: item.title,
+        xml: item.xml,
+        draft: parsed.draft,
+      },
+    ];
   });
 
   const parts = result.parts.map((part): ImportedPart => ({
     id: part.identifier,
     title: part.title,
-    placements: part.itemHrefs.flatMap((href): ImportedPlacement[] =>
-      passages.get(href) ?? [{ href }]
+    placements: part.itemHrefs.flatMap(
+      (href): ImportedPlacement[] => passages.get(href) ?? [{ href }],
     ),
   }));
   return {
     title: result.title,
     parts,
     organizationGroups: sourceGroups.groups.length
-      ? sourceGroups.groups.map((group) => ({
-        ...group,
-        hrefs: group.hrefs.filter((href) => !passages.has(href)),
-      })).filter((group) => group.hrefs.length > 0)
+      ? sourceGroups.groups
+          .map((group) => ({
+            ...group,
+            hrefs: group.hrefs.filter((href) => !passages.has(href)),
+          }))
+          .filter((group) => group.hrefs.length > 0)
       : organizationGroupsFromParts(parts),
     items,
     assets: result.assets.map((asset): ImportedAsset => ({
       path: asset.path,
-      name: asset.path.split('/').pop() || asset.path,
+      name: asset.path.split("/").pop() || asset.path,
       data: asset.data ?? new Uint8Array(),
       mime: asset.mediaType,
     })),

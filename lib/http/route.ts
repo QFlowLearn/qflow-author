@@ -1,6 +1,6 @@
-import type { VNode } from 'preact';
-import type { QflowRuntime } from '../runtime.ts';
-import type { AppState } from './app_state.ts';
+import type { VNode } from "preact";
+import type { QflowRuntime } from "../runtime.ts";
+import type { AppState } from "./app_state.ts";
 
 /** Framework-independent inputs owned by the HTTP adapter. */
 export type HttpRequest = {
@@ -33,11 +33,11 @@ export function defineHttpRoute(
 ): HttpRoute {
   const methods = Object.freeze(Object.keys(handlers));
   const methodNotAllowed = () =>
-    new Response(options.methodNotAllowedBody ?? 'Method Not Allowed', {
+    new Response(options.methodNotAllowedBody ?? "Method Not Allowed", {
       status: 405,
       headers: {
         ...options.methodNotAllowedHeaders,
-        allow: methods.join(', '),
+        allow: methods.join(", "),
       },
     });
   return Object.freeze({
@@ -47,7 +47,7 @@ export function defineHttpRoute(
     handle(request: HttpRequest) {
       const handler = Object.hasOwn(handlers, request.req.method)
         ? handlers[request.req.method]
-        : handlers['*'];
+        : handlers["*"];
       return handler ? handler(request) : methodNotAllowed();
     },
   });

@@ -1,8 +1,8 @@
-import { inArray } from 'drizzle-orm';
+import { inArray } from "drizzle-orm";
 
-import { db } from '../db.ts';
-import { users } from '../db/schema.ts';
-import { createQuestionActorSnapshot, type QuestionActorSnapshot } from '../question_provenance.ts';
+import { db } from "../db.ts";
+import { users } from "../db/schema.ts";
+import { createQuestionActorSnapshot, type QuestionActorSnapshot } from "../question_provenance.ts";
 
 type QuestionProvenanceTransaction = Parameters<Parameters<typeof db.transaction>[0]>[0];
 
@@ -20,19 +20,24 @@ async function loadActors(
   userIds: readonly string[],
 ): Promise<ReadonlyMap<string, QuestionActorSnapshot>> {
   const ids = [...new Set(userIds)];
-  const rows = await tx.select({
-    id: users.id,
-    displayName: users.displayName,
-    email: users.email,
-  }).from(users).where(inArray(users.id, ids));
-  return new Map(rows.map((row) => [
-    row.id,
-    createQuestionActorSnapshot({
-      id: row.id,
-      displayName: row.displayName,
-      email: row.email,
-    }),
-  ]));
+  const rows = await tx
+    .select({
+      id: users.id,
+      displayName: users.displayName,
+      email: users.email,
+    })
+    .from(users)
+    .where(inArray(users.id, ids));
+  return new Map(
+    rows.map((row) => [
+      row.id,
+      createQuestionActorSnapshot({
+        id: row.id,
+        displayName: row.displayName,
+        email: row.email,
+      }),
+    ]),
+  );
 }
 
 function requireActor(
@@ -40,6 +45,6 @@ function requireActor(
   userId: string,
 ): QuestionActorSnapshot {
   const actor = actors.get(userId);
-  if (!actor) throw new Error('Question history actor does not exist.');
+  if (!actor) throw new Error("Question history actor does not exist.");
   return actor;
 }

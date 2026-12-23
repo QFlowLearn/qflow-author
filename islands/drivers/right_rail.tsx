@@ -3,8 +3,8 @@ export type {
   ModuleListControl,
   RightRailControls,
   RightRailSection,
-} from './right_rail/types.ts';
-export { DriverRightRail } from './right_rail/driver.tsx';
+} from "./right_rail/types.ts";
+export { DriverRightRail } from "./right_rail/driver.tsx";
 export {
   ExtendedTextSection,
   GapMatchSection,
@@ -21,21 +21,21 @@ export {
   SliderSection,
   TextEntrySection,
   UploadSection,
-} from './right_rail/sections.tsx';
+} from "./right_rail/sections.tsx";
 export {
   MediaPlayerControlsField,
   NumberField,
   SelectField,
   TextField,
   ToggleField,
-} from './right_rail/fields.tsx';
+} from "./right_rail/fields.tsx";
 export type {
   MediaPlayerControlsControl,
   NumberControl,
   SelectControl,
   TextControl,
   ToggleControl,
-} from './right_rail/fields.tsx';
+} from "./right_rail/fields.tsx";
 export {
   applyPersistedSettingsChange,
   applySettingsChange,
@@ -43,4 +43,4 @@ export {
   createRailDraft,
   type RailDraft,
   settingsFromRailDraft,
-} from './right_rail/build_controls.tsx';
+} from "./right_rail/build_controls.tsx";

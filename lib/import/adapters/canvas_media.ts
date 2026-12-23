@@ -1,10 +1,10 @@
-import { normalizePackagePath } from '@longsightgroup/qti3-core';
-import { ASSET_ATTR_REGEX } from '../../asset_refs.ts';
-import type { ZipArchive } from '../../zip_archive.ts';
-import { baseDir } from '../package_paths.ts';
-import type { ImportWarning } from '../types.ts';
-import { findAllDescendantsByLocalName, parseXmlStrict, serializer } from '../xml_dom.ts';
-import type { ManifestResource } from './imscc_resources.ts';
+import { normalizePackagePath } from "@longsightgroup/qti3-core";
+import { ASSET_ATTR_REGEX } from "../../asset_refs.ts";
+import type { ZipArchive } from "../../zip_archive.ts";
+import { baseDir } from "../package_paths.ts";
+import type { ImportWarning } from "../types.ts";
+import { findAllDescendantsByLocalName, parseXmlStrict, serializer } from "../xml_dom.ts";
+import type { ManifestResource } from "./imscc_resources.ts";
 
 type ResourceFiles =
   | { readonly ok: true; readonly files: Record<string, Uint8Array> }
@@ -20,74 +20,79 @@ export async function prepareCanvasMedia(
   const files: Record<string, Uint8Array> = {};
   for (const path of existingPaths) {
     const file = zip.file(path);
-    if (file) files[path] = await file.async('uint8array');
+    if (file) files[path] = await file.async("uint8array");
   }
   const declaredMedia = new Set(
-    resources.filter((resource) => resource.type.toLowerCase() === 'webcontent')
-      .flatMap((resource) => [resource.href, resource.file, ...resource.fileRefs]).filter(Boolean),
+    resources
+      .filter((resource) => resource.type.toLowerCase() === "webcontent")
+      .flatMap((resource) => [resource.href, resource.file, ...resource.fileRefs])
+      .filter(Boolean),
   );
   const tokenTargets = new Map<string, Set<string>>();
   for (const path of declaredMedia) {
     // Canvas's file-base token names files inside web_resources, not an alternate archive-root URL.
     // Quiz-only assessment-owned files are declared at the archive root and retain that path.
-    const alias = path.startsWith('web_resources/') ? path.slice('web_resources/'.length) : path;
+    const alias = path.startsWith("web_resources/") ? path.slice("web_resources/".length) : path;
     const targets = tokenTargets.get(alias) ?? new Set<string>();
     targets.add(path);
     tokenTargets.set(alias, targets);
   }
   const source = files[sourcePath];
   if (!source) {
-    return unavailable('The declared question file is missing.', 'IMSCC_RESOURCE_MISSING');
+    return unavailable("The declared question file is missing.", "IMSCC_RESOURCE_MISSING");
   }
-  const document = parseXmlStrict(new TextDecoder().decode(source), 'Canvas media references');
+  const document = parseXmlStrict(new TextDecoder().decode(source), "Canvas media references");
   const referencedMedia = new Set<string>();
   let problem: string | undefined;
   const rewrite = (reference: string): string => {
     const suffixIndex = reference.search(/[?#]/);
     const rawPath = suffixIndex < 0 ? reference : reference.slice(0, suffixIndex);
-    const suffix = suffixIndex < 0 ? '' : reference.slice(suffixIndex);
+    const suffix = suffixIndex < 0 ? "" : reference.slice(suffixIndex);
     let decoded: string;
     try {
       decoded = decodeURIComponent(rawPath);
     } catch {
-      if (rawPath.includes('IMS-CC-FILEBASE')) problem = 'A Canvas media URL has invalid encoding.';
+      if (rawPath.includes("IMS-CC-FILEBASE")) problem = "A Canvas media URL has invalid encoding.";
       return reference;
     }
-    const token = '$IMS-CC-FILEBASE$/';
+    const token = "$IMS-CC-FILEBASE$/";
     const tokenized = decoded.startsWith(token);
     if (
       !tokenized &&
-      (/^[a-z][a-z0-9+.-]*:/i.test(decoded) || decoded.startsWith('//') || decoded.startsWith('#'))
-    ) return reference;
+      (/^[a-z][a-z0-9+.-]*:/i.test(decoded) || decoded.startsWith("//") || decoded.startsWith("#"))
+    )
+      return reference;
     const base = baseDir(sourcePath);
     const candidate = tokenized
       ? decoded.slice(token.length)
       : base
-      ? `${base}/${decoded}`
-      : decoded;
-    const normalized = candidate.includes('\\') || candidate.includes('\0')
-      ? undefined
-      : normalizePackagePath(candidate, 'Canvas media URL', []);
+        ? `${base}/${decoded}`
+        : decoded;
+    const normalized =
+      candidate.includes("\\") || candidate.includes("\0")
+        ? undefined
+        : normalizePackagePath(candidate, "Canvas media URL", []);
     const targets = normalized && tokenized ? tokenTargets.get(normalized) : undefined;
-    const path = tokenized ? targets?.size === 1 ? [...targets][0] : undefined : normalized;
+    const path = tokenized ? (targets?.size === 1 ? [...targets][0] : undefined) : normalized;
     if (!path || (tokenized && !declaredMedia.has(path))) {
       if (tokenized) {
-        problem = 'A Canvas media URL escapes the package or names an undeclared file.';
+        problem = "A Canvas media URL escapes the package or names an undeclared file.";
       }
       return reference;
     }
     if (!declaredMedia.has(path)) return reference;
     referencedMedia.add(path);
     if (!tokenized) return reference;
-    const prefix = baseDir(sourcePath).split('/').filter(Boolean).map(() => '..');
-    return [...prefix, ...path.split('/').map(encodeURIComponent)].join('/') + suffix;
+    const prefix = baseDir(sourcePath)
+      .split("/")
+      .filter(Boolean)
+      .map(() => "..");
+    return [...prefix, ...path.split("/").map(encodeURIComponent)].join("/") + suffix;
   };
-  for (
-    const element of [
-      document.documentElement,
-      ...Array.from(document.documentElement.getElementsByTagName('*')),
-    ]
-  ) {
+  for (const element of [
+    document.documentElement,
+    ...Array.from(document.documentElement.getElementsByTagName("*")),
+  ]) {
     for (let index = 0; index < element.attributes.length; index += 1) {
       const attribute = element.attributes[index];
       if (/^(src|href|uri|data|poster)$/i.test(attribute.localName || attribute.name)) {
@@ -95,8 +100,8 @@ export async function prepareCanvasMedia(
       }
     }
   }
-  for (const material of findAllDescendantsByLocalName(document.documentElement, 'mattext')) {
-    const html = material.textContent ?? '';
+  for (const material of findAllDescendantsByLocalName(document.documentElement, "mattext")) {
+    const html = material.textContent ?? "";
     const rewritten = html.replace(
       ASSET_ATTR_REGEX,
       (_match, attribute, quote, reference) => `${attribute}=${quote}${rewrite(reference)}${quote}`,
@@ -109,10 +114,10 @@ export async function prepareCanvasMedia(
     if (!file) {
       return unavailable(
         `Declared Canvas media file ${path} is missing.`,
-        'IMSCC_RESOURCE_MISSING',
+        "IMSCC_RESOURCE_MISSING",
       );
     }
-    files[path] = await file.async('uint8array');
+    files[path] = await file.async("uint8array");
   }
   files[sourcePath] = new TextEncoder().encode(serializer.serializeToString(document));
   return { ok: true, files };
@@ -120,7 +125,7 @@ export async function prepareCanvasMedia(
 
 function unavailable(
   detail: string,
-  code: 'IMSCC_RESOURCE_MISSING' | 'IMSCC_RESOURCE_UNSUPPORTED' = 'IMSCC_RESOURCE_UNSUPPORTED',
+  code: "IMSCC_RESOURCE_MISSING" | "IMSCC_RESOURCE_UNSUPPORTED" = "IMSCC_RESOURCE_UNSUPPORTED",
 ): ResourceFiles {
   return {
     ok: false,

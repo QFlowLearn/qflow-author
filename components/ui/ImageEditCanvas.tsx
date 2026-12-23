@@ -1,6 +1,6 @@
-import type { JSX } from 'preact';
-import { useEffect, useMemo, useRef, useState } from 'preact/hooks';
-import { useI18n } from '../../lib/i18n/context.tsx';
+import type { JSX } from "preact";
+import { useEffect, useMemo, useRef, useState } from "preact/hooks";
+import { useI18n } from "../../lib/i18n/context.tsx";
 
 import {
   applyCropDelta,
@@ -9,7 +9,7 @@ import {
   type CropHandle,
   type CropRect,
   type ImageEditState,
-} from '../../lib/client/image_edit.ts';
+} from "../../lib/client/image_edit.ts";
 import {
   IMAGE_EDIT_CANVAS_BACKDROP,
   IMAGE_EDIT_CANVAS_OVERLAY,
@@ -17,7 +17,7 @@ import {
   IMAGE_EDIT_CHECKERBOARD_LIGHT,
   IMAGE_EDIT_GUIDE_SHADOW,
   IMAGE_EDIT_GUIDE_STROKE,
-} from '../../lib/client/image_edit_canvas.ts';
+} from "../../lib/client/image_edit_canvas.ts";
 
 type Props = {
   readonly image: HTMLImageElement;
@@ -46,9 +46,15 @@ type Drag = {
 };
 
 /** Render a source-image crop workspace with pointer and keyboard controls. */
-export default function ImageEditCanvas(
-  { image, state, showGuides, disabled = false, onPreview, onCommit, onCancel }: Props,
-) {
+export default function ImageEditCanvas({
+  image,
+  state,
+  showGuides,
+  disabled = false,
+  onPreview,
+  onCommit,
+  onCancel,
+}: Props) {
   const i18n = useI18n();
   const containerRef = useRef<HTMLDivElement | null>(null);
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
@@ -80,7 +86,7 @@ export default function ImageEditCanvas(
     canvas.height = Math.max(1, Math.round(viewport.height * deviceScale));
     canvas.style.width = `${viewport.width}px`;
     canvas.style.height = `${viewport.height}px`;
-    const context = canvas.getContext('2d');
+    const context = canvas.getContext("2d");
     if (!context) return;
     context.setTransform(deviceScale, 0, 0, deviceScale, 0, 0);
     context.clearRect(0, 0, viewport.width, viewport.height);
@@ -111,8 +117,8 @@ export default function ImageEditCanvas(
       state.sourceHeight * viewport.scale,
     );
     context.rect(crop.x, crop.y, crop.width, crop.height);
-    context.fill('evenodd');
-    context.strokeStyle = '#ffffff';
+    context.fill("evenodd");
+    context.strokeStyle = "#ffffff";
     context.lineWidth = 2;
     context.strokeRect(crop.x, crop.y, crop.width, crop.height);
     if (showGuides) drawRuleOfThirds(context, crop);
@@ -120,10 +126,7 @@ export default function ImageEditCanvas(
 
   const cropBox = sourceToCanvas(state.crop, viewport);
 
-  const startDrag = (
-    handle: CropHandle,
-    event: JSX.TargetedPointerEvent<HTMLButtonElement>,
-  ) => {
+  const startDrag = (handle: CropHandle, event: JSX.TargetedPointerEvent<HTMLButtonElement>) => {
     if (disabled || viewport.scale <= 0) return;
     event.preventDefault();
     event.currentTarget.setPointerCapture(event.pointerId);
@@ -174,29 +177,29 @@ export default function ImageEditCanvas(
   return (
     <div
       ref={containerRef}
-      class='relative min-h-60 w-full overflow-hidden rounded-lg bg-neutral text-neutral-content'
+      class="relative min-h-60 w-full overflow-hidden rounded-lg bg-neutral text-neutral-content"
       style={{ height: `${viewport.height}px` }}
     >
-      <canvas ref={canvasRef} aria-hidden='true' class='block' />
+      <canvas ref={canvasRef} aria-hidden="true" class="block" />
       {viewport.width > 0 && (
         <>
           <button
-            type='button'
-            class='absolute cursor-move border-0 bg-transparent focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary'
+            type="button"
+            class="absolute cursor-move border-0 bg-transparent focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
             style={cropButtonStyle(cropBox)}
-            aria-label={i18n.t('editor.cropHandleMove')}
+            aria-label={i18n.t("editor.cropHandleMove")}
             disabled={disabled}
-            onPointerDown={(event) => startDrag('move', event)}
+            onPointerDown={(event) => startDrag("move", event)}
             onPointerMove={continueDrag}
             onPointerUp={finishDrag}
             onPointerCancel={cancelDrag}
-            onKeyDown={(event) => adjustWithKeyboard('move', event)}
+            onKeyDown={(event) => adjustWithKeyboard("move", event)}
           />
           {CROP_RESIZE_HANDLES.map((handle) => (
             <button
               key={handle}
-              type='button'
-              class='absolute h-5 w-5 rounded-full border-2 border-neutral bg-base-100 shadow-xs focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary'
+              type="button"
+              class="absolute h-5 w-5 rounded-full border-2 border-neutral bg-base-100 shadow-xs focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
               style={handleStyle(handle, cropBox)}
               aria-label={i18n.t(`editor.cropHandle${handle.toUpperCase()}`)}
               disabled={disabled}
@@ -232,12 +235,7 @@ function drawCheckerboard(
   const rows = Math.ceil(height / tileSize);
   for (let row = 0; row < rows; row += 1) {
     for (let column = row % 2; column < columns; column += 2) {
-      context.fillRect(
-        x + column * tileSize,
-        y + row * tileSize,
-        tileSize,
-        tileSize,
-      );
+      context.fillRect(x + column * tileSize, y + row * tileSize, tileSize, tileSize);
     }
   }
   context.restore();
@@ -272,9 +270,8 @@ function createViewport(
   sourceHeight: number,
 ): Viewport {
   const width = Math.max(0, availableWidth);
-  const height = width === 0
-    ? 240
-    : Math.min(480, Math.max(240, width * sourceHeight / sourceWidth));
+  const height =
+    width === 0 ? 240 : Math.min(480, Math.max(240, (width * sourceHeight) / sourceWidth));
   const scale = width === 0 ? 0 : Math.min(width / sourceWidth, height / sourceHeight);
   return {
     width,
@@ -300,22 +297,19 @@ function cropButtonStyle(crop: CropRect): JSX.CSSProperties {
     top: `${crop.y}px`,
     width: `${crop.width}px`,
     height: `${crop.height}px`,
-    touchAction: 'none',
+    touchAction: "none",
   };
 }
 
-function handleStyle(
-  handle: Exclude<CropHandle, 'move'>,
-  crop: CropRect,
-): JSX.CSSProperties {
+function handleStyle(handle: Exclude<CropHandle, "move">, crop: CropRect): JSX.CSSProperties {
   const definition = CROP_HANDLE_DEFINITIONS[handle];
   const horizontal = handlePosition(crop.x, crop.width, definition.xDirection);
   const vertical = handlePosition(crop.y, crop.height, definition.yDirection);
   return {
     left: `${horizontal}px`,
     top: `${vertical}px`,
-    translate: '-50% -50%',
-    touchAction: 'none',
+    translate: "-50% -50%",
+    touchAction: "none",
     cursor: definition.cursor,
   };
 }
@@ -326,18 +320,15 @@ function handlePosition(position: number, size: number, direction: -1 | 0 | 1): 
   return position + size / 2;
 }
 
-function arrowDelta(
-  key: string,
-  step: number,
-): { readonly x: number; readonly y: number } | null {
+function arrowDelta(key: string, step: number): { readonly x: number; readonly y: number } | null {
   switch (key) {
-    case 'ArrowLeft':
+    case "ArrowLeft":
       return { x: -step, y: 0 };
-    case 'ArrowRight':
+    case "ArrowRight":
       return { x: step, y: 0 };
-    case 'ArrowUp':
+    case "ArrowUp":
       return { x: 0, y: -step };
-    case 'ArrowDown':
+    case "ArrowDown":
       return { x: 0, y: step };
     default:
       return null;

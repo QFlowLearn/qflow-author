@@ -1,18 +1,18 @@
-import { useDomId } from '../../lib/rendering/island_context.tsx';
-import { useEffect } from 'preact/hooks';
-import { useI18n } from '../../lib/i18n/context.tsx';
-import { setDraftFieldValue, setDraftListFieldValue } from './editor_shell.tsx';
-import Button from '../../components/ui/Button.tsx';
-import Input, { FieldIssueMessage } from '../../components/ui/Input.tsx';
-import ImageAssetEditor from '../../components/ui/ImageAssetEditor.tsx';
-import Select from '../../components/ui/Select.tsx';
-import type { DriverUiContext } from './view_registry.ts';
-import type { PositionObjectShape, PositionObjectTarget } from '../../lib/types/position_object.ts';
-import { defaultsPositionObject } from '../../lib/types/position_object.ts';
-import type { ImageAsset } from '../../lib/types/image_asset.ts';
-import type { CommonContentProps } from './types.ts';
-import { ResponseIdentifierDisclosure } from './response_identifier_disclosure.tsx';
-import { attachStandardDriverViews } from './standard_driver_views.ts';
+import { useDomId } from "../../lib/rendering/island_context.tsx";
+import { useEffect } from "preact/hooks";
+import { useI18n } from "../../lib/i18n/context.tsx";
+import { setDraftFieldValue, setDraftListFieldValue } from "./editor_shell.tsx";
+import Button from "../../components/ui/Button.tsx";
+import Input, { FieldIssueMessage } from "../../components/ui/Input.tsx";
+import ImageAssetEditor from "../../components/ui/ImageAssetEditor.tsx";
+import Select from "../../components/ui/Select.tsx";
+import type { DriverUiContext } from "./view_registry.ts";
+import type { PositionObjectShape, PositionObjectTarget } from "../../lib/types/position_object.ts";
+import { defaultsPositionObject } from "../../lib/types/position_object.ts";
+import type { ImageAsset } from "../../lib/types/image_asset.ts";
+import type { CommonContentProps } from "./types.ts";
+import { ResponseIdentifierDisclosure } from "./response_identifier_disclosure.tsx";
+import { attachStandardDriverViews } from "./standard_driver_views.ts";
 
 export type PositionObjectContentProps = CommonContentProps & {
   responseIdentifier: string;
@@ -38,7 +38,7 @@ export type PositionObjectContentProps = CommonContentProps & {
   updateCorrectPoint: (index: number, value: string) => void;
 };
 
-function PositionObjectEditor(ctx: DriverUiContext<'position_object'>) {
+function PositionObjectEditor(ctx: DriverUiContext<"position_object">) {
   const { editor, draft, update } = ctx;
   const targets = draft.positionTargets ?? [];
   const correctPoints = draft.positionCorrectPoints ?? [];
@@ -53,16 +53,16 @@ function PositionObjectEditor(ctx: DriverUiContext<'position_object'>) {
     const defaults = defaultsPositionObject();
     update({
       ...draft,
-      responseIdentifier: draft.responseIdentifier ?? defaults.responseIdentifier ?? 'RESPONSE',
-      positionStageSrc: defaults.positionStageSrc ?? '',
-      positionStageAlt: defaults.positionStageAlt ?? '',
-      positionStageLongDesc: defaults.positionStageLongDesc ?? '',
-      positionStageType: defaults.positionStageType ?? '',
+      responseIdentifier: draft.responseIdentifier ?? defaults.responseIdentifier ?? "RESPONSE",
+      positionStageSrc: defaults.positionStageSrc ?? "",
+      positionStageAlt: defaults.positionStageAlt ?? "",
+      positionStageLongDesc: defaults.positionStageLongDesc ?? "",
+      positionStageType: defaults.positionStageType ?? "",
       positionStageWidth: defaults.positionStageWidth,
       positionStageHeight: defaults.positionStageHeight,
-      positionObjectSrc: defaults.positionObjectSrc ?? '',
-      positionObjectAlt: defaults.positionObjectAlt ?? '',
-      positionObjectType: defaults.positionObjectType ?? '',
+      positionObjectSrc: defaults.positionObjectSrc ?? "",
+      positionObjectAlt: defaults.positionObjectAlt ?? "",
+      positionObjectType: defaults.positionObjectType ?? "",
       positionObjectWidth: defaults.positionObjectWidth,
       positionObjectHeight: defaults.positionObjectHeight,
       positionTargets: defaults.positionTargets ?? [],
@@ -72,7 +72,7 @@ function PositionObjectEditor(ctx: DriverUiContext<'position_object'>) {
     });
   }, [draft.positionStageSrc, draft.positionObjectSrc, targets.length]);
 
-  const setResponseIdentifier = (value: string) => setDraftField('responseIdentifier', value);
+  const setResponseIdentifier = (value: string) => setDraftField("responseIdentifier", value);
   const setStageImage = (image: ImageAsset) =>
     update({
       ...draft,
@@ -92,75 +92,39 @@ function PositionObjectEditor(ctx: DriverUiContext<'position_object'>) {
       positionObjectWidth: image.width,
       positionObjectHeight: image.height,
     });
-  const setCenterPoint = (value: string) => setDraftField('positionCenterPoint', value);
+  const setCenterPoint = (value: string) => setDraftField("positionCenterPoint", value);
 
   const addTarget = () =>
-    setDraftListFieldValue(
-      editor,
-      draft,
-      update,
-      'positionTargets',
-      (prev) => [
-        ...prev,
-        { shape: 'circle' as const, coords: '120,120,12', mappedValue: 1 },
-      ],
-    );
+    setDraftListFieldValue(editor, draft, update, "positionTargets", (prev) => [
+      ...prev,
+      { shape: "circle" as const, coords: "120,120,12", mappedValue: 1 },
+    ]);
   const removeTarget = (index: number) =>
-    setDraftListFieldValue(
-      editor,
-      draft,
-      update,
-      'positionTargets',
-      (prev) => prev.filter((_, idx) => idx !== index),
+    setDraftListFieldValue(editor, draft, update, "positionTargets", (prev) =>
+      prev.filter((_, idx) => idx !== index),
     );
   const updateTargetShape = (index: number, shape: PositionObjectShape) =>
-    setDraftListFieldValue(
-      editor,
-      draft,
-      update,
-      'positionTargets',
-      (prev) => prev.map((t, idx) => (idx === index ? { ...t, shape } : t)),
+    setDraftListFieldValue(editor, draft, update, "positionTargets", (prev) =>
+      prev.map((t, idx) => (idx === index ? { ...t, shape } : t)),
     );
   const updateTargetCoords = (index: number, coords: string) =>
-    setDraftListFieldValue(
-      editor,
-      draft,
-      update,
-      'positionTargets',
-      (prev) => prev.map((t, idx) => (idx === index ? { ...t, coords } : t)),
+    setDraftListFieldValue(editor, draft, update, "positionTargets", (prev) =>
+      prev.map((t, idx) => (idx === index ? { ...t, coords } : t)),
     );
   const updateTargetMappedValue = (index: number, value?: number) =>
-    setDraftListFieldValue(
-      editor,
-      draft,
-      update,
-      'positionTargets',
-      (prev) => prev.map((t, idx) => (idx === index ? { ...t, mappedValue: value } : t)),
+    setDraftListFieldValue(editor, draft, update, "positionTargets", (prev) =>
+      prev.map((t, idx) => (idx === index ? { ...t, mappedValue: value } : t)),
     );
 
   const addCorrectPoint = () =>
-    setDraftListFieldValue(
-      editor,
-      draft,
-      update,
-      'positionCorrectPoints',
-      (prev) => [...prev, ''],
-    );
+    setDraftListFieldValue(editor, draft, update, "positionCorrectPoints", (prev) => [...prev, ""]);
   const removeCorrectPoint = (index: number) =>
-    setDraftListFieldValue(
-      editor,
-      draft,
-      update,
-      'positionCorrectPoints',
-      (prev) => prev.filter((_, idx) => idx !== index),
+    setDraftListFieldValue(editor, draft, update, "positionCorrectPoints", (prev) =>
+      prev.filter((_, idx) => idx !== index),
     );
   const updateCorrectPoint = (index: number, value: string) =>
-    setDraftListFieldValue(
-      editor,
-      draft,
-      update,
-      'positionCorrectPoints',
-      (prev) => prev.map((p, idx) => (idx === index ? value : p)),
+    setDraftListFieldValue(editor, draft, update, "positionCorrectPoints", (prev) =>
+      prev.map((p, idx) => (idx === index ? value : p)),
     );
 
   return (
@@ -168,23 +132,23 @@ function PositionObjectEditor(ctx: DriverUiContext<'position_object'>) {
       renderPromptField={editor.renderPromptField ?? (() => null)}
       fieldHasIssue={editor.fieldHasIssue ?? (() => false)}
       fieldIssueText={editor.fieldIssueText ?? (() => undefined)}
-      responseIdentifier={draft.responseIdentifier ?? 'RESPONSE'}
+      responseIdentifier={draft.responseIdentifier ?? "RESPONSE"}
       stageImage={{
-        source: draft.positionStageSrc ?? '',
-        alt: draft.positionStageAlt ?? '',
+        source: draft.positionStageSrc ?? "",
+        alt: draft.positionStageAlt ?? "",
         longDescription: draft.positionStageLongDesc,
         mimeType: draft.positionStageType,
         width: draft.positionStageWidth,
         height: draft.positionStageHeight,
       }}
       objectImage={{
-        source: draft.positionObjectSrc ?? '',
-        alt: draft.positionObjectAlt ?? '',
+        source: draft.positionObjectSrc ?? "",
+        alt: draft.positionObjectAlt ?? "",
         mimeType: draft.positionObjectType,
         width: draft.positionObjectWidth,
         height: draft.positionObjectHeight,
       }}
-      centerPoint={draft.positionCenterPoint ?? ''}
+      centerPoint={draft.positionCenterPoint ?? ""}
       targets={targets}
       correctPoints={correctPoints}
       setResponseIdentifier={setResponseIdentifier}
@@ -207,133 +171,135 @@ export function PositionObjectContent(props: PositionObjectContentProps) {
   const i18n = useI18n();
   const correctIssueId = useDomId();
   return (
-    <div class='space-y-5'>
-      {props.renderPromptField(i18n.t('driver.positionObjectPrompt'))}
+    <div class="space-y-5">
+      {props.renderPromptField(i18n.t("driver.positionObjectPrompt"))}
       <ResponseIdentifierDisclosure
         value={props.responseIdentifier}
         onChange={props.setResponseIdentifier}
       />
 
-      <fieldset class='space-y-2'>
-        <legend class='text-sm font-semibold text-base-content/80'>
-          {i18n.t('driver.positionObjectStageImage')}
+      <fieldset class="space-y-2">
+        <legend class="text-sm font-semibold text-base-content/80">
+          {i18n.t("driver.positionObjectStageImage")}
         </legend>
         <ImageAssetEditor
           labels={{
-            source: i18n.t('driver.positionObjectStageSource'),
-            alt: i18n.t('driver.positionObjectStageAlt'),
-            altPlaceholder: i18n.t('driver.positionObjectStageAltPlaceholder'),
-            longDescription: i18n.t('driver.positionObjectStageLongDescription'),
-            mimeType: i18n.t('driver.positionObjectStageMimeType'),
-            width: i18n.t('driver.positionObjectStageWidth'),
-            height: i18n.t('driver.positionObjectStageHeight'),
+            source: i18n.t("driver.positionObjectStageSource"),
+            alt: i18n.t("driver.positionObjectStageAlt"),
+            altPlaceholder: i18n.t("driver.positionObjectStageAltPlaceholder"),
+            longDescription: i18n.t("driver.positionObjectStageLongDescription"),
+            mimeType: i18n.t("driver.positionObjectStageMimeType"),
+            width: i18n.t("driver.positionObjectStageWidth"),
+            height: i18n.t("driver.positionObjectStageHeight"),
           }}
           value={props.stageImage}
-          fields={['longDescription', 'mimeType', 'width', 'height']}
+          fields={["longDescription", "mimeType", "width", "height"]}
           onChange={props.setStageImage}
         />
       </fieldset>
 
-      <fieldset class='space-y-2'>
-        <legend class='text-sm font-semibold text-base-content/80'>
-          {i18n.t('driver.positionObjectObjectImage')}
+      <fieldset class="space-y-2">
+        <legend class="text-sm font-semibold text-base-content/80">
+          {i18n.t("driver.positionObjectObjectImage")}
         </legend>
         <ImageAssetEditor
           labels={{
-            source: i18n.t('driver.positionObjectObjectSource'),
-            alt: i18n.t('driver.positionObjectObjectAlt'),
-            altPlaceholder: i18n.t('driver.positionObjectObjectAltPlaceholder'),
-            mimeType: i18n.t('driver.positionObjectObjectMimeType'),
-            width: i18n.t('driver.positionObjectObjectWidth'),
-            height: i18n.t('driver.positionObjectObjectHeight'),
+            source: i18n.t("driver.positionObjectObjectSource"),
+            alt: i18n.t("driver.positionObjectObjectAlt"),
+            altPlaceholder: i18n.t("driver.positionObjectObjectAltPlaceholder"),
+            mimeType: i18n.t("driver.positionObjectObjectMimeType"),
+            width: i18n.t("driver.positionObjectObjectWidth"),
+            height: i18n.t("driver.positionObjectObjectHeight"),
           }}
           value={props.objectImage}
-          fields={['mimeType', 'width', 'height']}
+          fields={["mimeType", "width", "height"]}
           onChange={props.setObjectImage}
           metadataFooter={
-            <label class='flex flex-col sm:col-span-2'>
-              <span class='text-xs'>{i18n.t('driver.positionObjectCenterPoint')}</span>
+            <label class="flex flex-col sm:col-span-2">
+              <span class="text-xs">{i18n.t("driver.positionObjectCenterPoint")}</span>
               <Input
-                size='sm'
-                value={props.centerPoint ?? ''}
+                size="sm"
+                value={props.centerPoint ?? ""}
                 onInput={(e) => props.setCenterPoint((e.target as HTMLInputElement).value)}
-                placeholder='x y'
+                placeholder="x y"
               />
             </label>
           }
         />
       </fieldset>
 
-      <div class='space-y-2'>
-        <div class='flex items-center justify-between'>
-          <strong class='text-sm text-base-content/80'>
-            {i18n.t('driver.positionObjectTargets')}
+      <div class="space-y-2">
+        <div class="flex items-center justify-between">
+          <strong class="text-sm text-base-content/80">
+            {i18n.t("driver.positionObjectTargets")}
           </strong>
-          <Button size='sm' type='button' onClick={props.addTarget}>
-            + {i18n.t('driver.positionObjectAddTarget')}
+          <Button size="sm" type="button" onClick={props.addTarget}>
+            + {i18n.t("driver.positionObjectAddTarget")}
           </Button>
         </div>
         {props.targets.length === 0 && (
-          <p class='text-sm text-base-content/60'>{i18n.t('driver.positionObjectEmptyTargets')}</p>
+          <p class="text-sm text-base-content/60">{i18n.t("driver.positionObjectEmptyTargets")}</p>
         )}
-        <div class='space-y-2'>
+        <div class="space-y-2">
           {props.targets.map((target, index) => (
             <div
               key={`pos-target-${index}`}
-              class='grid gap-2 rounded-lg border border-base-300 bg-base-100 px-3 py-2 md:grid-cols-[8rem_1fr_8rem_auto]'
+              class="grid gap-2 rounded-lg border border-base-300 bg-base-100 px-3 py-2 md:grid-cols-[8rem_1fr_8rem_auto]"
             >
-              <label class='flex flex-col'>
-                <span class='text-xs'>{i18n.t('driver.shape')}</span>
+              <label class="flex flex-col">
+                <span class="text-xs">{i18n.t("driver.shape")}</span>
                 <Select
-                  size='sm'
+                  size="sm"
                   value={target.shape}
                   onInput={(e) =>
                     props.updateTargetShape(
                       index,
                       (e.target as HTMLSelectElement).value as PositionObjectShape,
-                    )}
+                    )
+                  }
                 >
-                  <option value='circle'>{i18n.t('driver.circle')}</option>
-                  <option value='rect'>{i18n.t('driver.rectangle')}</option>
-                  <option value='poly'>{i18n.t('driver.polygon')}</option>
-                  <option value='default'>{i18n.t('driver.positionObjectDefaultShape')}</option>
+                  <option value="circle">{i18n.t("driver.circle")}</option>
+                  <option value="rect">{i18n.t("driver.rectangle")}</option>
+                  <option value="poly">{i18n.t("driver.polygon")}</option>
+                  <option value="default">{i18n.t("driver.positionObjectDefaultShape")}</option>
                 </Select>
               </label>
-              <label class='flex flex-col'>
-                <span class='text-xs'>{i18n.t('driver.positionObjectCoords')}</span>
+              <label class="flex flex-col">
+                <span class="text-xs">{i18n.t("driver.positionObjectCoords")}</span>
                 <Input
-                  size='sm'
+                  size="sm"
                   value={target.coords}
                   onInput={(e) =>
-                    props.updateTargetCoords(index, (e.target as HTMLInputElement).value)}
-                  placeholder='x,y,r or x1,y1,x2,y2'
+                    props.updateTargetCoords(index, (e.target as HTMLInputElement).value)
+                  }
+                  placeholder="x,y,r or x1,y1,x2,y2"
                 />
               </label>
-              <label class='flex flex-col'>
-                <span class='text-xs'>{i18n.t('driver.positionObjectMappedValue')}</span>
+              <label class="flex flex-col">
+                <span class="text-xs">{i18n.t("driver.positionObjectMappedValue")}</span>
                 <Input
-                  size='sm'
-                  type='number'
+                  size="sm"
+                  type="number"
                   min={0}
-                  value={target.mappedValue ?? ''}
+                  value={target.mappedValue ?? ""}
                   onInput={(e) => {
                     const raw = (e.target as HTMLInputElement).value;
                     props.updateTargetMappedValue(
                       index,
-                      raw === '' ? undefined : Math.max(0, Number(raw) || 0),
+                      raw === "" ? undefined : Math.max(0, Number(raw) || 0),
                     );
                   }}
-                  placeholder='1'
+                  placeholder="1"
                 />
               </label>
-              <div class='flex items-end justify-end'>
+              <div class="flex items-end justify-end">
                 <Button
-                  size='xs'
-                  variant='danger-ghost'
-                  type='button'
+                  size="xs"
+                  variant="danger-ghost"
+                  type="button"
                   onClick={() => props.removeTarget(index)}
                 >
-                  {i18n.t('driver.remove')}
+                  {i18n.t("driver.remove")}
                 </Button>
               </div>
             </div>
@@ -341,50 +307,51 @@ export function PositionObjectContent(props: PositionObjectContentProps) {
         </div>
       </div>
 
-      <div class='space-y-2'>
-        <div class='flex items-center justify-between'>
-          <strong class='text-sm text-base-content/80'>
-            {i18n.t('driver.positionObjectCorrectPoints')}
+      <div class="space-y-2">
+        <div class="flex items-center justify-between">
+          <strong class="text-sm text-base-content/80">
+            {i18n.t("driver.positionObjectCorrectPoints")}
           </strong>
           <Button
-            size='sm'
-            type='button'
-            data-editor-field={props.correctPoints.length === 0 ? 'correct' : undefined}
-            aria-describedby={props.fieldHasIssue('correct') ? correctIssueId : undefined}
+            size="sm"
+            type="button"
+            data-editor-field={props.correctPoints.length === 0 ? "correct" : undefined}
+            aria-describedby={props.fieldHasIssue("correct") ? correctIssueId : undefined}
             onClick={props.addCorrectPoint}
           >
-            + {i18n.t('driver.positionObjectAddCorrectPoint')}
+            + {i18n.t("driver.positionObjectAddCorrectPoint")}
           </Button>
         </div>
-        {props.fieldHasIssue('correct') && (
-          <FieldIssueMessage id={correctIssueId} message={props.fieldIssueText('correct') ?? ''} />
+        {props.fieldHasIssue("correct") && (
+          <FieldIssueMessage id={correctIssueId} message={props.fieldIssueText("correct") ?? ""} />
         )}
         {props.correctPoints.length === 0 && (
-          <p class='text-sm text-base-content/60'>
-            {i18n.t('driver.positionObjectEmptyCorrectPoints')}
+          <p class="text-sm text-base-content/60">
+            {i18n.t("driver.positionObjectEmptyCorrectPoints")}
           </p>
         )}
-        <div class='space-y-2'>
+        <div class="space-y-2">
           {props.correctPoints.map((point, index) => (
-            <div key={`pos-point-${index}`} class='flex items-center gap-2'>
+            <div key={`pos-point-${index}`} class="flex items-center gap-2">
               <Input
-                size='sm'
+                size="sm"
                 value={point}
-                data-editor-field='correct'
-                aria-label={i18n.t('driver.selectPointIndexed', { number: index + 1 })}
-                aria-invalid={props.fieldHasIssue('correct') || undefined}
-                aria-describedby={props.fieldHasIssue('correct') ? correctIssueId : undefined}
+                data-editor-field="correct"
+                aria-label={i18n.t("driver.selectPointIndexed", { number: index + 1 })}
+                aria-invalid={props.fieldHasIssue("correct") || undefined}
+                aria-describedby={props.fieldHasIssue("correct") ? correctIssueId : undefined}
                 onInput={(e) =>
-                  props.updateCorrectPoint(index, (e.target as HTMLInputElement).value)}
-                placeholder='x y'
+                  props.updateCorrectPoint(index, (e.target as HTMLInputElement).value)
+                }
+                placeholder="x y"
               />
               <Button
-                size='xs'
-                variant='danger-ghost'
-                type='button'
+                size="xs"
+                variant="danger-ghost"
+                type="button"
                 onClick={() => props.removeCorrectPoint(index)}
               >
-                {i18n.t('driver.positionObjectRemovePoint', { number: index + 1 })}
+                {i18n.t("driver.positionObjectRemovePoint", { number: index + 1 })}
               </Button>
             </div>
           ))}
@@ -394,4 +361,4 @@ export function PositionObjectContent(props: PositionObjectContentProps) {
   );
 }
 
-attachStandardDriverViews('position_object', PositionObjectEditor);
+attachStandardDriverViews("position_object", PositionObjectEditor);

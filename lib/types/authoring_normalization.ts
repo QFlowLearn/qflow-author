@@ -50,7 +50,7 @@ export function normalizeOptionalUnlimitedBound(
 
 /** Normalizes a coordinate pair string to `"x y"` or an empty string when invalid. */
 export function normalizePointString(value: string): string {
-  return value.replace(/,/g, ' ').replace(/\s+/g, ' ').trim();
+  return value.replace(/,/g, " ").replace(/\s+/g, " ").trim();
 }
 
 /** Returns valid `"x y"` coordinate pairs from authoring point strings. */
@@ -58,9 +58,9 @@ export function normalizeCoordinatePoints(points?: readonly string[]): string[] 
   if (!Array.isArray(points)) return [];
   const normalized: string[] = [];
   for (const point of points) {
-    const candidate = normalizePointString(point ?? '');
+    const candidate = normalizePointString(point ?? "");
     if (!candidate) continue;
-    const parts = candidate.split(' ').filter((part) => part.length > 0);
+    const parts = candidate.split(" ").filter((part) => part.length > 0);
     if (parts.length !== 2) continue;
     const x = Number(parts[0]);
     const y = Number(parts[1]);
@@ -81,20 +81,20 @@ export type MappedImageTarget<Shape extends string> = {
 export function normalizeMappedImageTargets<Shape extends string>(
   targets:
     | ReadonlyArray<{
-      readonly shape?: Shape;
-      readonly coords?: string;
-      readonly mappedValue?: number;
-    }>
+        readonly shape?: Shape;
+        readonly coords?: string;
+        readonly mappedValue?: number;
+      }>
     | undefined,
   defaultShape: Shape,
 ): Array<MappedImageTarget<Shape>> {
   if (!Array.isArray(targets)) return [];
   const normalized: Array<MappedImageTarget<Shape>> = [];
   for (const target of targets) {
-    const coords = target.coords ?? '';
+    const coords = target.coords ?? "";
     if (!coords.trim()) continue;
     const mappedValue =
-      typeof target.mappedValue === 'number' && Number.isFinite(target.mappedValue)
+      typeof target.mappedValue === "number" && Number.isFinite(target.mappedValue)
         ? target.mappedValue
         : undefined;
     normalized.push({

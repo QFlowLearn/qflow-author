@@ -2,13 +2,13 @@ import {
   ENRICHMENT_DIMENSIONS,
   type EnrichmentDefinition,
   type EnrichmentDimension,
-} from './bank_enrichment_contract.ts';
-import type { EnrichmentChangeValue } from './bank_enrichment_change_contract.ts';
+} from "./bank_enrichment_contract.ts";
+import type { EnrichmentChangeValue } from "./bank_enrichment_change_contract.ts";
 import type {
   EnrichmentCurrentChanges,
   EnrichmentStoredChange,
-} from './bank_enrichment_changes.ts';
-import type { EnrichmentProtection } from './bank_enrichment_apply_policy.ts';
+} from "./bank_enrichment_changes.ts";
+import type { EnrichmentProtection } from "./bank_enrichment_apply_policy.ts";
 
 /** Compensation restores the original source/vocabulary as well as the value. */
 export type EnrichmentRestoration = {
@@ -42,13 +42,13 @@ export function planEnrichmentUndo(
     const target = targets[dimension];
     if (!target) continue;
     if (current[dimension]?.changeId !== target.written.changeId) {
-      protectedValues[dimension] = 'changed_since_start';
+      protectedValues[dimension] = "changed_since_start";
       continue;
     }
     const previous = target.previous;
     const source = previous ?? target.written;
     writes[dimension] = {
-      value: previous?.value ?? { state: 'absent' },
+      value: previous?.value ?? { state: "absent" },
       versionId: source.versionId,
       revisionId: source.revisionId,
       definition: source.definition,
@@ -56,21 +56,21 @@ export function planEnrichmentUndo(
   }
   const hierarchyMatches = () => {
     const topic = writes.topic ? writes.topic.value : current.topic?.value;
-    if (!topic || topic.state !== 'assigned') return true;
+    if (!topic || topic.state !== "assigned") return true;
     const subject = writes.subject ? writes.subject.value : current.subject?.value;
-    if (!subject || subject.state !== 'assigned') return false;
+    if (!subject || subject.state !== "assigned") return false;
     const definition = writes.topic ? writes.topic.definition : current.topic?.definition;
     return topic.valueIds.every((id) =>
-      definition?.topics.some((t) => t.id === id && t.subjectId === subject.valueIds[0])
+      definition?.topics.some((t) => t.id === id && t.subjectId === subject.valueIds[0]),
     );
   };
   if (writes.topic && !hierarchyMatches()) {
     delete writes.topic;
-    protectedValues.topic = 'subject_preserved';
+    protectedValues.topic = "subject_preserved";
   }
   if (writes.subject && !hierarchyMatches()) {
     delete writes.subject;
-    protectedValues.subject = 'topic_preserved';
+    protectedValues.subject = "topic_preserved";
   }
   return { writes, protected: protectedValues };
 }

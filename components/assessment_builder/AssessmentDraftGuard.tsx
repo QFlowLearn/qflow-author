@@ -1,28 +1,28 @@
-import { uiEvent } from '../../lib/client/ui_event.ts';
-import { type RefObject } from 'preact';
-import { useEffect, useRef, useState } from 'preact/hooks';
-import Button from '../ui/Button.tsx';
-import Modal from '../ui/Modal.tsx';
-import { useI18n } from '../../lib/i18n/context.tsx';
-import { useItemEditorState } from '../../islands/item_editor/context.ts';
+import { uiEvent } from "../../lib/client/ui_event.ts";
+import { type RefObject } from "preact";
+import { useEffect, useRef, useState } from "preact/hooks";
+import Button from "../ui/Button.tsx";
+import Modal from "../ui/Modal.tsx";
+import { useI18n } from "../../lib/i18n/context.tsx";
+import { useItemEditorState } from "../../islands/item_editor/context.ts";
 
 /** A continuation is permitted only after explicit discard or a successful unchanged save. */
 export type DraftGuard = () => Promise<boolean>;
 
 /** Protects the current editor when insertion or selection would replace its draft. */
-export default function AssessmentDraftGuard(
-  props: { readonly guard: RefObject<DraftGuard | null> },
-) {
+export default function AssessmentDraftGuard(props: {
+  readonly guard: RefObject<DraftGuard | null>;
+}) {
   const { persistence } = useItemEditorState();
   const i18n = useI18n();
   return (
     <AssessmentDraftSwitchGuard
       guard={props.guard}
-      title={i18n.t('assessments.builder.keepDraftTitle')}
-      help={i18n.t('assessments.builder.keepDraftHelp')}
+      title={i18n.t("assessments.builder.keepDraftTitle")}
+      help={i18n.t("assessments.builder.keepDraftHelp")}
       draft={{
-        dirty: persistence.saveStatus === 'dirty',
-        blocked: persistence.saveStatus === 'saving',
+        dirty: persistence.saveStatus === "dirty",
+        blocked: persistence.saveStatus === "saving",
         canSave: persistence.canSave,
         error: persistence.error,
         errors: persistence.errors,
@@ -82,19 +82,25 @@ export function AssessmentDraftSwitchGuard(props: {
         if (!saving) finish(false);
       }}
       ariaLabel={props.title}
-      initialFocusSelector='[data-cancel-draft]'
+      initialFocusSelector="[data-cancel-draft]"
     >
-      <h2 class='text-lg font-semibold'>{props.title}</h2>
-      <p class='my-4'>{props.help}</p>
-      {persistence.error && <p role='alert' class='mb-4 text-error'>{persistence.error}</p>}
+      <h2 class="text-lg font-semibold">{props.title}</h2>
+      <p class="my-4">{props.help}</p>
+      {persistence.error && (
+        <p role="alert" class="mb-4 text-error">
+          {persistence.error}
+        </p>
+      )}
       {persistence.errors.length > 0 && (
-        <ul class='mb-4 list-inside list-disc text-error'>
-          {persistence.errors.map((error) => <li key={error}>{error}</li>)}
+        <ul class="mb-4 list-inside list-disc text-error">
+          {persistence.errors.map((error) => (
+            <li key={error}>{error}</li>
+          ))}
         </ul>
       )}
-      <div class='flex flex-wrap justify-end gap-2'>
+      <div class="flex flex-wrap justify-end gap-2">
         <Button data-cancel-draft disabled={saving} onClick={() => finish(false)}>
-          {i18n.t('assessments.builder.cancelDraftSwitch')}
+          {i18n.t("assessments.builder.cancelDraftSwitch")}
         </Button>
         <Button
           disabled={saving}
@@ -103,10 +109,10 @@ export function AssessmentDraftSwitchGuard(props: {
             finish(true);
           }}
         >
-          {i18n.t('assessments.builder.discardDraft')}
+          {i18n.t("assessments.builder.discardDraft")}
         </Button>
         <Button
-          variant='primary'
+          variant="primary"
           disabled={!persistence.canSave || saving}
           onClick={uiEvent(async () => {
             continuingSave.current = true;
@@ -115,7 +121,7 @@ export function AssessmentDraftSwitchGuard(props: {
             if (saved) finish(true);
           })}
         >
-          {saving ? i18n.t('editor.saving') : i18n.t('assessments.builder.saveAndContinue')}
+          {saving ? i18n.t("editor.saving") : i18n.t("assessments.builder.saveAndContinue")}
         </Button>
       </div>
     </Modal>

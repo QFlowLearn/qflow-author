@@ -1,11 +1,11 @@
 const QTI_IDENTIFIER_RE = /^[A-Za-z_][A-Za-z0-9._-]*$/;
 
 export function isValidQtiIdentifier(value: string): boolean {
-  return QTI_IDENTIFIER_RE.test((value ?? '').trim());
+  return QTI_IDENTIFIER_RE.test((value ?? "").trim());
 }
 
 export function assertValidQtiIdentifier(value: string, fieldName: string): string {
-  const trimmed = (value ?? '').trim();
+  const trimmed = (value ?? "").trim();
   if (!trimmed) throw new Error(`${fieldName} is required.`);
   if (!isValidQtiIdentifier(trimmed)) {
     throw new Error(
@@ -15,27 +15,31 @@ export function assertValidQtiIdentifier(value: string, fieldName: string): stri
   return trimmed;
 }
 
-export function normalizeQtiIdentifier(value: string, fallback = 'RESPONSE'): string {
-  const trimmed = (value ?? '').trim();
+export function normalizeQtiIdentifier(value: string, fallback = "RESPONSE"): string {
+  const trimmed = (value ?? "").trim();
   if (isValidQtiIdentifier(trimmed)) return trimmed;
-  const safe = trimmed.replace(/[^A-Za-z0-9._-]+/g, '_') || fallback;
+  const safe = trimmed.replace(/[^A-Za-z0-9._-]+/g, "_") || fallback;
   if (/^[A-Za-z_]/.test(safe)) return safe.toUpperCase();
   return `_${safe.toUpperCase()}`;
 }
 
 function sanitizePackageIdentifier(input: string): string {
-  return input.trim().replace(/[^A-Za-z0-9._-]+/g, '-').replace(/^-+/, '').replace(/-+$/, '');
+  return input
+    .trim()
+    .replace(/[^A-Za-z0-9._-]+/g, "-")
+    .replace(/^-+/, "")
+    .replace(/-+$/, "");
 }
 
 export function toPackageIdentifier(raw: string | undefined, fallback: string): string {
-  const fallbackBase = sanitizePackageIdentifier(fallback) || 'id';
-  const cleaned = sanitizePackageIdentifier(raw ?? '');
+  const fallbackBase = sanitizePackageIdentifier(fallback) || "id";
+  const cleaned = sanitizePackageIdentifier(raw ?? "");
   let candidate = cleaned || fallbackBase;
   if (!/^[A-Za-z_]/.test(candidate)) {
     candidate = `${fallbackBase}-${candidate}`;
   }
   if (!/^[A-Za-z_]/.test(candidate)) {
-    candidate = `id-${candidate.replace(/^[^A-Za-z_]+/, '')}`;
+    candidate = `id-${candidate.replace(/^[^A-Za-z_]+/, "")}`;
   }
   return candidate;
 }

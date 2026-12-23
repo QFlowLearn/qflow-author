@@ -1,5 +1,5 @@
-import { reportUiError } from '../../lib/client/ui_event.ts';
-import { QuestionCompletionSession } from './question_completion_session.ts';
+import { reportUiError } from "../../lib/client/ui_event.ts";
+import { QuestionCompletionSession } from "./question_completion_session.ts";
 import {
   needsQuestionComposition,
   parseQuestionCompletion,
@@ -7,11 +7,11 @@ import {
   type QuestionCompletion,
   questionCompletionKey,
   type QuestionComposition,
-} from '../../lib/authoring/question_composition.ts';
-import QuestionComposerPreview from '../../components/ui/QuestionComposerPreview.tsx';
-import { useEffect, useLayoutEffect, useRef, useState } from 'preact/hooks';
-import { useItemEditorState } from './context.ts';
-import { useI18n } from '../../lib/i18n/context.tsx';
+} from "../../lib/authoring/question_composition.ts";
+import QuestionComposerPreview from "../../components/ui/QuestionComposerPreview.tsx";
+import { useEffect, useLayoutEffect, useRef, useState } from "preact/hooks";
+import { useItemEditorState } from "./context.ts";
+import { useI18n } from "../../lib/i18n/context.tsx";
 import {
   isTextQuestionType,
   parseQuestionText,
@@ -21,14 +21,14 @@ import {
   TEXT_QUESTION_TYPES,
   type TextQuestionFinding,
   type TextQuestionType,
-} from '../../lib/authoring/question_text.ts';
-import { parseQuestionAssistanceDecision } from '../../lib/authoring/question_assistance.ts';
+} from "../../lib/authoring/question_text.ts";
+import { parseQuestionAssistanceDecision } from "../../lib/authoring/question_assistance.ts";
 import {
   applyAuthoringPreferences,
   type AuthoringPreference,
-} from '../../lib/authoring_preferences.ts';
-import type { Draft } from '../../lib/types/draft.ts';
-import QuestionTextPanel from '../../components/ui/QuestionTextPanel.tsx';
+} from "../../lib/authoring_preferences.ts";
+import type { Draft } from "../../lib/types/draft.ts";
+import QuestionTextPanel from "../../components/ui/QuestionTextPanel.tsx";
 
 type Props = {
   readonly onPrepared: (draft: Draft) => void;
@@ -46,14 +46,14 @@ type Snapshot = {
   readonly suggestions: Suggestions | null;
 };
 type Status =
-  | 'idle'
-  | 'working'
-  | 'prepared'
-  | 'uncertain'
-  | 'unavailable'
-  | 'edited'
-  | 'completing'
-  | 'completionFailed';
+  | "idle"
+  | "working"
+  | "prepared"
+  | "uncertain"
+  | "unavailable"
+  | "edited"
+  | "completing"
+  | "completionFailed";
 /** Protect every field preparation replaces, including titles and selection limits. */
 function contentKey(draft: Draft): string {
   return JSON.stringify([
@@ -71,35 +71,39 @@ function contentKey(draft: Draft): string {
   ]);
 }
 /** Stable source input; all prepared content is written into the existing canonical editor. */
-export default function QuestionTextAssistance(
-  { assessmentId, recent, preferences, onPrepared }: Props,
-) {
+export default function QuestionTextAssistance({
+  assessmentId,
+  recent,
+  preferences,
+  onPrepared,
+}: Props) {
   const state = useItemEditorState();
   const i18n = useI18n();
-  const [text, setText] = useState('');
+  const [text, setText] = useState("");
   const [suggestions, setSuggestions] = useState<Suggestions | null>(null);
   const suggestionsRef = useRef(suggestions);
   suggestionsRef.current = suggestions;
-  const [completionSession] = useState(() =>
-    new QuestionCompletionSession(async (question, { signal }) => {
-      const response = await fetch(`/api/assessments/${assessmentId}/question-completion`, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify(question),
-        signal: AbortSignal.any([signal, AbortSignal.timeout(47000)]),
-      });
-      return response.ok ? parseQuestionCompletion(await response.json(), question) : null;
-    })
+  const [completionSession] = useState(
+    () =>
+      new QuestionCompletionSession(async (question, { signal }) => {
+        const response = await fetch(`/api/assessments/${assessmentId}/question-completion`, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify(question),
+          signal: AbortSignal.any([signal, AbortSignal.timeout(47000)]),
+        });
+        return response.ok ? parseQuestionCompletion(await response.json(), question) : null;
+      }),
   );
   const [explicitType, setExplicitType] = useState<TextQuestionType | null>(null);
-  const [status, setStatus] = useState<Status>('idle');
+  const [status, setStatus] = useState<Status>("idle");
   const [findings, setFindings] = useState<readonly TextQuestionFinding[]>([]);
   const [undoDraft, setUndoDraft] = useState<Snapshot | null>(null);
   const [redoDraft, setRedoDraft] = useState<Snapshot | null>(null);
   const [composing, setComposing] = useState(false);
   const sequence = useRef(0);
   const controller = useRef<AbortController | null>(null);
-  const lastText = useRef('');
+  const lastText = useRef("");
   const lastApplied = useRef(contentKey(state.content.draft));
   const protectedFields = useRef(false);
   const explicitRef = useRef(explicitType);
@@ -114,18 +118,21 @@ export default function QuestionTextAssistance(
     const frame = requestAnimationFrame(() => sourceRef.current?.focus());
     return () => cancelAnimationFrame(frame);
   }, []);
-  useEffect(() => () => {
-    sequence.current++;
-    controller.current?.abort();
-    completionSession.cancel();
-  }, []);
+  useEffect(
+    () => () => {
+      sequence.current++;
+      controller.current?.abort();
+      completionSession.cancel();
+    },
+    [],
+  );
   useLayoutEffect(() => {
     if (contentKey(state.content.draft) === lastApplied.current) return;
     protectedFields.current = true;
     sequence.current++;
     controller.current?.abort();
     completionSession.cancel();
-    setStatus('edited');
+    setStatus("edited");
   }, [state.content.draft]);
 
   function apply(
@@ -140,12 +147,12 @@ export default function QuestionTextAssistance(
     // Retain non-content author settings. The parser explicitly clears all answer-bearing fields.
     const prepared = { ...before, ...result.draft };
     // Apply target-type defaults only to a new preparation, never when Undo restores a snapshot.
-    const withPreferences = type === before.type
-      ? prepared
-      : applyAuthoringPreferences(prepared, type, preferences);
-    const next = result.draft.shuffle === undefined
-      ? withPreferences
-      : { ...withPreferences, shuffle: result.draft.shuffle };
+    const withPreferences =
+      type === before.type ? prepared : applyAuthoringPreferences(prepared, type, preferences);
+    const next =
+      result.draft.shuffle === undefined
+        ? withPreferences
+        : { ...withPreferences, shuffle: result.draft.shuffle };
     onPrepared(next);
     if (contentKey(next) !== contentKey(before)) {
       if (captureUndo) {
@@ -164,7 +171,7 @@ export default function QuestionTextAssistance(
     setSuggestions(proposed);
     suggestionsRef.current = proposed;
     current.current.content.setAssistancePending(!settled);
-    setStatus('prepared');
+    setStatus("prepared");
     protectedFields.current = false;
   }
 
@@ -173,7 +180,8 @@ export default function QuestionTextAssistance(
     if (
       automatic &&
       (protectedFields.current || source === lastText.current || source !== textRef.current)
-    ) return;
+    )
+      return;
     const draftAtRequest = contentKey(current.current.content.draft);
     current.current.content.setAssistancePending(true);
     const parsed = parseQuestionText(source);
@@ -194,17 +202,17 @@ export default function QuestionTextAssistance(
       return;
     }
     if (automatic && automaticCalls.current >= 10) {
-      setStatus('uncertain');
+      setStatus("uncertain");
       return;
     }
     if (automatic) automaticCalls.current++;
     const request = new AbortController();
     controller.current = request;
-    setStatus('working');
+    setStatus("working");
     try {
       const response = await fetch(`/api/assessments/${assessmentId}/question-assistance`, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ text: source, recent, explicitType: explicitRef.current }),
         signal: AbortSignal.any([request.signal, AbortSignal.timeout(12000)]),
       });
@@ -212,21 +220,23 @@ export default function QuestionTextAssistance(
       if (revision !== sequence.current || textRef.current !== source) return;
       if (contentKey(current.current.content.draft) !== draftAtRequest) {
         protectedFields.current = true;
-        setStatus('edited');
+        setStatus("edited");
         return;
       }
       if (!decision) {
-        setStatus('unavailable');
+        setStatus("unavailable");
         return;
       }
       if (!decision.composition) {
-        setStatus('uncertain');
+        setStatus("uncertain");
         return;
       }
       const question = decision.composition;
       const previous = suggestionsRef.current;
       if (
-        question.complete && previous && question.shuffle !== previous.question.shuffle &&
+        question.complete &&
+        previous &&
+        question.shuffle !== previous.question.shuffle &&
         questionCompletionKey(question) === questionCompletionKey(previous.question)
       ) {
         // A presentation command changes only the setting, never existing question content.
@@ -238,7 +248,7 @@ export default function QuestionTextAssistance(
         );
         if (wasProtected) {
           protectedFields.current = true;
-          setStatus('edited');
+          setStatus("edited");
         }
         return;
       }
@@ -247,20 +257,24 @@ export default function QuestionTextAssistance(
       apply(prepareQuestionComposition(question, language), null, true, !question.complete);
       if (question.complete) {
         current.current.content.setAssistancePending(true);
-        setStatus('completing');
+        setStatus("completing");
         const completion = await completionSession.complete(question);
         if (revision !== sequence.current || textRef.current !== source) return;
         if (!completion) {
-          setStatus('completionFailed');
+          setStatus("completionFailed");
           return;
         }
-        apply(prepareQuestionComposition(question, language, completion), {
-          question,
-          completion,
-        }, false);
+        apply(
+          prepareQuestionComposition(question, language, completion),
+          {
+            question,
+            completion,
+          },
+          false,
+        );
       }
     } catch {
-      if (revision === sequence.current && !request.signal.aborted) setStatus('unavailable');
+      if (revision === sequence.current && !request.signal.aborted) setStatus("unavailable");
     }
   }
 
@@ -276,13 +290,13 @@ export default function QuestionTextAssistance(
     sequence.current++;
     controller.current?.abort();
     current.current.content.setAssistancePending(true);
-    lastText.current = '';
+    lastText.current = "";
     textRef.current = value;
     setFindings([]);
-    setStatus(protectedFields.current ? 'edited' : 'idle');
+    setStatus(protectedFields.current ? "edited" : "idle");
     setText(value);
   }
-  function restore(snapshot: Snapshot, direction: 'undo' | 'redo') {
+  function restore(snapshot: Snapshot, direction: "undo" | "redo") {
     completionSession.cancel();
     sequence.current++;
     controller.current?.abort();
@@ -292,7 +306,7 @@ export default function QuestionTextAssistance(
       titleLocked: current.current.inspector.titleLocked,
       suggestions: suggestionsRef.current,
     };
-    if (direction === 'undo') {
+    if (direction === "undo") {
       setRedoDraft(displaced);
       setUndoDraft(null);
     } else {
@@ -309,7 +323,7 @@ export default function QuestionTextAssistance(
     protectedFields.current = true;
     lastText.current = textRef.current;
     setFindings([]);
-    setStatus('edited');
+    setStatus("edited");
   }
   function chooseType(value: string) {
     sequence.current++;
@@ -323,7 +337,7 @@ export default function QuestionTextAssistance(
     } else if (protectedFields.current) {
       completionSession.cancel();
       current.current.content.setAssistancePending(true);
-      setStatus('edited');
+      setStatus("edited");
     }
   }
   return (
@@ -336,7 +350,7 @@ export default function QuestionTextAssistance(
         setComposing(active);
         if (active) {
           current.current.content.setAssistancePending(true);
-          lastText.current = '';
+          lastText.current = "";
           sequence.current++;
           controller.current?.abort();
         }
@@ -349,7 +363,7 @@ export default function QuestionTextAssistance(
       }))}
       status={i18n.t(`editor.assistance.status.${status}`)}
       findings={findings.map((finding) => i18n.t(`editor.assistance.${finding}`))}
-      busy={status === 'working' || status === 'completing'}
+      busy={status === "working" || status === "completing"}
       disabled={composing || !text.trim()}
       replacing={protectedFields.current}
       onUseEditor={() => {
@@ -359,13 +373,13 @@ export default function QuestionTextAssistance(
         protectedFields.current = true;
         lastText.current = textRef.current;
         current.current.content.setAssistancePending(false);
-        setStatus('edited');
+        setStatus("edited");
       }}
       onPrepare={() => {
         prepare(text, false).catch(reportUiError);
       }}
-      onUndo={undoDraft ? () => restore(undoDraft, 'undo') : undefined}
-      onRedo={redoDraft ? () => restore(redoDraft, 'redo') : undefined}
+      onUndo={undoDraft ? () => restore(undoDraft, "undo") : undefined}
+      onRedo={redoDraft ? () => restore(redoDraft, "redo") : undefined}
     >
       <QuestionComposerPreview draft={state.content.draft} suggestions={suggestions?.completion} />
     </QuestionTextPanel>

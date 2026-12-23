@@ -2,26 +2,26 @@ import {
   prepareAnalysisRows,
   type PreparedAsset,
   type PreparedItem,
-} from './migration_preparation.ts';
-import { processNativeQtiAnalysis } from './migration_qti_stream.ts';
-import { parseMigrationDestination } from './migration_destination.ts';
-import { and, eq } from 'drizzle-orm';
+} from "./migration_preparation.ts";
+import { processNativeQtiAnalysis } from "./migration_qti_stream.ts";
+import { parseMigrationDestination } from "./migration_destination.ts";
+import { and, eq } from "drizzle-orm";
 
-import { buildPackageIndexDocument } from '../conversion/extract_package_source.ts';
+import { buildPackageIndexDocument } from "../conversion/extract_package_source.ts";
 import {
   extractStructuredSource,
   isStructuredSourceExtractable,
-} from '../conversion/source_extraction.ts';
-import { persistNormalizedSource, readOriginalSource } from '../conversion/source_artifacts.ts';
-import type { StructuredSourceDocument } from '../conversion/source_model.ts';
-import { db, type QflowDatabase } from '../db.ts';
-import { migrationAssets, migrationItems, migrationRuns } from '../db/schema.ts';
-import { recordAuditEventInTransaction } from '../services/audit_logs.ts';
-import { sha256Hex } from '../sha256.ts';
-import type { ObjectReadWriter } from '../storage_contract.ts';
-import type { WorkerContext } from '../tenants.ts';
-import { uuidV5 } from '../uuid_v5.ts';
-import { buildMigrationAnalysis, emptyMigrationCounts } from './migration_analysis.ts';
+} from "../conversion/source_extraction.ts";
+import { persistNormalizedSource, readOriginalSource } from "../conversion/source_artifacts.ts";
+import type { StructuredSourceDocument } from "../conversion/source_model.ts";
+import { db, type QflowDatabase } from "../db.ts";
+import { migrationAssets, migrationItems, migrationRuns } from "../db/schema.ts";
+import { recordAuditEventInTransaction } from "../services/audit_logs.ts";
+import { sha256Hex } from "../sha256.ts";
+import type { ObjectReadWriter } from "../storage_contract.ts";
+import type { WorkerContext } from "../tenants.ts";
+import { uuidV5 } from "../uuid_v5.ts";
+import { buildMigrationAnalysis, emptyMigrationCounts } from "./migration_analysis.ts";
 import {
   migrationLeaseLost,
   type MigrationProcessingFailure,
@@ -29,20 +29,20 @@ import {
   permanentMigrationFailure,
   retryableMigrationFailure,
   unexpectedMigrationFailure,
-} from './migration_failures.ts';
+} from "./migration_failures.ts";
 import {
   type ClaimedMigrationRun,
   contextForClaim,
   MigrationLeaseLostError,
-} from './migration_jobs.ts';
-import { toMigrationJsonColumn } from './migration_run_store.ts';
-import { draftApprovalColumns } from './migration_state.ts';
+} from "./migration_jobs.ts";
+import { toMigrationJsonColumn } from "./migration_run_store.ts";
+import { draftApprovalColumns } from "./migration_state.ts";
 import {
   type ImportDetection,
   inspectSelectedImportAdapter,
   resolvePinnedImportAdapterRef,
-} from './registry.ts';
-import type { ImportSource } from './types.ts';
+} from "./registry.ts";
+import type { ImportSource } from "./types.ts";
 
 /** Small completion receipt; the review projection is read separately by callers. */
 export type MigrationAnalysisCompletion = { readonly runId: string };
@@ -73,9 +73,9 @@ export async function processClaimedMigrationRun(
     options.signal?.throwIfAborted();
     const rowResult = await runStep(
       () => loadOwnedRunRow(database, job),
-      (cause) => retryableMigrationFailure('persistence_unavailable', cause),
+      (cause) => retryableMigrationFailure("persistence_unavailable", cause),
     );
-    if (rowResult._tag === 'Failure') return rowResult;
+    if (rowResult._tag === "Failure") return rowResult;
     if (!rowResult.value) return failure(migrationLeaseLost(new MigrationLeaseLostError(job.id)));
 
     const ctx = contextForClaim(job);
@@ -91,11 +91,11 @@ export async function processClaimedMigrationRun(
         options.signal?.throwIfAborted();
         return source;
       },
-      (cause) => retryableMigrationFailure('source_read_unavailable', cause),
+      (cause) => retryableMigrationFailure("source_read_unavailable", cause),
     );
-    if (sourceResult._tag === 'Failure') return sourceResult;
+    if (sourceResult._tag === "Failure") return sourceResult;
 
-    if (job.purpose === 'generate_new') {
+    if (job.purpose === "generate_new") {
       return await processGeneratePath(database, job, ctx, sourceResult.value, options);
     }
     return await processRecoverPath(
@@ -125,16 +125,16 @@ async function processGeneratePath(
     async () => {
       options.signal?.throwIfAborted();
       const document = await extractStructuredSource({
-        filename: source.filename ?? '',
+        filename: source.filename ?? "",
         mimeType: source.mime,
         bytes: source.bytes,
       });
       options.signal?.throwIfAborted();
       return document;
     },
-    (cause) => permanentMigrationFailure('source_parse_invalid', cause),
+    (cause) => permanentMigrationFailure("source_parse_invalid", cause),
   );
-  if (documentResult._tag === 'Failure') return documentResult;
+  if (documentResult._tag === "Failure") return documentResult;
 
   const persistResult = await persistNormalizedDocument(
     database,
@@ -144,13 +144,13 @@ async function processGeneratePath(
     documentResult.value,
     options,
   );
-  if (persistResult._tag === 'Failure') return persistResult;
+  if (persistResult._tag === "Failure") return persistResult;
 
   const saveResult = await runStep(
     () => saveGenerationSource(database, job, source, documentResult.value),
     classifyPersistenceFailure(),
   );
-  if (saveResult._tag === 'Failure') return saveResult;
+  if (saveResult._tag === "Failure") return saveResult;
 
   return await loadCompletedRun(database, ctx, job.id);
 }
@@ -163,15 +163,15 @@ async function processRecoverPath(
   source: ImportSource,
   options: ProcessingOptions,
 ): Promise<MigrationProcessingResult<MigrationAnalysisCompletion>> {
-  if (row.adapterId === 'qti3') {
+  if (row.adapterId === "qti3") {
     const result = await runStep(
       () => processNativeQtiAnalysis({ database, job, ctx, row, source, ...options }),
       (cause) =>
         cause instanceof MigrationLeaseLostError
           ? migrationLeaseLost(cause)
-          : retryableMigrationFailure('persistence_unavailable', cause),
+          : retryableMigrationFailure("persistence_unavailable", cause),
     );
-    if (result._tag === 'Failure') return result;
+    if (result._tag === "Failure") return result;
     return await loadCompletedRun(database, ctx, job.id);
   }
   const parseResult = await runStep(
@@ -183,25 +183,21 @@ async function processRecoverPath(
       const parsed = await detection.adapter.parse(source, detection.sniff.hint);
       return { detection, parsed };
     },
-    (cause) => permanentMigrationFailure('source_parse_invalid', cause),
+    (cause) => permanentMigrationFailure("source_parse_invalid", cause),
   );
-  if (parseResult._tag === 'Failure') return parseResult;
+  if (parseResult._tag === "Failure") return parseResult;
   const { detection, parsed } = parseResult.value;
   if (!parsed.items.length) {
-    return failure(permanentMigrationFailure('source_contains_no_items', null));
+    return failure(permanentMigrationFailure("source_contains_no_items", null));
   }
 
   const preparationResult = await runStep(
     async () => {
       options.signal?.throwIfAborted();
-      const analysis = buildMigrationAnalysis(
-        parsed,
-        detection,
-        parseMigrationDestination(row),
-      );
+      const analysis = buildMigrationAnalysis(parsed, detection, parseMigrationDestination(row));
       const document = await resolveRecoveryNormalizedDocument({
         source,
-        parsedTitle: parsed.title || source.filename || 'Recovered assessment',
+        parsedTitle: parsed.title || source.filename || "Recovered assessment",
         normalizedSource: parsed.normalizedSource,
         entries: analysis.items.map((item) => ({
           href: item.sourceHref,
@@ -211,9 +207,9 @@ async function processRecoverPath(
       });
       return { analysis, document };
     },
-    (cause) => permanentMigrationFailure('source_evidence_invalid', cause),
+    (cause) => permanentMigrationFailure("source_evidence_invalid", cause),
   );
-  if (preparationResult._tag === 'Failure') return preparationResult;
+  if (preparationResult._tag === "Failure") return preparationResult;
   const { analysis, document } = preparationResult.value;
 
   const persistResult = await persistNormalizedDocument(
@@ -224,7 +220,7 @@ async function processRecoverPath(
     document,
     options,
   );
-  if (persistResult._tag === 'Failure') return persistResult;
+  if (persistResult._tag === "Failure") return persistResult;
 
   const rowsResult = await runStep(
     async () =>
@@ -235,9 +231,9 @@ async function processRecoverPath(
         analysis,
         document,
         sourceArtifact: {
-          id: await uuidV5(job.id, 'source-artifact:original'),
+          id: await uuidV5(job.id, "source-artifact:original"),
           filename: row.sourceFilename,
-          mimeType: source.mime?.trim() || 'application/octet-stream',
+          mimeType: source.mime?.trim() || "application/octet-stream",
           size: source.bytes.byteLength,
           sha256: await sha256Hex(source.bytes),
         },
@@ -246,9 +242,9 @@ async function processRecoverPath(
           sha256: persistResult.value.sha256,
         },
       }),
-    (cause) => permanentMigrationFailure('source_evidence_invalid', cause),
+    (cause) => permanentMigrationFailure("source_evidence_invalid", cause),
   );
-  if (rowsResult._tag === 'Failure') return rowsResult;
+  if (rowsResult._tag === "Failure") return rowsResult;
 
   const saveResult = await runStep(
     () =>
@@ -262,7 +258,7 @@ async function processRecoverPath(
       }),
     classifyPersistenceFailure(),
   );
-  if (saveResult._tag === 'Failure') return saveResult;
+  if (saveResult._tag === "Failure") return saveResult;
 
   return await loadCompletedRun(database, ctx, job.id);
 }
@@ -290,7 +286,7 @@ async function persistNormalizedDocument(
       options.signal?.throwIfAborted();
       return normalized;
     },
-    (cause) => retryableMigrationFailure('source_write_unavailable', cause),
+    (cause) => retryableMigrationFailure("source_write_unavailable", cause),
   );
 }
 
@@ -301,34 +297,39 @@ async function loadCompletedRun(
 ): Promise<MigrationProcessingResult<MigrationAnalysisCompletion>> {
   const runResult = await runStep(
     async () => {
-      const [run] = await database.select({ id: migrationRuns.id, status: migrationRuns.status })
-        .from(migrationRuns).where(
-          and(eq(migrationRuns.id, runId), eq(migrationRuns.tenantId, ctx.tenantId)),
-        ).limit(1);
-      return run && (run.status === 'analyzed' || run.status === 'committed')
+      const [run] = await database
+        .select({ id: migrationRuns.id, status: migrationRuns.status })
+        .from(migrationRuns)
+        .where(and(eq(migrationRuns.id, runId), eq(migrationRuns.tenantId, ctx.tenantId)))
+        .limit(1);
+      return run && (run.status === "analyzed" || run.status === "committed")
         ? { runId: run.id }
         : null;
     },
-    (cause) => retryableMigrationFailure('persistence_unavailable', cause),
+    (cause) => retryableMigrationFailure("persistence_unavailable", cause),
   );
-  if (runResult._tag === 'Failure') return runResult;
+  if (runResult._tag === "Failure") return runResult;
   if (!runResult.value) {
-    return failure(retryableMigrationFailure('persistence_unavailable', null));
+    return failure(retryableMigrationFailure("persistence_unavailable", null));
   }
-  return { _tag: 'Success', value: runResult.value };
+  return { _tag: "Success", value: runResult.value };
 }
 
 async function loadOwnedRunRow(
   database: QflowDatabase,
   job: ClaimedMigrationRun,
 ): Promise<OwnedRunRow | null> {
-  const rows = await database.select({ run: migrationRuns }).from(migrationRuns)
-    .where(and(
-      eq(migrationRuns.id, job.id),
-      eq(migrationRuns.tenantId, job.tenantId),
-      eq(migrationRuns.status, 'analyzing'),
-      eq(migrationRuns.leaseToken, job.leaseToken),
-    ))
+  const rows = await database
+    .select({ run: migrationRuns })
+    .from(migrationRuns)
+    .where(
+      and(
+        eq(migrationRuns.id, job.id),
+        eq(migrationRuns.tenantId, job.tenantId),
+        eq(migrationRuns.status, "analyzing"),
+        eq(migrationRuns.leaseToken, job.leaseToken),
+      ),
+    )
     .limit(1);
   return rows[0]?.run ?? null;
 }
@@ -337,7 +338,7 @@ function classifyPersistenceFailure() {
   return (cause: unknown): MigrationProcessingFailure =>
     cause instanceof MigrationLeaseLostError
       ? migrationLeaseLost(cause)
-      : retryableMigrationFailure('persistence_unavailable', cause);
+      : retryableMigrationFailure("persistence_unavailable", cause);
 }
 
 async function saveGenerationSource(
@@ -349,32 +350,36 @@ async function saveGenerationSource(
   const now = new Date();
   const uncertaintyCount = document.uncertainties.length;
   await database.transaction(async (tx) => {
-    const completed = await tx.update(migrationRuns).set({
-      status: 'analyzed',
-      parts: [],
-      organizationGroups: [],
-      summary: toMigrationJsonColumn({
-        title: source.filename,
-        counts: {
-          ...emptyMigrationCounts(),
-          warnings: uncertaintyCount,
-        },
-        warningCounts: uncertaintyCount ? { EXTRACTION_UNCERTAINTY: uncertaintyCount } : {},
-        itemTypeCounts: {},
-      }),
-      leaseToken: null,
-      lastError: null,
-      startedAt: null,
-      completedAt: now,
-      ...draftApprovalColumns(),
-      updatedAt: now,
-    }).where(ownedAnalyzingRun(job)).returning({ id: migrationRuns.id });
+    const completed = await tx
+      .update(migrationRuns)
+      .set({
+        status: "analyzed",
+        parts: [],
+        organizationGroups: [],
+        summary: toMigrationJsonColumn({
+          title: source.filename,
+          counts: {
+            ...emptyMigrationCounts(),
+            warnings: uncertaintyCount,
+          },
+          warningCounts: uncertaintyCount ? { EXTRACTION_UNCERTAINTY: uncertaintyCount } : {},
+          itemTypeCounts: {},
+        }),
+        leaseToken: null,
+        lastError: null,
+        startedAt: null,
+        completedAt: now,
+        ...draftApprovalColumns(),
+        updatedAt: now,
+      })
+      .where(ownedAnalyzingRun(job))
+      .returning({ id: migrationRuns.id });
     if (!completed.length) throw new MigrationLeaseLostError(job.id);
 
     await recordAuditEventInTransaction(tx, {
       tenantId: job.tenantId,
       actorUserId: job.userId,
-      action: 'generation_source_prepared',
+      action: "generation_source_prepared",
       metadata: {
         batchId: job.batchId,
         runId: job.id,
@@ -385,59 +390,69 @@ async function saveGenerationSource(
   });
 }
 
-async function saveAnalysis(database: QflowDatabase, input: {
-  readonly job: ClaimedMigrationRun;
-  readonly source: ImportSource;
-  readonly detection: ImportDetection;
-  readonly analysis: ReturnType<typeof buildMigrationAnalysis>;
-  readonly assets: readonly PreparedAsset[];
-  readonly items: readonly PreparedItem[];
-}): Promise<void> {
+async function saveAnalysis(
+  database: QflowDatabase,
+  input: {
+    readonly job: ClaimedMigrationRun;
+    readonly source: ImportSource;
+    readonly detection: ImportDetection;
+    readonly analysis: ReturnType<typeof buildMigrationAnalysis>;
+    readonly assets: readonly PreparedAsset[];
+    readonly items: readonly PreparedItem[];
+  },
+): Promise<void> {
   const now = new Date();
   await database.transaction(async (tx) => {
-    const owned = await tx.select({ id: migrationRuns.id })
+    const owned = await tx
+      .select({ id: migrationRuns.id })
       .from(migrationRuns)
-      .where(and(
-        eq(migrationRuns.id, input.job.id),
-        eq(migrationRuns.tenantId, input.job.tenantId),
-        eq(migrationRuns.status, 'analyzing'),
-        eq(migrationRuns.leaseToken, input.job.leaseToken),
-      ))
-      .for('update')
+      .where(
+        and(
+          eq(migrationRuns.id, input.job.id),
+          eq(migrationRuns.tenantId, input.job.tenantId),
+          eq(migrationRuns.status, "analyzing"),
+          eq(migrationRuns.leaseToken, input.job.leaseToken),
+        ),
+      )
+      .for("update")
       .limit(1);
     if (!owned.length) throw new MigrationLeaseLostError(input.job.id);
 
     await tx.delete(migrationItems).where(eq(migrationItems.runId, input.job.id));
     await tx.delete(migrationAssets).where(eq(migrationAssets.runId, input.job.id));
     for (let offset = 0; offset < input.assets.length; offset += ANALYSIS_INSERT_BATCH_SIZE) {
-      await tx.insert(migrationAssets).values(
-        input.assets.slice(offset, offset + ANALYSIS_INSERT_BATCH_SIZE),
-      );
+      await tx
+        .insert(migrationAssets)
+        .values(input.assets.slice(offset, offset + ANALYSIS_INSERT_BATCH_SIZE));
     }
     for (let offset = 0; offset < input.items.length; offset += ANALYSIS_INSERT_BATCH_SIZE) {
-      await tx.insert(migrationItems).values(
-        input.items.slice(offset, offset + ANALYSIS_INSERT_BATCH_SIZE),
-      );
+      await tx
+        .insert(migrationItems)
+        .values(input.items.slice(offset, offset + ANALYSIS_INSERT_BATCH_SIZE));
     }
 
-    const completed = await tx.update(migrationRuns).set({
-      status: 'analyzed',
-      parts: input.analysis.parts,
-      organizationGroups: input.analysis.organizationGroups,
-      summary: toMigrationJsonColumn(input.analysis.summary),
-      leaseToken: null,
-      lastError: null,
-      startedAt: null,
-      completedAt: now,
-      ...draftApprovalColumns(),
-      updatedAt: now,
-    }).where(ownedAnalyzingRun(input.job)).returning({ id: migrationRuns.id });
+    const completed = await tx
+      .update(migrationRuns)
+      .set({
+        status: "analyzed",
+        parts: input.analysis.parts,
+        organizationGroups: input.analysis.organizationGroups,
+        summary: toMigrationJsonColumn(input.analysis.summary),
+        leaseToken: null,
+        lastError: null,
+        startedAt: null,
+        completedAt: now,
+        ...draftApprovalColumns(),
+        updatedAt: now,
+      })
+      .where(ownedAnalyzingRun(input.job))
+      .returning({ id: migrationRuns.id });
     if (!completed.length) throw new MigrationLeaseLostError(input.job.id);
 
     await recordAuditEventInTransaction(tx, {
       tenantId: input.job.tenantId,
       actorUserId: input.job.userId,
-      action: 'migration_analyzed',
+      action: "migration_analyzed",
       metadata: {
         batchId: input.job.batchId,
         runId: input.job.id,
@@ -454,7 +469,7 @@ function ownedAnalyzingRun(job: ClaimedMigrationRun) {
   return and(
     eq(migrationRuns.id, job.id),
     eq(migrationRuns.tenantId, job.tenantId),
-    eq(migrationRuns.status, 'analyzing'),
+    eq(migrationRuns.status, "analyzing"),
     eq(migrationRuns.leaseToken, job.leaseToken),
   );
 }
@@ -464,14 +479,14 @@ async function runStep<T>(
   classify: (cause: unknown) => MigrationProcessingFailure,
 ): Promise<MigrationProcessingResult<T>> {
   try {
-    return { _tag: 'Success', value: await operation() };
+    return { _tag: "Success", value: await operation() };
   } catch (cause: unknown) {
     return failure(classify(cause));
   }
 }
 
 function failure<T>(failureValue: MigrationProcessingFailure): MigrationProcessingResult<T> {
-  return { _tag: 'Failure', failure: failureValue };
+  return { _tag: "Failure", failure: failureValue };
 }
 
 async function resolveRecoveryNormalizedDocument(input: {
@@ -482,7 +497,7 @@ async function resolveRecoveryNormalizedDocument(input: {
 }): Promise<StructuredSourceDocument> {
   if (input.normalizedSource) return input.normalizedSource;
   const filename = input.source.filename?.trim();
-  if (!filename) throw new Error('Conversion source filename is required.');
+  if (!filename) throw new Error("Conversion source filename is required.");
   if (
     isStructuredSourceExtractable({
       filename,

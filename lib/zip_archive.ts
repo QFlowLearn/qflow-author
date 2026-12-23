@@ -1,7 +1,7 @@
-import { type Entry, Uint8ArrayReader, Uint8ArrayWriter, ZipReader } from '@zip.js/zip.js';
+import { type Entry, Uint8ArrayReader, Uint8ArrayWriter, ZipReader } from "@zip.js/zip.js";
 
 /** Supported in-memory projections for an extracted ZIP entry. */
-export type ZipArchiveDataType = 'string' | 'uint8array';
+export type ZipArchiveDataType = "string" | "uint8array";
 const ZIP_ARCHIVE_OPTIONS = { useWebWorkers: false } as const;
 const ZIP_MAGIC = [0x50, 0x4b] as const;
 
@@ -18,18 +18,18 @@ export type ZipArchiveReadLimits = {
 };
 
 /** Stable reasons a ZIP archive can exceed its configured read budget. */
-export type ZipArchiveLimitCode = 'compressed_size' | 'entry_count' | 'uncompressed_size';
+export type ZipArchiveLimitCode = "compressed_size" | "entry_count" | "uncompressed_size";
 
 /** Signals that ZIP metadata exceeds a configured resource budget. */
 export class ZipArchiveLimitError extends Error {
-  readonly _tag = 'ZipArchiveLimitError' as const;
+  readonly _tag = "ZipArchiveLimitError" as const;
 
   constructor(
     readonly code: ZipArchiveLimitCode,
     readonly limit: number,
   ) {
-    super(`ZIP archive exceeds its ${code.replaceAll('_', ' ')} limit.`);
-    this.name = 'ZipArchiveLimitError';
+    super(`ZIP archive exceeds its ${code.replaceAll("_", " ")} limit.`);
+    this.name = "ZipArchiveLimitError";
   }
 }
 
@@ -49,21 +49,21 @@ class ZipArchiveEntry {
   }
 
   /** Extract this entry as text or bytes. */
-  async async(type: 'string'): Promise<string>;
-  async async(type: 'uint8array'): Promise<Uint8Array>;
+  async async(type: "string"): Promise<string>;
+  async async(type: "uint8array"): Promise<Uint8Array>;
   async async(type: ZipArchiveDataType): Promise<string | Uint8Array> {
     if (this.#entry.directory) {
       throw new Error(`Cannot read directory entry ${this.name}`);
     }
     if (!this.#reserveExtractedBytes) {
       const data = await this.#entry.getData(new Uint8ArrayWriter(), ZIP_ARCHIVE_OPTIONS);
-      return type === 'string' ? new TextDecoder().decode(data) : data;
+      return type === "string" ? new TextDecoder().decode(data) : data;
     }
 
     const writer = new BudgetedUint8ArrayWriter(this.#reserveExtractedBytes);
     try {
       const data = await this.#entry.getData(writer, ZIP_ARCHIVE_OPTIONS);
-      return type === 'string' ? new TextDecoder().decode(data) : data;
+      return type === "string" ? new TextDecoder().decode(data) : data;
     } catch (cause: unknown) {
       if (writer.failure) throw writer.failure.cause;
       throw cause;
@@ -102,17 +102,14 @@ export class ZipArchive {
     let extractedBytes = 0;
     const reserveExtractedBytes = limits
       ? (byteLength: number): void => {
-        extractedBytes += byteLength;
-        if (
-          !Number.isSafeInteger(extractedBytes) ||
-          extractedBytes > limits.maxTotalUncompressedBytes
-        ) {
-          throw new ZipArchiveLimitError(
-            'uncompressed_size',
-            limits.maxTotalUncompressedBytes,
-          );
+          extractedBytes += byteLength;
+          if (
+            !Number.isSafeInteger(extractedBytes) ||
+            extractedBytes > limits.maxTotalUncompressedBytes
+          ) {
+            throw new ZipArchiveLimitError("uncompressed_size", limits.maxTotalUncompressedBytes);
+          }
         }
-      }
       : undefined;
     this.#entries = rawEntries.map((entry) => new ZipArchiveEntry(entry, reserveExtractedBytes));
     const entries = this.#entries;
@@ -126,14 +123,11 @@ export class ZipArchive {
   }
 
   /** Open a ZIP archive and optionally enforce metadata budgets before returning it. */
-  static async open(
-    bytes: Uint8Array,
-    limits?: ZipArchiveReadLimits,
-  ): Promise<ZipArchive> {
+  static async open(bytes: Uint8Array, limits?: ZipArchiveReadLimits): Promise<ZipArchive> {
     if (limits) {
       assertReadLimits(limits);
       if (bytes.byteLength > limits.maxCompressedBytes) {
-        throw new ZipArchiveLimitError('compressed_size', limits.maxCompressedBytes);
+        throw new ZipArchiveLimitError("compressed_size", limits.maxCompressedBytes);
       }
     }
     const reader = new ZipReader(new Uint8ArrayReader(bytes), ZIP_ARCHIVE_OPTIONS);
@@ -143,20 +137,17 @@ export class ZipArchive {
       for await (const entry of reader.getEntriesGenerator()) {
         if (limits) {
           if (entries.length >= limits.maxEntries) {
-            throw new ZipArchiveLimitError('entry_count', limits.maxEntries);
+            throw new ZipArchiveLimitError("entry_count", limits.maxEntries);
           }
           if (!Number.isSafeInteger(entry.uncompressedSize) || entry.uncompressedSize < 0) {
-            throw new Error('ZIP entry has an invalid uncompressed size.');
+            throw new Error("ZIP entry has an invalid uncompressed size.");
           }
           totalUncompressedBytes += entry.uncompressedSize;
           if (
             !Number.isSafeInteger(totalUncompressedBytes) ||
             totalUncompressedBytes > limits.maxTotalUncompressedBytes
           ) {
-            throw new ZipArchiveLimitError(
-              'uncompressed_size',
-              limits.maxTotalUncompressedBytes,
-            );
+            throw new ZipArchiveLimitError("uncompressed_size", limits.maxTotalUncompressedBytes);
           }
         }
         entries.push(entry);
@@ -176,7 +167,7 @@ export class ZipArchive {
   file(path: string): ZipArchiveEntry | null;
   file(pattern: RegExp): ZipArchiveEntry[];
   file(pathOrPattern: string | RegExp): ZipArchiveEntry | ZipArchiveEntry[] | null {
-    if (typeof pathOrPattern === 'string') {
+    if (typeof pathOrPattern === "string") {
       const exact = this.files[pathOrPattern];
       if (exact) return exact;
       const normalized = normalizeArchivePath(pathOrPattern);
@@ -206,7 +197,7 @@ export class ZipArchive {
               totalUncompressedBytes > this.#limits.maxTotalUncompressedBytes)
           ) {
             limitFailure = new ZipArchiveLimitError(
-              'uncompressed_size',
+              "uncompressed_size",
               this.#limits.maxTotalUncompressedBytes,
             );
             throw limitFailure;
@@ -228,12 +219,12 @@ export async function withZipArchive<T>(
 ): Promise<T> {
   const archive = await ZipArchive.open(bytes, limits);
   let outcome:
-    | { readonly _tag: 'success'; readonly value: T }
-    | { readonly _tag: 'failure'; readonly cause: unknown };
+    | { readonly _tag: "success"; readonly value: T }
+    | { readonly _tag: "failure"; readonly cause: unknown };
   try {
-    outcome = { _tag: 'success', value: await operation(archive) };
+    outcome = { _tag: "success", value: await operation(archive) };
   } catch (cause: unknown) {
-    outcome = { _tag: 'failure', cause };
+    outcome = { _tag: "failure", cause };
   }
 
   let closeFailure: { readonly cause: unknown } | null = null;
@@ -243,7 +234,7 @@ export async function withZipArchive<T>(
     closeFailure = { cause };
   }
 
-  if (outcome._tag === 'failure') throw outcome.cause;
+  if (outcome._tag === "failure") throw outcome.cause;
   if (closeFailure) throw closeFailure.cause;
   return outcome.value;
 }
@@ -264,7 +255,7 @@ class BudgetedUint8ArrayWriter extends Uint8ArrayWriter {
     } catch (cause: unknown) {
       this.failure = { cause };
       return Promise.reject(
-        cause instanceof Error ? cause : new Error('ZIP write failed.', { cause }),
+        cause instanceof Error ? cause : new Error("ZIP write failed.", { cause }),
       );
     }
   }
@@ -272,16 +263,16 @@ class BudgetedUint8ArrayWriter extends Uint8ArrayWriter {
 
 function assertReadLimits(limits: ZipArchiveReadLimits): void {
   if (!Number.isSafeInteger(limits.maxCompressedBytes) || limits.maxCompressedBytes <= 0) {
-    throw new Error('ZIP maxCompressedBytes must be a positive safe integer.');
+    throw new Error("ZIP maxCompressedBytes must be a positive safe integer.");
   }
   if (!Number.isSafeInteger(limits.maxEntries) || limits.maxEntries <= 0) {
-    throw new Error('ZIP maxEntries must be a positive safe integer.');
+    throw new Error("ZIP maxEntries must be a positive safe integer.");
   }
   if (
     !Number.isSafeInteger(limits.maxTotalUncompressedBytes) ||
     limits.maxTotalUncompressedBytes <= 0
   ) {
-    throw new Error('ZIP maxTotalUncompressedBytes must be a positive safe integer.');
+    throw new Error("ZIP maxTotalUncompressedBytes must be a positive safe integer.");
   }
 }
 
@@ -291,17 +282,17 @@ function matchesPattern(value: string, pattern: RegExp): boolean {
 }
 
 function normalizeArchivePath(value: string): string {
-  const raw = value.trim().replace(/\\/g, '/');
-  if (!raw) return '';
-  const stripped = raw.replace(/^\.\//, '');
+  const raw = value.trim().replace(/\\/g, "/");
+  if (!raw) return "";
+  const stripped = raw.replace(/^\.\//, "");
   const parts: string[] = [];
-  for (const segment of stripped.split('/')) {
-    if (!segment || segment === '.') continue;
-    if (segment === '..') {
+  for (const segment of stripped.split("/")) {
+    if (!segment || segment === ".") continue;
+    if (segment === "..") {
       parts.pop();
       continue;
     }
     parts.push(segment);
   }
-  return parts.join('/');
+  return parts.join("/");
 }

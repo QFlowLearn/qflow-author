@@ -1,18 +1,18 @@
-import { and, eq, inArray, sql } from 'drizzle-orm';
+import { and, eq, inArray, sql } from "drizzle-orm";
 
-import { db, type QflowDatabase, type QflowDatabaseTransaction } from '../db.ts';
-import { migrationBatches, migrationRuns, workflowDispatches } from '../db/schema.ts';
-import type { WorkflowTerminalDomainOutcome } from '../job_failure.ts';
-import { recordAuditEventInTransaction } from '../services/audit_logs.ts';
-import { type RequestContext, type WorkerContext, workerContext } from '../tenants.ts';
-import type { RetryableMigrationFailure, TerminalMigrationFailure } from './migration_failures.ts';
-import { migrationFailureSummary } from './migration_failures.ts';
-import { buildEmptyMigrationSummary, emptyMigrationCounts } from './migration_analysis.ts';
-import { toMigrationJsonColumn } from './migration_run_store.ts';
-import { draftApprovalColumns } from './migration_state.ts';
-import { getMigrationRun } from './migration_run_queries.ts';
-import type { MigrationRunRecord } from './migration_types.ts';
-import type { ConversionPurpose } from './migration_types.ts';
+import { db, type QflowDatabase, type QflowDatabaseTransaction } from "../db.ts";
+import { migrationBatches, migrationRuns, workflowDispatches } from "../db/schema.ts";
+import type { WorkflowTerminalDomainOutcome } from "../job_failure.ts";
+import { recordAuditEventInTransaction } from "../services/audit_logs.ts";
+import { type RequestContext, type WorkerContext, workerContext } from "../tenants.ts";
+import type { RetryableMigrationFailure, TerminalMigrationFailure } from "./migration_failures.ts";
+import { migrationFailureSummary } from "./migration_failures.ts";
+import { buildEmptyMigrationSummary, emptyMigrationCounts } from "./migration_analysis.ts";
+import { toMigrationJsonColumn } from "./migration_run_store.ts";
+import { draftApprovalColumns } from "./migration_state.ts";
+import { getMigrationRun } from "./migration_run_queries.ts";
+import type { MigrationRunRecord } from "./migration_types.ts";
+import type { ConversionPurpose } from "./migration_types.ts";
 
 /** Lease-owned migration work claimed by one worker attempt. */
 export type ClaimedMigrationRun = {
@@ -33,7 +33,7 @@ export class MigrationLeaseLostError extends Error {
 
   constructor(runId: string) {
     super(`Migration analysis lease was lost for run ${runId}.`);
-    this.name = 'MigrationLeaseLostError';
+    this.name = "MigrationLeaseLostError";
     this.runId = runId;
   }
 }
@@ -50,23 +50,24 @@ export async function claimMigrationRun(
   database: QflowDatabase = db,
 ): Promise<ClaimedMigrationRun | null> {
   return await database.transaction(async (tx) => {
-    const candidates = await tx.select({
-      id: migrationRuns.id,
-      batchId: migrationRuns.batchId,
-      tenantId: migrationRuns.tenantId,
-      userId: migrationBatches.createdBy,
-      purpose: migrationBatches.purpose,
-      status: migrationRuns.status,
-      attempts: migrationRuns.attempts,
-      maxAttempts: migrationRuns.maxAttempts,
-      leaseToken: migrationRuns.leaseToken,
-    }).from(migrationRuns)
+    const candidates = await tx
+      .select({
+        id: migrationRuns.id,
+        batchId: migrationRuns.batchId,
+        tenantId: migrationRuns.tenantId,
+        userId: migrationBatches.createdBy,
+        purpose: migrationBatches.purpose,
+        status: migrationRuns.status,
+        attempts: migrationRuns.attempts,
+        maxAttempts: migrationRuns.maxAttempts,
+        leaseToken: migrationRuns.leaseToken,
+      })
+      .from(migrationRuns)
       .innerJoin(migrationBatches, eq(migrationBatches.id, migrationRuns.batchId))
-      .where(and(
-        eq(migrationRuns.id, runId),
-        inArray(migrationRuns.status, ['queued', 'analyzing']),
-      ))
-      .for('update')
+      .where(
+        and(eq(migrationRuns.id, runId), inArray(migrationRuns.status, ["queued", "analyzing"])),
+      )
+      .for("update")
       .limit(1);
     const candidate = candidates[0];
     if (!candidate) return null;
@@ -78,10 +79,7 @@ export async function claimMigrationRun(
     });
     if (!ownsDispatch) return null;
 
-    if (
-      candidate.status === 'analyzing' &&
-      candidate.leaseToken
-    ) {
+    if (candidate.status === "analyzing" && candidate.leaseToken) {
       return claimedMigrationRun(candidate, candidate.leaseToken, workflowExecutionId);
     }
     if (candidate.attempts >= candidate.maxAttempts) {
@@ -90,19 +88,25 @@ export async function claimMigrationRun(
     }
 
     const leaseToken = crypto.randomUUID();
-    const updated = await tx.update(migrationRuns).set({
-      status: 'analyzing',
-      attempts: sql`${migrationRuns.attempts} + 1`,
-      leaseToken,
-      lastError: null,
-      startedAt: sql`now()`,
-      completedAt: null,
-      updatedAt: sql`now()`,
-    }).where(and(
-      eq(migrationRuns.id, candidate.id),
-      inArray(migrationRuns.status, ['queued', 'analyzing']),
-      sql`${migrationRuns.attempts} < ${migrationRuns.maxAttempts}`,
-    )).returning({ attempts: migrationRuns.attempts });
+    const updated = await tx
+      .update(migrationRuns)
+      .set({
+        status: "analyzing",
+        attempts: sql`${migrationRuns.attempts} + 1`,
+        leaseToken,
+        lastError: null,
+        startedAt: sql`now()`,
+        completedAt: null,
+        updatedAt: sql`now()`,
+      })
+      .where(
+        and(
+          eq(migrationRuns.id, candidate.id),
+          inArray(migrationRuns.status, ["queued", "analyzing"]),
+          sql`${migrationRuns.attempts} < ${migrationRuns.maxAttempts}`,
+        ),
+      )
+      .returning({ attempts: migrationRuns.attempts });
     const claimed = updated[0];
     if (!claimed) return null;
     return claimedMigrationRun(
@@ -121,20 +125,24 @@ export async function markMigrationRunRetry(
 ): Promise<void> {
   const message = migrationFailureSummary(failure);
   await database.transaction(async (tx) => {
-    const updated = await tx.update(migrationRuns).set({
-      status: 'queued',
-      leaseToken: null,
-      lastError: message,
-      startedAt: null,
-      completedAt: null,
-      updatedAt: sql`now()`,
-    }).where(ownedAnalyzingRun(job.id, job.leaseToken)).returning({ id: migrationRuns.id });
-    if (!updated.length && await migrationTransitionAlreadyApplied(tx, job, 'queued')) return;
+    const updated = await tx
+      .update(migrationRuns)
+      .set({
+        status: "queued",
+        leaseToken: null,
+        lastError: message,
+        startedAt: null,
+        completedAt: null,
+        updatedAt: sql`now()`,
+      })
+      .where(ownedAnalyzingRun(job.id, job.leaseToken))
+      .returning({ id: migrationRuns.id });
+    if (!updated.length && (await migrationTransitionAlreadyApplied(tx, job, "queued"))) return;
     if (!updated.length) throw new MigrationLeaseLostError(job.id);
     await recordAuditEventInTransaction(tx, {
       tenantId: job.tenantId,
       actorUserId: job.userId,
-      action: 'migration_retry_queued',
+      action: "migration_retry_queued",
       metadata: {
         batchId: job.batchId,
         runId: job.id,
@@ -153,21 +161,25 @@ export async function markMigrationRunFailed(
 ): Promise<void> {
   const message = migrationFailureSummary(failure);
   await database.transaction(async (tx) => {
-    const updated = await tx.update(migrationRuns).set({
-      status: 'failed',
-      summary: toMigrationJsonColumn(buildFailedSummary(message)),
-      leaseToken: null,
-      lastError: message,
-      startedAt: null,
-      completedAt: sql`now()`,
-      updatedAt: sql`now()`,
-    }).where(ownedAnalyzingRun(job.id, job.leaseToken)).returning({ id: migrationRuns.id });
-    if (!updated.length && await migrationTransitionAlreadyApplied(tx, job, 'failed')) return;
+    const updated = await tx
+      .update(migrationRuns)
+      .set({
+        status: "failed",
+        summary: toMigrationJsonColumn(buildFailedSummary(message)),
+        leaseToken: null,
+        lastError: message,
+        startedAt: null,
+        completedAt: sql`now()`,
+        updatedAt: sql`now()`,
+      })
+      .where(ownedAnalyzingRun(job.id, job.leaseToken))
+      .returning({ id: migrationRuns.id });
+    if (!updated.length && (await migrationTransitionAlreadyApplied(tx, job, "failed"))) return;
     if (!updated.length) throw new MigrationLeaseLostError(job.id);
     await recordAuditEventInTransaction(tx, {
       tenantId: job.tenantId,
       actorUserId: job.userId,
-      action: 'migration_analysis_failed',
+      action: "migration_analysis_failed",
       metadata: {
         batchId: job.batchId,
         runId: job.id,
@@ -185,50 +197,61 @@ export async function retryMigrationRun(
 ): Promise<MigrationRunRecord> {
   const workflowExecutionId = crypto.randomUUID();
   await db.transaction(async (tx) => {
-    await tx.update(workflowDispatches).set({
-      state: 'failed',
-      startedAt: sql`coalesce(${workflowDispatches.startedAt}, now())`,
-      completedAt: sql`now()`,
-      lastErrorCode: 'workflow_superseded_by_user_retry',
-      updatedAt: sql`now()`,
-    }).where(and(
-      eq(workflowDispatches.kind, 'source_migration'),
-      eq(workflowDispatches.jobId, runId),
-      eq(workflowDispatches.tenantId, ctx.tenantId),
-      inArray(workflowDispatches.state, ['pending', 'active']),
-    ));
-    const updated = await tx.update(migrationRuns).set({
-      status: 'queued',
-      parts: [],
-      organizationGroups: [],
-      summary: toMigrationJsonColumn(buildEmptyMigrationSummary()),
-      attempts: 0,
-      leaseToken: null,
-      lastError: null,
-      startedAt: null,
-      completedAt: null,
-      ...draftApprovalColumns(),
-      assessmentId: null,
-      committedAt: null,
-      updatedAt: sql`now()`,
-    }).where(and(
-      eq(migrationRuns.id, runId),
-      eq(migrationRuns.tenantId, ctx.tenantId),
-      eq(migrationRuns.status, 'failed'),
-    )).returning({
-      batchId: migrationRuns.batchId,
-      sourceFilename: migrationRuns.sourceFilename,
-    });
+    await tx
+      .update(workflowDispatches)
+      .set({
+        state: "failed",
+        startedAt: sql`coalesce(${workflowDispatches.startedAt}, now())`,
+        completedAt: sql`now()`,
+        lastErrorCode: "workflow_superseded_by_user_retry",
+        updatedAt: sql`now()`,
+      })
+      .where(
+        and(
+          eq(workflowDispatches.kind, "source_migration"),
+          eq(workflowDispatches.jobId, runId),
+          eq(workflowDispatches.tenantId, ctx.tenantId),
+          inArray(workflowDispatches.state, ["pending", "active"]),
+        ),
+      );
+    const updated = await tx
+      .update(migrationRuns)
+      .set({
+        status: "queued",
+        parts: [],
+        organizationGroups: [],
+        summary: toMigrationJsonColumn(buildEmptyMigrationSummary()),
+        attempts: 0,
+        leaseToken: null,
+        lastError: null,
+        startedAt: null,
+        completedAt: null,
+        ...draftApprovalColumns(),
+        assessmentId: null,
+        committedAt: null,
+        updatedAt: sql`now()`,
+      })
+      .where(
+        and(
+          eq(migrationRuns.id, runId),
+          eq(migrationRuns.tenantId, ctx.tenantId),
+          eq(migrationRuns.status, "failed"),
+        ),
+      )
+      .returning({
+        batchId: migrationRuns.batchId,
+        sourceFilename: migrationRuns.sourceFilename,
+      });
     const row = updated[0];
     if (!row) {
-      throw new Error('Only failed migration runs can be retried.');
+      throw new Error("Only failed migration runs can be retried.");
     }
     await tx.insert(workflowDispatches).values({
       id: workflowExecutionId,
-      kind: 'source_migration',
+      kind: "source_migration",
       jobId: runId,
       tenantId: ctx.tenantId,
-      state: 'pending',
+      state: "pending",
       workflowStatus: null,
       attempts: 0,
       lastErrorCode: null,
@@ -239,7 +262,7 @@ export async function retryMigrationRun(
     await recordAuditEventInTransaction(tx, {
       tenantId: ctx.tenantId,
       actorUserId: ctx.userId,
-      action: 'migration_retry_queued',
+      action: "migration_retry_queued",
       metadata: {
         batchId: row.batchId,
         runId,
@@ -249,7 +272,7 @@ export async function retryMigrationRun(
     });
   });
   const run = await getMigrationRun(ctx, runId);
-  if (!run) throw new Error('Migration run not found after retry.');
+  if (!run) throw new Error("Migration run not found after retry.");
   return run;
 }
 
@@ -261,7 +284,7 @@ export function contextForClaim(job: ClaimedMigrationRun): WorkerContext {
 function ownedAnalyzingRun(runId: string, leaseToken: string) {
   return and(
     eq(migrationRuns.id, runId),
-    eq(migrationRuns.status, 'analyzing'),
+    eq(migrationRuns.status, "analyzing"),
     eq(migrationRuns.leaseToken, leaseToken),
   );
 }
@@ -269,21 +292,23 @@ function ownedAnalyzingRun(runId: string, leaseToken: string) {
 async function migrationTransitionAlreadyApplied(
   tx: Parameters<Parameters<typeof db.transaction>[0]>[0],
   job: ClaimedMigrationRun,
-  status: 'queued' | 'failed',
+  status: "queued" | "failed",
 ): Promise<boolean> {
-  const rows = await tx.select({ id: migrationRuns.id }).from(migrationRuns).innerJoin(
-    workflowDispatches,
-    and(
-      eq(workflowDispatches.id, job.workflowExecutionId),
-      eq(workflowDispatches.kind, 'source_migration'),
-      eq(workflowDispatches.jobId, job.id),
-      eq(workflowDispatches.tenantId, job.tenantId),
-      inArray(workflowDispatches.state, ['pending', 'active']),
-    ),
-  ).where(and(
-    eq(migrationRuns.id, job.id),
-    eq(migrationRuns.status, status),
-  )).limit(1);
+  const rows = await tx
+    .select({ id: migrationRuns.id })
+    .from(migrationRuns)
+    .innerJoin(
+      workflowDispatches,
+      and(
+        eq(workflowDispatches.id, job.workflowExecutionId),
+        eq(workflowDispatches.kind, "source_migration"),
+        eq(workflowDispatches.jobId, job.id),
+        eq(workflowDispatches.tenantId, job.tenantId),
+        inArray(workflowDispatches.state, ["pending", "active"]),
+      ),
+    )
+    .where(and(eq(migrationRuns.id, job.id), eq(migrationRuns.status, status)))
+    .limit(1);
   return rows.length === 1;
 }
 
@@ -295,53 +320,60 @@ export async function settleMigrationRunAfterWorkflowTerminal(
     readonly tenantId: string;
   },
 ): Promise<WorkflowTerminalDomainOutcome> {
-  const candidates = await tx.select({
-    batchId: migrationRuns.batchId,
-    userId: migrationBatches.createdBy,
-    attempts: migrationRuns.attempts,
-    status: migrationRuns.status,
-  }).from(migrationRuns)
+  const candidates = await tx
+    .select({
+      batchId: migrationRuns.batchId,
+      userId: migrationBatches.createdBy,
+      attempts: migrationRuns.attempts,
+      status: migrationRuns.status,
+    })
+    .from(migrationRuns)
     .innerJoin(migrationBatches, eq(migrationBatches.id, migrationRuns.batchId))
-    .where(and(
-      eq(migrationRuns.id, input.runId),
-      eq(migrationRuns.tenantId, input.tenantId),
-    )).for('update').limit(1);
+    .where(and(eq(migrationRuns.id, input.runId), eq(migrationRuns.tenantId, input.tenantId)))
+    .for("update")
+    .limit(1);
   const candidate = candidates[0];
-  if (!candidate) return { _tag: 'JobMissing' };
-  if (candidate.status === 'failed') return { _tag: 'AlreadyFailed' };
-  if (candidate.status === 'analyzed' || candidate.status === 'committed') {
-    return { _tag: 'AlreadyCompleted' };
+  if (!candidate) return { _tag: "JobMissing" };
+  if (candidate.status === "failed") return { _tag: "AlreadyFailed" };
+  if (candidate.status === "analyzed" || candidate.status === "committed") {
+    return { _tag: "AlreadyCompleted" };
   }
-  if (candidate.status !== 'queued' && candidate.status !== 'analyzing') {
-    throw new Error('Persisted migration run has an invalid status.');
+  if (candidate.status !== "queued" && candidate.status !== "analyzing") {
+    throw new Error("Persisted migration run has an invalid status.");
   }
 
   const failure: RetryableMigrationFailure = {
-    _tag: 'Retryable',
-    code: 'unexpected_failure',
-    message: 'QFlowLearn could not finish source processing because an internal dependency failed.',
+    _tag: "Retryable",
+    code: "unexpected_failure",
+    message: "QFlowLearn could not finish source processing because an internal dependency failed.",
     cause: null,
   };
   const message = migrationFailureSummary(failure);
-  const updated = await tx.update(migrationRuns).set({
-    status: 'failed',
-    summary: toMigrationJsonColumn(buildFailedSummary(message)),
-    leaseToken: null,
-    lastError: message,
-    startedAt: null,
-    completedAt: sql`now()`,
-    updatedAt: sql`now()`,
-  }).where(and(
-    eq(migrationRuns.id, input.runId),
-    eq(migrationRuns.tenantId, input.tenantId),
-    inArray(migrationRuns.status, ['queued', 'analyzing']),
-  )).returning({ id: migrationRuns.id });
-  if (!updated.length) throw new Error('Migration run changed while its row lock was held.');
+  const updated = await tx
+    .update(migrationRuns)
+    .set({
+      status: "failed",
+      summary: toMigrationJsonColumn(buildFailedSummary(message)),
+      leaseToken: null,
+      lastError: message,
+      startedAt: null,
+      completedAt: sql`now()`,
+      updatedAt: sql`now()`,
+    })
+    .where(
+      and(
+        eq(migrationRuns.id, input.runId),
+        eq(migrationRuns.tenantId, input.tenantId),
+        inArray(migrationRuns.status, ["queued", "analyzing"]),
+      ),
+    )
+    .returning({ id: migrationRuns.id });
+  if (!updated.length) throw new Error("Migration run changed while its row lock was held.");
 
   await recordAuditEventInTransaction(tx, {
     tenantId: input.tenantId,
     actorUserId: candidate.userId,
-    action: 'migration_analysis_failed',
+    action: "migration_analysis_failed",
     metadata: {
       batchId: candidate.batchId,
       runId: input.runId,
@@ -349,7 +381,7 @@ export async function settleMigrationRunAfterWorkflowTerminal(
       failureCode: failure.code,
     },
   });
-  return { _tag: 'Failed' };
+  return { _tag: "Failed" };
 }
 
 async function hasOpenMigrationDispatch(
@@ -360,13 +392,19 @@ async function hasOpenMigrationDispatch(
     readonly workflowExecutionId: string;
   },
 ): Promise<boolean> {
-  const rows = await tx.select({ id: workflowDispatches.id }).from(workflowDispatches).where(and(
-    eq(workflowDispatches.id, input.workflowExecutionId),
-    eq(workflowDispatches.kind, 'source_migration'),
-    eq(workflowDispatches.jobId, input.runId),
-    eq(workflowDispatches.tenantId, input.tenantId),
-    inArray(workflowDispatches.state, ['pending', 'active']),
-  )).limit(1);
+  const rows = await tx
+    .select({ id: workflowDispatches.id })
+    .from(workflowDispatches)
+    .where(
+      and(
+        eq(workflowDispatches.id, input.workflowExecutionId),
+        eq(workflowDispatches.kind, "source_migration"),
+        eq(workflowDispatches.jobId, input.runId),
+        eq(workflowDispatches.tenantId, input.tenantId),
+        inArray(workflowDispatches.state, ["pending", "active"]),
+      ),
+    )
+    .limit(1);
   return rows.length === 1;
 }
 
@@ -381,28 +419,33 @@ async function failExhaustedMigrationRun(
   },
 ): Promise<void> {
   const failure: RetryableMigrationFailure = {
-    _tag: 'Retryable',
-    code: 'unexpected_failure',
-    message: 'QFlowLearn could not finish source processing because an internal dependency failed.',
+    _tag: "Retryable",
+    code: "unexpected_failure",
+    message: "QFlowLearn could not finish source processing because an internal dependency failed.",
     cause: null,
   };
   const message = migrationFailureSummary(failure);
-  await tx.update(migrationRuns).set({
-    status: 'failed',
-    summary: toMigrationJsonColumn(buildFailedSummary(message)),
-    leaseToken: null,
-    lastError: message,
-    startedAt: null,
-    completedAt: sql`now()`,
-    updatedAt: sql`now()`,
-  }).where(and(
-    eq(migrationRuns.id, candidate.id),
-    inArray(migrationRuns.status, ['queued', 'analyzing']),
-  ));
+  await tx
+    .update(migrationRuns)
+    .set({
+      status: "failed",
+      summary: toMigrationJsonColumn(buildFailedSummary(message)),
+      leaseToken: null,
+      lastError: message,
+      startedAt: null,
+      completedAt: sql`now()`,
+      updatedAt: sql`now()`,
+    })
+    .where(
+      and(
+        eq(migrationRuns.id, candidate.id),
+        inArray(migrationRuns.status, ["queued", "analyzing"]),
+      ),
+    );
   await recordAuditEventInTransaction(tx, {
     tenantId: candidate.tenantId,
     actorUserId: candidate.userId,
-    action: 'migration_analysis_failed',
+    action: "migration_analysis_failed",
     metadata: {
       batchId: candidate.batchId,
       runId: candidate.id,
@@ -443,11 +486,11 @@ function buildFailedSummary(message: string) {
     counts: { ...emptyMigrationCounts(), warnings: 1 },
     warningCounts: { IMPORT_FAILED: 1 },
     itemTypeCounts: {},
-    globalWarnings: [{ code: 'IMPORT_FAILED', message }],
+    globalWarnings: [{ code: "IMPORT_FAILED", message }],
   };
 }
 
 function parseConversionPurpose(value: unknown): ConversionPurpose {
-  if (value === 'recover_existing' || value === 'generate_new') return value;
-  throw new Error('Claimed migration run has an invalid conversion purpose.');
+  if (value === "recover_existing" || value === "generate_new") return value;
+  throw new Error("Claimed migration run has an invalid conversion purpose.");
 }

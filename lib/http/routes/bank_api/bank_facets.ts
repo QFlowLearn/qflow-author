@@ -1,11 +1,11 @@
-import { defineHttpRoute, type HttpRequest } from '../../route.ts';
-import { enrichmentPageServices } from '../../bank_enrichment.ts';
+import { defineHttpRoute, type HttpRequest } from "../../route.ts";
+import { enrichmentPageServices } from "../../bank_enrichment.ts";
 import {
   parseQuestionBankFilterForm,
   parseQuestionBankQuery,
   QuestionBankInputError,
-} from '../../../services/question_bank_query.ts';
-import { requireAuthContext } from '../../../tenants.ts';
+} from "../../../services/question_bank_query.ts";
+import { requireAuthContext } from "../../../tenants.ts";
 
 /** A bounded, authorized facet refresh using the question bank's exact count queries. */
 const methods = {
@@ -17,7 +17,7 @@ const methods = {
       query = parseQuestionBankQuery(submitted ?? ctx.url.searchParams);
     } catch (cause: unknown) {
       if (cause instanceof QuestionBankInputError) {
-        return Response.json({ error: 'invalid_query' }, { status: 400 });
+        return Response.json({ error: "invalid_query" }, { status: 400 });
       }
       throw cause;
     }
@@ -30,7 +30,7 @@ const methods = {
   },
 };
 
-export const bankFacetsRoute = defineHttpRoute('/api/items/facets', {
+export const bankFacetsRoute = defineHttpRoute("/api/items/facets", {
   GET: methods.GET,
   HEAD: methods.GET,
 });

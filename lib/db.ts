@@ -1,8 +1,8 @@
-import { drizzle } from 'drizzle-orm/postgres-js';
-import postgres from 'postgres';
-import { hyperdriveSocket } from './hyperdrive_socket.ts';
-import { getDatabaseConfiguration, getDatabaseUrl } from './config.ts';
-import { getRuntimeBinding, resolveRequestDatabase, type RuntimeSource } from './runtime.ts';
+import { drizzle } from "drizzle-orm/postgres-js";
+import postgres from "postgres";
+import { hyperdriveSocket } from "./hyperdrive_socket.ts";
+import { getDatabaseConfiguration, getDatabaseUrl } from "./config.ts";
+import { getRuntimeBinding, resolveRequestDatabase, type RuntimeSource } from "./runtime.ts";
 
 type DbClient = ReturnType<typeof drizzle>;
 type PostgresClient = ReturnType<typeof postgres>;
@@ -12,10 +12,10 @@ type DbCacheEntry = { db: DbClient; client: PostgresClient };
 export type QflowDatabase = DbClient;
 
 /** Transaction capability created by the application database adapter. */
-export type QflowDatabaseTransaction = Parameters<Parameters<DbClient['transaction']>[0]>[0];
+export type QflowDatabaseTransaction = Parameters<Parameters<DbClient["transaction"]>[0]>[0];
 
 /** Read operations shared by the database client and caller-owned transactions. */
-export type DbReadConnection = Pick<DbClient, 'select'>;
+export type DbReadConnection = Pick<DbClient, "select">;
 
 const dbCache = new Map<string, DbCacheEntry>();
 function createDirectPostgresDb(databaseUrl: string): DbCacheEntry {
@@ -43,12 +43,12 @@ export async function withHyperdriveDatabase<T>(
   runtime: RuntimeSource,
   operation: (database: QflowDatabase) => Promise<T>,
 ): Promise<T> {
-  if (getRuntimeBinding(runtime, 'QFLOW_DB') === undefined) {
-    throw new Error('A step-owned database requires the QFLOW_DB Hyperdrive binding.');
+  if (getRuntimeBinding(runtime, "QFLOW_DB") === undefined) {
+    throw new Error("A step-owned database requires the QFLOW_DB Hyperdrive binding.");
   }
   const configuration = getDatabaseConfiguration(runtime);
-  if (configuration._tag !== 'Hyperdrive') {
-    throw new Error('A step-owned database requires the QFLOW_DB Hyperdrive binding.');
+  if (configuration._tag !== "Hyperdrive") {
+    throw new Error("A step-owned database requires the QFLOW_DB Hyperdrive binding.");
   }
   const entry = createHyperdriveDb(configuration.url);
   try {
@@ -61,7 +61,7 @@ export async function withHyperdriveDatabase<T>(
 export function getDb(runtime?: RuntimeSource): DbClient {
   const configuration = getDatabaseConfiguration(runtime);
   const databaseUrl = configuration.url;
-  if (configuration._tag === 'Hyperdrive') {
+  if (configuration._tag === "Hyperdrive") {
     return resolveRequestDatabase(configuration.binding, () => createHyperdriveDb(databaseUrl).db);
   }
 
@@ -78,7 +78,7 @@ export const db = new Proxy({} as DbClient, {
   get(_target, prop) {
     const real = getDb();
     const value: unknown = Reflect.get(real, prop, real);
-    if (typeof value === 'function') return value.bind(real);
+    if (typeof value === "function") return value.bind(real);
     return value;
   },
 });

@@ -1,14 +1,7 @@
 {
   "extends": "./tsconfig.base.json",
   "compilerOptions": {
-    "types": [
-      "node",
-      "@cloudflare/workers-types"
-    ]
+    "types": ["node", "@cloudflare/workers-types"]
   },
-  "include": [
-    "deploy/cloudflare/**/*.ts",
-    "lib/http/virtual.d.ts",
-    "lib/print/assets.d.ts"
-  ]
+  "include": ["deploy/cloudflare/**/*.ts", "lib/http/virtual.d.ts", "lib/print/assets.d.ts"]
 }

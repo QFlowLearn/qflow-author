@@ -1,19 +1,19 @@
-import type { ImportAdapter, ImportSource, SniffResult } from './types.ts';
-import { assertImportArchivePolicy } from './archive_policy.ts';
+import type { ImportAdapter, ImportSource, SniffResult } from "./types.ts";
+import { assertImportArchivePolicy } from "./archive_policy.ts";
 import {
   DEFAULT_IMPORT_ADAPTER_KEYS,
   type ImportAdapterDescriptorKey,
-} from './adapter_descriptors.ts';
-import { examViewXmlAdapter } from './adapters/examview_xml.ts';
-import { moodleXmlAdapter } from './adapters/moodle_xml.ts';
-import { giftAdapter } from './adapters/gift.ts';
-import { aikenAdapter } from './adapters/aiken.ts';
-import { qti12Adapter } from './adapters/qti12.ts';
-import { blackboardAdapter } from './adapters/blackboard.ts';
-import { qti21Adapter } from './adapters/qti21.ts';
-import { qti3Adapter } from './adapters/qti3.ts';
-import { imsccAdapter } from './adapters/imscc.ts';
-import { respondusStandardAdapter } from './adapters/respondus_standard.ts';
+} from "./adapter_descriptors.ts";
+import { examViewXmlAdapter } from "./adapters/examview_xml.ts";
+import { moodleXmlAdapter } from "./adapters/moodle_xml.ts";
+import { giftAdapter } from "./adapters/gift.ts";
+import { aikenAdapter } from "./adapters/aiken.ts";
+import { qti12Adapter } from "./adapters/qti12.ts";
+import { blackboardAdapter } from "./adapters/blackboard.ts";
+import { qti21Adapter } from "./adapters/qti21.ts";
+import { qti3Adapter } from "./adapters/qti3.ts";
+import { imsccAdapter } from "./adapters/imscc.ts";
+import { respondusStandardAdapter } from "./adapters/respondus_standard.ts";
 
 export type ImportDetection = {
   adapter: ImportAdapter;
@@ -42,15 +42,15 @@ const ADAPTERS_BY_DESCRIPTOR: Readonly<Record<ImportAdapterDescriptorKey, Import
   aiken: aikenAdapter,
 };
 
-const DEFAULT_ADAPTERS: readonly ImportAdapter[] = DEFAULT_IMPORT_ADAPTER_KEYS.map((key) =>
-  ADAPTERS_BY_DESCRIPTOR[key]
+const DEFAULT_ADAPTERS: readonly ImportAdapter[] = DEFAULT_IMPORT_ADAPTER_KEYS.map(
+  (key) => ADAPTERS_BY_DESCRIPTOR[key],
 );
 
 export async function detectImportAdapter(
   source: ImportSource,
   adapters: readonly ImportAdapter[] = DEFAULT_ADAPTERS,
 ): Promise<ImportDetection> {
-  if (!adapters.length) throw new Error('No import adapters configured');
+  if (!adapters.length) throw new Error("No import adapters configured");
 
   const results = await inspectImportAdapters(source, adapters);
 
@@ -78,15 +78,18 @@ export async function inspectImportAdapters(
   // their existing extraction budgets; do not run ten ZIP readers concurrently.
   const native = adapters.find((adapter) => adapter === qti3Adapter);
   const nativeSniff = native ? await native.sniff(source) : null;
-  if (nativeSniff?.supported && nativeSniff.reason === 'manifest-qti3') {
+  if (nativeSniff?.supported && nativeSniff.reason === "manifest-qti3") {
     return adapters.map((adapter, index) => ({
       adapter,
       index,
-      sniff: adapter === native ? nativeSniff : {
-        supported: false,
-        confidence: 0,
-        reason: 'native-qti3-package',
-      },
+      sniff:
+        adapter === native
+          ? nativeSniff
+          : {
+              supported: false,
+              confidence: 0,
+              reason: "native-qti3-package",
+            },
     }));
   }
   await assertImportArchivePolicy(source);
@@ -98,7 +101,7 @@ export async function inspectImportAdapters(
       results.push({
         adapter,
         index,
-        sniff: { supported: false, confidence: 0, reason: 'sniff-error' },
+        sniff: { supported: false, confidence: 0, reason: "sniff-error" },
       });
     }
   }
@@ -110,8 +113,8 @@ export function resolveImportAdapter(
   ref: ImportAdapterRef,
   adapters: readonly ImportAdapter[] = DEFAULT_ADAPTERS,
 ): ImportAdapter {
-  const adapter = adapters.find((candidate) =>
-    candidate.id === ref.id && candidate.version === ref.version
+  const adapter = adapters.find(
+    (candidate) => candidate.id === ref.id && candidate.version === ref.version,
   );
   if (!adapter) throw new Error(`Import adapter ${ref.id}@${ref.version} is not configured.`);
   return adapter;
@@ -139,7 +142,7 @@ export async function inspectSelectedImportAdapter(
   const sniff = await adapter.sniff(source);
   if (!sniff.supported) {
     throw new Error(
-      `${adapter.label} did not recognize this source${sniff.reason ? ` (${sniff.reason})` : ''}.`,
+      `${adapter.label} did not recognize this source${sniff.reason ? ` (${sniff.reason})` : ""}.`,
     );
   }
   return { adapter, sniff };
@@ -149,7 +152,7 @@ function formatUnsupportedReasons(
   results: ReadonlyArray<{ readonly adapter: ImportAdapter; readonly sniff: SniffResult }>,
 ): string {
   const reasons = results.flatMap(({ adapter, sniff }) =>
-    sniff.reason === undefined ? [] : [`${adapter.id}: ${sniff.reason}`]
+    sniff.reason === undefined ? [] : [`${adapter.id}: ${sniff.reason}`],
   );
-  return reasons.join('; ') || 'no adapter recognized the source';
+  return reasons.join("; ") || "no adapter recognized the source";
 }

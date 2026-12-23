@@ -1,9 +1,9 @@
-import { defineHttpRoute, type HttpRequest } from '../../route.ts';
-import { requireAuthContext } from '../../../tenants.ts';
-import { parseOrganizationNoticeAck } from '../../../organization_notices.ts';
-import { organizationNoticeActions } from '../../../services/question_organization_notices.ts';
+import { defineHttpRoute, type HttpRequest } from "../../route.ts";
+import { requireAuthContext } from "../../../tenants.ts";
+import { parseOrganizationNoticeAck } from "../../../organization_notices.ts";
+import { organizationNoticeActions } from "../../../services/question_organization_notices.ts";
 
-const headers = { 'Cache-Control': 'no-store' };
+const headers = { "Cache-Control": "no-store" };
 const statuses = {
   forbidden: 403,
   not_found: 404,
@@ -25,10 +25,10 @@ const methods = {
     try {
       raw = await ctx.req.json();
     } catch {
-      return Response.json({ error: 'invalid_input' }, { status: 400, headers });
+      return Response.json({ error: "invalid_input" }, { status: 400, headers });
     }
     const command = parseOrganizationNoticeAck(raw);
-    if (!command) return Response.json({ error: 'invalid_input' }, { status: 400, headers });
+    if (!command) return Response.json({ error: "invalid_input" }, { status: 400, headers });
     const result = await organizationNoticeActions(ctx.runtime).acknowledge(
       requireAuthContext(ctx.state),
       command,
@@ -39,7 +39,7 @@ const methods = {
   },
 };
 
-export const organizationNoticesRoute = defineHttpRoute('/api/items/organization-notices', {
+export const organizationNoticesRoute = defineHttpRoute("/api/items/organization-notices", {
   GET: methods.GET,
   HEAD: methods.GET,
   POST: methods.POST,

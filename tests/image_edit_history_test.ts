@@ -1,11 +1,11 @@
-import { expect, test as testCase } from 'vitest';
+import { expect, test as testCase } from "vitest";
 
 import {
   createInitialImageEditState,
   imageEditStatesEqual,
   serializeImageEditState,
   setCropZoom,
-} from '../lib/client/image_edit.ts';
+} from "../lib/client/image_edit.ts";
 import {
   commitImageEditHistory,
   createImageEditHistory,
@@ -13,9 +13,9 @@ import {
   MAX_IMAGE_EDIT_HISTORY,
   redoImageEditHistory,
   undoImageEditHistory,
-} from '../lib/client/image_edit_history.ts';
+} from "../lib/client/image_edit_history.ts";
 
-testCase('image edit history supports undo, redo, and redo truncation', () => {
+testCase("image edit history supports undo, redo, and redo truncation", () => {
   const initial = createInitialImageEditState(800, 600);
   const zoomed = setCropZoom(initial, 2);
   const closer = setCropZoom(initial, 3);
@@ -32,7 +32,7 @@ testCase('image edit history supports undo, redo, and redo truncation', () => {
   expect(history.index).toStrictEqual(2);
 });
 
-testCase('image edit history retains at most fifty committed states', () => {
+testCase("image edit history retains at most fifty committed states", () => {
   const initial = createInitialImageEditState(800, 600);
   let history = createImageEditHistory(initial);
   for (let index = 0; index < 75; index += 1) {
@@ -45,7 +45,7 @@ testCase('image edit history retains at most fifty committed states', () => {
   expect(history.index).toStrictEqual(MAX_IMAGE_EDIT_HISTORY - 1);
 });
 
-testCase('image edit state equality follows the canonical serialized form', () => {
+testCase("image edit state equality follows the canonical serialized form", () => {
   const initial = createInitialImageEditState(800, 600);
   const zoomed = setCropZoom(initial, 2);
   expect(imageEditStatesEqual(initial, initial)).toStrictEqual(true);

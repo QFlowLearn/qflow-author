@@ -1,8 +1,8 @@
-import { and, eq, gt, lte, or, sql } from 'drizzle-orm';
+import { and, eq, gt, lte, or, sql } from "drizzle-orm";
 
-import { getDb } from '../db.ts';
-import { assessmentCanvasPublishAttempts } from '../db/schema.ts';
-import type { RequestContext } from '../tenants.ts';
+import { getDb } from "../db.ts";
+import { assessmentCanvasPublishAttempts } from "../db/schema.ts";
+import type { RequestContext } from "../tenants.ts";
 import {
   type ActiveCanvasPublishPhase,
   CANVAS_PUBLISH_OPERATION_POLICIES,
@@ -15,80 +15,80 @@ import {
   type CanvasPublishReceipt,
   type CanvasPublishState,
   type CanvasRemoteIdentityResolution,
-} from './canvas_publish_contract.ts';
+} from "./canvas_publish_contract.ts";
 import {
   type CanvasPublishRow,
   parseCanvasPublishRow,
   selectCanvasPublishRow,
-} from './canvas_publish_record.ts';
-import type { RuntimeSource } from '../runtime.ts';
+} from "./canvas_publish_record.ts";
+import type { RuntimeSource } from "../runtime.ts";
 import {
   type CanvasPublishPersistenceFailure,
   canvasPublishPersistenceFailure,
-} from './canvas_publish_persistence_failure.ts';
+} from "./canvas_publish_persistence_failure.ts";
 
 type CanvasPublishTransitionValues = Partial<
   Pick<
     typeof assessmentCanvasPublishAttempts.$inferInsert,
-    | 'phase'
-    | 'leaseToken'
-    | 'leaseExpiresAt'
-    | 'remoteCreationStartedAt'
-    | 'remoteMigrationId'
-    | 'remoteProgressUrl'
-    | 'remoteWorkflowState'
-    | 'failureCode'
-    | 'failureMessage'
-    | 'remoteIdentityResolution'
-    | 'remoteIdentityResolvedBy'
-    | 'remoteIdentityResolvedAt'
-    | 'receiptSchema'
-    | 'receipt'
-    | 'updatedAt'
-    | 'publishedAt'
+    | "phase"
+    | "leaseToken"
+    | "leaseExpiresAt"
+    | "remoteCreationStartedAt"
+    | "remoteMigrationId"
+    | "remoteProgressUrl"
+    | "remoteWorkflowState"
+    | "failureCode"
+    | "failureMessage"
+    | "remoteIdentityResolution"
+    | "remoteIdentityResolvedBy"
+    | "remoteIdentityResolvedAt"
+    | "receiptSchema"
+    | "receipt"
+    | "updatedAt"
+    | "publishedAt"
   >
 >;
 
 /** Result of acquiring bounded ownership for one explicit Canvas operation. */
 export type ClaimCanvasPublishAttemptResult =
   | {
-    readonly ok: true;
-    readonly leaseToken: string;
-    readonly operation: CanvasPublishOperation;
-    readonly attempt: CanvasPublishAttempt;
-  }
+      readonly ok: true;
+      readonly leaseToken: string;
+      readonly operation: CanvasPublishOperation;
+      readonly attempt: CanvasPublishAttempt;
+    }
   | {
-    readonly ok: false;
-    readonly error:
-      | { readonly _tag: 'CanvasPublishNotFound' }
-      | { readonly _tag: 'CanvasPublishBusy'; readonly attempt: CanvasPublishAttempt }
-      | { readonly _tag: 'CanvasPublishTerminal'; readonly attempt: CanvasPublishAttempt }
-      | CanvasPublishPersistenceFailure;
-  };
+      readonly ok: false;
+      readonly error:
+        | { readonly _tag: "CanvasPublishNotFound" }
+        | { readonly _tag: "CanvasPublishBusy"; readonly attempt: CanvasPublishAttempt }
+        | { readonly _tag: "CanvasPublishTerminal"; readonly attempt: CanvasPublishAttempt }
+        | CanvasPublishPersistenceFailure;
+    };
 
 /** Result of a lease-owned Canvas state transition. */
 export type UpdateCanvasPublishAttemptResult =
   | { readonly ok: true; readonly attempt: CanvasPublishAttempt }
   | {
-    readonly ok: false;
-    readonly error:
-      | {
-        readonly _tag: 'CanvasPublishLeaseLost';
-        readonly message: 'The direct Canvas publish lease expired.';
-      }
-      | CanvasPublishPersistenceFailure;
-  };
+      readonly ok: false;
+      readonly error:
+        | {
+            readonly _tag: "CanvasPublishLeaseLost";
+            readonly message: "The direct Canvas publish lease expired.";
+          }
+        | CanvasPublishPersistenceFailure;
+    };
 
 /** Result of recording the author's Canvas check for an uncertain create operation. */
 export type ResolveCanvasRemoteIdentityResult =
   | { readonly ok: true; readonly attempt: CanvasPublishAttempt }
   | {
-    readonly ok: false;
-    readonly error:
-      | { readonly _tag: 'CanvasPublishNotFound'; readonly message: string }
-      | { readonly _tag: 'CanvasRemoteIdentityNotOpen'; readonly message: string }
-      | CanvasPublishPersistenceFailure;
-  };
+      readonly ok: false;
+      readonly error:
+        | { readonly _tag: "CanvasPublishNotFound"; readonly message: string }
+        | { readonly _tag: "CanvasRemoteIdentityNotOpen"; readonly message: string }
+        | CanvasPublishPersistenceFailure;
+    };
 
 /** Claims the legal next Canvas operation or returns the current terminal/busy aggregate. */
 export async function claimCanvasPublishAttempt(
@@ -105,7 +105,7 @@ export async function claimCanvasPublishAttempt(
     if (uncertain) {
       return {
         ok: false,
-        error: { _tag: 'CanvasPublishTerminal', attempt: parseCanvasPublishRow(uncertain) },
+        error: { _tag: "CanvasPublishTerminal", attempt: parseCanvasPublishRow(uncertain) },
       };
     }
 
@@ -122,11 +122,11 @@ export async function claimCanvasPublishAttempt(
     }
 
     const existing = await selectCanvasPublishRow(db, auth, assessmentId, publishId);
-    if (!existing) return { ok: false, error: { _tag: 'CanvasPublishNotFound' } };
+    if (!existing) return { ok: false, error: { _tag: "CanvasPublishNotFound" } };
     const attempt = parseCanvasPublishRow(existing);
     return isExecutionTerminalState(attempt.state)
-      ? { ok: false, error: { _tag: 'CanvasPublishTerminal', attempt } }
-      : { ok: false, error: { _tag: 'CanvasPublishBusy', attempt } };
+      ? { ok: false, error: { _tag: "CanvasPublishTerminal", attempt } }
+      : { ok: false, error: { _tag: "CanvasPublishBusy", attempt } };
   } catch (cause: unknown) {
     return canvasPublishPersistenceFailure(cause);
   }
@@ -167,9 +167,9 @@ export async function markCanvasRemoteCreationStarted(
   return await updateLeaseOwnedAttempt(
     auth,
     input,
-    'claiming-create',
+    "claiming-create",
     {
-      phase: 'creating',
+      phase: "creating",
       remoteCreationStartedAt: input.startedAt,
       leaseExpiresAt: new Date(input.startedAt.valueOf() + input.leaseDurationMs),
       updatedAt: input.startedAt,
@@ -194,9 +194,9 @@ export async function recordCanvasRemoteMigration(
   return await updateLeaseOwnedAttempt(
     auth,
     input,
-    'creating',
+    "creating",
     {
-      phase: 'uploading',
+      phase: "uploading",
       remoteMigrationId: input.contentMigrationId,
       remoteProgressUrl: input.progressUrl,
       remoteWorkflowState: input.workflowState,
@@ -214,7 +214,7 @@ export async function refreshCanvasUploadingMigration(
   input: CanvasLeaseIdentity & CanvasRemoteUpdate,
   runtime?: RuntimeSource,
 ): Promise<UpdateCanvasPublishAttemptResult> {
-  return await updateRemote(auth, input, 'uploading', 'uploading', runtime);
+  return await updateRemote(auth, input, "uploading", "uploading", runtime);
 }
 
 /** Advances a confirmed package upload to read-only progress observation. */
@@ -226,9 +226,9 @@ export async function markCanvasUploadAccepted(
   return await updateLeaseOwnedAttempt(
     auth,
     input,
-    'uploading',
+    "uploading",
     {
-      phase: 'observing',
+      phase: "observing",
       leaseExpiresAt: new Date(input.updatedAt.valueOf() + input.leaseDurationMs),
       updatedAt: input.updatedAt,
     },
@@ -243,14 +243,14 @@ export async function refreshCanvasObservedMigration(
   input: CanvasLeaseIdentity & CanvasRemoteUpdate,
   runtime?: RuntimeSource,
 ): Promise<UpdateCanvasPublishAttemptResult> {
-  return await updateRemote(auth, input, 'observing', 'observing', runtime);
+  return await updateRemote(auth, input, "observing", "observing", runtime);
 }
 
 /** Releases observation ownership after Canvas reports queued or running. */
 export async function markCanvasPublishProcessing(
   auth: RequestContext,
   input: CanvasLeaseIdentity & {
-    readonly workflowState: 'queued' | 'running';
+    readonly workflowState: "queued" | "running";
     readonly updatedAt: Date;
   },
   runtime?: RuntimeSource,
@@ -258,9 +258,9 @@ export async function markCanvasPublishProcessing(
   return await updateLeaseOwnedAttempt(
     auth,
     input,
-    'observing',
+    "observing",
     {
-      phase: 'processing',
+      phase: "processing",
       leaseToken: null,
       leaseExpiresAt: null,
       remoteWorkflowState: input.workflowState,
@@ -284,7 +284,7 @@ export async function markCanvasPublishRetryable(
 ): Promise<UpdateCanvasPublishAttemptResult> {
   const transition = canvasPublishOperationPolicy(input.resumeFrom);
   if (!transition.ownedPhases.includes(input.phase)) {
-    throw new Error('Canvas retry phase does not belong to the requested operation.');
+    throw new Error("Canvas retry phase does not belong to the requested operation.");
   }
   return await updateLeaseOwnedAttempt(
     auth,
@@ -296,7 +296,7 @@ export async function markCanvasPublishRetryable(
       leaseExpiresAt: null,
       failureCode: input.failure.code,
       failureMessage: input.failure.message,
-      remoteCreationStartedAt: input.resumeFrom === 'Create' ? null : undefined,
+      remoteCreationStartedAt: input.resumeFrom === "Create" ? null : undefined,
       updatedAt: input.updatedAt,
     },
     runtime,
@@ -319,7 +319,7 @@ export async function markCanvasPublishFailed(
     input,
     input.phase,
     {
-      phase: 'failed',
+      phase: "failed",
       leaseToken: null,
       leaseExpiresAt: null,
       failureCode: input.failure.code,
@@ -343,9 +343,9 @@ export async function markCanvasRemoteIdentityUnknown(
   return await updateLeaseOwnedAttempt(
     auth,
     input,
-    'creating',
+    "creating",
     {
-      phase: 'remote-identity-unknown',
+      phase: "remote-identity-unknown",
       leaseToken: null,
       leaseExpiresAt: null,
       failureCode: input.failure.code,
@@ -363,43 +363,50 @@ export async function resolveCanvasRemoteIdentity(
   input: {
     readonly assessmentId: string;
     readonly publishId: CanvasPublishId;
-    readonly outcome: CanvasRemoteIdentityResolution['outcome'];
+    readonly outcome: CanvasRemoteIdentityResolution["outcome"];
     readonly resolvedAt: Date;
   },
   runtime?: RuntimeSource,
 ): Promise<ResolveCanvasRemoteIdentityResult> {
   try {
     const db = getDb(runtime);
-    const rows = await db.update(assessmentCanvasPublishAttempts).set({
-      phase: 'remote-identity-resolved',
-      remoteIdentityResolution: input.outcome,
-      remoteIdentityResolvedBy: auth.userId,
-      remoteIdentityResolvedAt: input.resolvedAt,
-      updatedAt: input.resolvedAt,
-    }).where(and(
-      eq(assessmentCanvasPublishAttempts.id, input.publishId),
-      eq(assessmentCanvasPublishAttempts.tenantId, auth.tenantId),
-      eq(assessmentCanvasPublishAttempts.assessmentId, input.assessmentId),
-      eq(assessmentCanvasPublishAttempts.phase, 'remote-identity-unknown'),
-    )).returning();
+    const rows = await db
+      .update(assessmentCanvasPublishAttempts)
+      .set({
+        phase: "remote-identity-resolved",
+        remoteIdentityResolution: input.outcome,
+        remoteIdentityResolvedBy: auth.userId,
+        remoteIdentityResolvedAt: input.resolvedAt,
+        updatedAt: input.resolvedAt,
+      })
+      .where(
+        and(
+          eq(assessmentCanvasPublishAttempts.id, input.publishId),
+          eq(assessmentCanvasPublishAttempts.tenantId, auth.tenantId),
+          eq(assessmentCanvasPublishAttempts.assessmentId, input.assessmentId),
+          eq(assessmentCanvasPublishAttempts.phase, "remote-identity-unknown"),
+        ),
+      )
+      .returning();
     if (rows[0]) return { ok: true, attempt: parseCanvasPublishRow(rows[0]) };
 
     const existing = await selectCanvasPublishRow(db, auth, input.assessmentId, input.publishId);
     if (!existing) {
       return {
         ok: false,
-        error: { _tag: 'CanvasPublishNotFound', message: 'Canvas publish not found.' },
+        error: { _tag: "CanvasPublishNotFound", message: "Canvas publish not found." },
       };
     }
     if (
-      existing.phase === 'remote-identity-resolved' &&
+      existing.phase === "remote-identity-resolved" &&
       existing.remoteIdentityResolution === input.outcome
-    ) return { ok: true, attempt: parseCanvasPublishRow(existing) };
+    )
+      return { ok: true, attempt: parseCanvasPublishRow(existing) };
     return {
       ok: false,
       error: {
-        _tag: 'CanvasRemoteIdentityNotOpen',
-        message: 'This Canvas publish no longer needs an uncertain-import decision.',
+        _tag: "CanvasRemoteIdentityNotOpen",
+        message: "This Canvas publish no longer needs an uncertain-import decision.",
       },
     };
   } catch (cause: unknown) {
@@ -419,12 +426,12 @@ export async function markCanvasPublishCompleted(
   return await updateLeaseOwnedAttempt(
     auth,
     input,
-    'observing',
+    "observing",
     {
-      phase: 'published',
+      phase: "published",
       leaseToken: null,
       leaseExpiresAt: null,
-      remoteWorkflowState: 'completed',
+      remoteWorkflowState: "completed",
       receiptSchema: input.receipt.schema,
       receipt: JSON.stringify(input.receipt),
       failureCode: null,
@@ -494,9 +501,11 @@ async function updateLeaseOwnedAttempt(
     if (requireUnexpiredAt) {
       conditions.push(gt(assessmentCanvasPublishAttempts.leaseExpiresAt, requireUnexpiredAt));
     }
-    const rows = await getDb(runtime).update(assessmentCanvasPublishAttempts).set(values).where(
-      and(...conditions),
-    ).returning();
+    const rows = await getDb(runtime)
+      .update(assessmentCanvasPublishAttempts)
+      .set(values)
+      .where(and(...conditions))
+      .returning();
     return rows[0] ? { ok: true, attempt: parseCanvasPublishRow(rows[0]) } : leaseLost();
   } catch (cause: unknown) {
     return canvasPublishPersistenceFailure(cause);
@@ -510,21 +519,27 @@ async function markExpiredCreateUnknown(
   publishId: CanvasPublishId,
   now: Date,
 ): Promise<CanvasPublishRow | null> {
-  const rows = await db.update(assessmentCanvasPublishAttempts).set({
-    phase: 'remote-identity-unknown',
-    leaseToken: null,
-    leaseExpiresAt: null,
-    failureCode: 'CanvasRemoteIdentityUnknown',
-    failureMessage:
-      'Canvas may have created the import, but QFlowLearn did not receive its ID. Check the course before starting a new publish.',
-    updatedAt: now,
-  }).where(and(
-    eq(assessmentCanvasPublishAttempts.id, publishId),
-    eq(assessmentCanvasPublishAttempts.tenantId, auth.tenantId),
-    eq(assessmentCanvasPublishAttempts.assessmentId, assessmentId),
-    eq(assessmentCanvasPublishAttempts.phase, 'creating'),
-    lte(assessmentCanvasPublishAttempts.leaseExpiresAt, now),
-  )).returning();
+  const rows = await db
+    .update(assessmentCanvasPublishAttempts)
+    .set({
+      phase: "remote-identity-unknown",
+      leaseToken: null,
+      leaseExpiresAt: null,
+      failureCode: "CanvasRemoteIdentityUnknown",
+      failureMessage:
+        "Canvas may have created the import, but QFlowLearn did not receive its ID. Check the course before starting a new publish.",
+      updatedAt: now,
+    })
+    .where(
+      and(
+        eq(assessmentCanvasPublishAttempts.id, publishId),
+        eq(assessmentCanvasPublishAttempts.tenantId, auth.tenantId),
+        eq(assessmentCanvasPublishAttempts.assessmentId, assessmentId),
+        eq(assessmentCanvasPublishAttempts.phase, "creating"),
+        lte(assessmentCanvasPublishAttempts.leaseExpiresAt, now),
+      ),
+    )
+    .returning();
   return rows[0] ?? null;
 }
 
@@ -543,29 +558,35 @@ async function claimPhase(
     readonly now: Date;
   },
 ): Promise<CanvasPublishRow | null> {
-  const rows = await db.update(assessmentCanvasPublishAttempts).set({
-    phase: input.policy.activePhase,
-    attemptCount: sql`${assessmentCanvasPublishAttempts.attemptCount} + 1`,
-    leaseToken: input.leaseToken,
-    leaseExpiresAt: input.leaseExpiresAt,
-    failureCode: null,
-    failureMessage: null,
-    updatedAt: input.now,
-  }).where(and(
-    eq(assessmentCanvasPublishAttempts.id, publishId),
-    eq(assessmentCanvasPublishAttempts.tenantId, auth.tenantId),
-    eq(assessmentCanvasPublishAttempts.assessmentId, assessmentId),
-    or(
-      ...input.policy.sourcePhases.map((phase) =>
-        phase === input.policy.activePhase
-          ? and(
-            eq(assessmentCanvasPublishAttempts.phase, phase),
-            lte(assessmentCanvasPublishAttempts.leaseExpiresAt, input.now),
-          )
-          : eq(assessmentCanvasPublishAttempts.phase, phase)
+  const rows = await db
+    .update(assessmentCanvasPublishAttempts)
+    .set({
+      phase: input.policy.activePhase,
+      attemptCount: sql`${assessmentCanvasPublishAttempts.attemptCount} + 1`,
+      leaseToken: input.leaseToken,
+      leaseExpiresAt: input.leaseExpiresAt,
+      failureCode: null,
+      failureMessage: null,
+      updatedAt: input.now,
+    })
+    .where(
+      and(
+        eq(assessmentCanvasPublishAttempts.id, publishId),
+        eq(assessmentCanvasPublishAttempts.tenantId, auth.tenantId),
+        eq(assessmentCanvasPublishAttempts.assessmentId, assessmentId),
+        or(
+          ...input.policy.sourcePhases.map((phase) =>
+            phase === input.policy.activePhase
+              ? and(
+                  eq(assessmentCanvasPublishAttempts.phase, phase),
+                  lte(assessmentCanvasPublishAttempts.leaseExpiresAt, input.now),
+                )
+              : eq(assessmentCanvasPublishAttempts.phase, phase),
+          ),
+        ),
       ),
-    ),
-  )).returning();
+    )
+    .returning();
   return rows[0] ?? null;
 }
 
@@ -578,18 +599,20 @@ function claimed(
 }
 
 function isExecutionTerminalState(state: CanvasPublishState): boolean {
-  return state._tag === 'Published' ||
-    state._tag === 'Failed' ||
-    state._tag === 'RemoteIdentityResolved' ||
-    state._tag === 'RemoteIdentityUnknown';
+  return (
+    state._tag === "Published" ||
+    state._tag === "Failed" ||
+    state._tag === "RemoteIdentityResolved" ||
+    state._tag === "RemoteIdentityUnknown"
+  );
 }
 
 function leaseLost(): UpdateCanvasPublishAttemptResult {
   return {
     ok: false,
     error: {
-      _tag: 'CanvasPublishLeaseLost',
-      message: 'The direct Canvas publish lease expired.',
+      _tag: "CanvasPublishLeaseLost",
+      message: "The direct Canvas publish lease expired.",
     },
   };
 }

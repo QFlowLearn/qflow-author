@@ -1,9 +1,9 @@
-import { organizationGroupsFromParts } from '../organization_groups.ts';
-import { sanitizeBodyHtml } from '../../sanitize.ts';
-import { normalizeQtiIdentifier } from '../../qti_identifiers.ts';
-import { xmlEscape } from '../../xml.ts';
-import { IMPORT_ADAPTER_DESCRIPTORS } from '../adapter_descriptors.ts';
-import { buildImportedItem } from '../imported_item_qti.ts';
+import { organizationGroupsFromParts } from "../organization_groups.ts";
+import { sanitizeBodyHtml } from "../../sanitize.ts";
+import { normalizeQtiIdentifier } from "../../qti_identifiers.ts";
+import { xmlEscape } from "../../xml.ts";
+import { IMPORT_ADAPTER_DESCRIPTORS } from "../adapter_descriptors.ts";
+import { buildImportedItem } from "../imported_item_qti.ts";
 import type {
   ImportAdapter,
   ImportedItem,
@@ -12,7 +12,7 @@ import type {
   ImportResult,
   ImportSource,
   SniffResult,
-} from '../types.ts';
+} from "../types.ts";
 
 const CHOICE_RE = /^\s*([A-Z])[\.)]\s+(.+)$/m;
 const ANSWER_RE = /^\s*ANSWER\s*:\s*([A-Z])\s*$/m;
@@ -28,15 +28,15 @@ function sniffAiken(source: ImportSource): Promise<SniffResult> {
   const hasChoice = CHOICE_RE.test(preview);
   const hasAnswer = ANSWER_RE.test(preview);
   if (!hasChoice || !hasAnswer) {
-    return Promise.resolve({ supported: false, confidence: 0, reason: 'no-aiken-pattern' });
+    return Promise.resolve({ supported: false, confidence: 0, reason: "no-aiken-pattern" });
   }
 
-  const filename = (source.filename ?? '').toLowerCase();
-  const extBoost = filename.endsWith('.aiken') ? 0.25 : filename.endsWith('.txt') ? 0.1 : 0;
+  const filename = (source.filename ?? "").toLowerCase();
+  const extBoost = filename.endsWith(".aiken") ? 0.25 : filename.endsWith(".txt") ? 0.1 : 0;
   return Promise.resolve({
     supported: true,
     confidence: Math.min(0.55 + extBoost, 0.9),
-    reason: 'aiken-markers',
+    reason: "aiken-markers",
   });
 }
 
@@ -44,7 +44,7 @@ function parseAiken(source: ImportSource): Promise<ImportResult> {
   const text = decodeUtf8Strict(source.bytes);
   const questions = parseQuestions(text);
   if (!questions.length) {
-    throw new Error('No Aiken questions found.');
+    throw new Error("No Aiken questions found.");
   }
 
   const usedIds = new Set<string>();
@@ -55,7 +55,7 @@ function parseAiken(source: ImportSource): Promise<ImportResult> {
     const baseIdentifier = normalizeQtiIdentifier(question.prompt, `ITEM_${index + 1}`);
     const identifier = uniqueIdentifier(baseIdentifier, usedIds);
     const draft = {
-      type: 'single_select' as const,
+      type: "single_select" as const,
       title: question.prompt,
       bodyHtml: toBodyHtml(question.prompt),
       choices: question.choices.map((choice) => ({
@@ -67,7 +67,7 @@ function parseAiken(source: ImportSource): Promise<ImportResult> {
     };
 
     const item = buildImportedItem({
-      sourceFormat: 'aiken',
+      sourceFormat: "aiken",
       draft,
       href: `${identifier}.xml`,
       identifier,
@@ -80,14 +80,14 @@ function parseAiken(source: ImportSource): Promise<ImportResult> {
 
   const parts: ImportedPart[] = [
     {
-      id: 'part-1',
-      title: 'Part 1',
+      id: "part-1",
+      title: "Part 1",
       placements,
     },
   ];
 
   return Promise.resolve({
-    title: 'Imported Aiken Quiz',
+    title: "Imported Aiken Quiz",
     parts,
     organizationGroups: organizationGroupsFromParts(parts),
     items,
@@ -107,7 +107,7 @@ type ParsedQuestion = {
 };
 
 function parseQuestions(raw: string): ParsedQuestion[] {
-  const lines = raw.replace(/\r\n?/g, '\n').split('\n');
+  const lines = raw.replace(/\r\n?/g, "\n").split("\n");
   const questions: ParsedQuestion[] = [];
   let index = 0;
 
@@ -167,7 +167,7 @@ function parseQuestions(raw: string): ParsedQuestion[] {
 
     const correctLetter = answerMatch[1].toUpperCase();
     if (!choices.some((choice) => choice.letter === correctLetter)) {
-      const available = choices.map((choice) => choice.letter).join(', ');
+      const available = choices.map((choice) => choice.letter).join(", ");
       throw new Error(
         `Invalid Aiken format at line ${
           index + 1
@@ -196,9 +196,9 @@ function uniqueIdentifier(base: string, seen: Set<string>): string {
 }
 
 function toBodyHtml(text: string): string {
-  const trimmed = (text ?? '').trim();
-  if (!trimmed) return '<p></p>';
-  return sanitizeBodyHtml(`<p>${xmlEscape(trimmed)}</p>`) || '<p></p>';
+  const trimmed = (text ?? "").trim();
+  if (!trimmed) return "<p></p>";
+  return sanitizeBodyHtml(`<p>${xmlEscape(trimmed)}</p>`) || "<p></p>";
 }
 
 function isBlank(line: string | undefined): boolean {
@@ -207,9 +207,9 @@ function isBlank(line: string | undefined): boolean {
 
 function decodeUtf8Strict(bytes: Uint8Array): string {
   try {
-    return new TextDecoder('utf-8', { fatal: true }).decode(bytes);
+    return new TextDecoder("utf-8", { fatal: true }).decode(bytes);
   } catch (_err) {
-    throw new Error('Aiken import expects UTF-8 encoded text.');
+    throw new Error("Aiken import expects UTF-8 encoded text.");
   }
 }
 

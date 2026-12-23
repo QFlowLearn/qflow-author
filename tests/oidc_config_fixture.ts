@@ -1,9 +1,9 @@
-import { encodeBase64Url } from '../lib/base64.ts';
-import { encryptCredential } from '../lib/credential_cipher.ts';
-import { db } from '../lib/db.ts';
-import { oidcTenantConfigs } from '../lib/db/schema.ts';
-import type { OidcProviderId } from '../lib/oidc_provider.ts';
-import { redact } from '../lib/redacted.ts';
+import { encodeBase64Url } from "../lib/base64.ts";
+import { encryptCredential } from "../lib/credential_cipher.ts";
+import { db } from "../lib/db.ts";
+import { oidcTenantConfigs } from "../lib/db/schema.ts";
+import type { OidcProviderId } from "../lib/oidc_provider.ts";
+import { redact } from "../lib/redacted.ts";
 
 /** Runtime with a deterministic credential key reserved for OIDC tests. */
 export function oidcTestRuntime() {
@@ -27,7 +27,7 @@ export async function seedOidcConfig(input: {
     oidcTestRuntime(),
     redact(input.clientSecret),
     {
-      purpose: 'oidc-client-secret',
+      purpose: "oidc-client-secret",
       tenantId: input.tenantId,
       provider: input.provider,
     },

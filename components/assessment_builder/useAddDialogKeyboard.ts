@@ -1,6 +1,6 @@
-import { useEffect } from 'preact/hooks';
-import type { QuestionTypeId } from '../../lib/types/registry.ts';
-import { AUTHORABLE_QUESTION_TYPES } from '../../lib/authoring/question_type_catalog.ts';
+import { useEffect } from "preact/hooks";
+import type { QuestionTypeId } from "../../lib/types/registry.ts";
+import { AUTHORABLE_QUESTION_TYPES } from "../../lib/authoring/question_type_catalog.ts";
 
 /** Registers the add-question keyboard shortcuts while the builder is active. */
 export function useAddDialogKeyboard(
@@ -14,21 +14,23 @@ export function useAddDialogKeyboard(
     function onKey(e: KeyboardEvent) {
       const target = e.target instanceof HTMLElement ? e.target : null;
       const tag = target?.tagName.toLowerCase();
-      if (open && target?.closest('[data-library-picker]')) return;
+      if (open && target?.closest("[data-library-picker]")) return;
       if (
-        tag === 'input' || tag === 'textarea' || tag === 'select' ||
+        tag === "input" ||
+        tag === "textarea" ||
+        tag === "select" ||
         target?.isContentEditable === true ||
         (e as KeyboardEvent & { isComposing?: boolean }).isComposing
       ) {
         return;
       }
-      if (e.key === 'n' || e.key === 'N') {
+      if (e.key === "n" || e.key === "N") {
         setOpen((s) => !s);
         e.preventDefault();
         return;
       }
       if (!open) return;
-      if (e.key === 'Escape') {
+      if (e.key === "Escape") {
         setOpen(false);
         return;
       }
@@ -37,7 +39,7 @@ export function useAddDialogKeyboard(
         onChooseType(AUTHORABLE_QUESTION_TYPES[idx].id);
       }
     }
-    globalThis.addEventListener('keydown', onKey as EventListener);
-    return () => globalThis.removeEventListener('keydown', onKey as EventListener);
+    globalThis.addEventListener("keydown", onKey as EventListener);
+    return () => globalThis.removeEventListener("keydown", onKey as EventListener);
   }, [open, onChooseType, setOpen, enabled]);
 }

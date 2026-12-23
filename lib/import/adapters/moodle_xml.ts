@@ -1,12 +1,12 @@
-import { importStandaloneHtml } from './standalone_html.ts';
-import { organizationGroupsFromParts } from '../organization_groups.ts';
-import { parseQuestionTags } from '../../question_tags.ts';
-import { findChildByLocalName, findChildrenByLocalName } from '../xml_dom.ts';
-import { categoryParts } from '../category_parts.ts';
-import { normalizeQtiIdentifier } from '../../qti_identifiers.ts';
-import { IMPORT_ADAPTER_DESCRIPTORS } from '../adapter_descriptors.ts';
-import { buildImportedItem } from '../imported_item_qti.ts';
-import { attr, childElements, findDescendantByLocalName, localName, parseXml } from '../xml_dom.ts';
+import { importStandaloneHtml } from "./standalone_html.ts";
+import { organizationGroupsFromParts } from "../organization_groups.ts";
+import { parseQuestionTags } from "../../question_tags.ts";
+import { findChildByLocalName, findChildrenByLocalName } from "../xml_dom.ts";
+import { categoryParts } from "../category_parts.ts";
+import { normalizeQtiIdentifier } from "../../qti_identifiers.ts";
+import { IMPORT_ADAPTER_DESCRIPTORS } from "../adapter_descriptors.ts";
+import { buildImportedItem } from "../imported_item_qti.ts";
+import { attr, childElements, findDescendantByLocalName, localName, parseXml } from "../xml_dom.ts";
 import type {
   ImportAdapter,
   ImportedAsset,
@@ -16,7 +16,7 @@ import type {
   ImportSource,
   ImportWarning,
   SniffResult,
-} from '../types.ts';
+} from "../types.ts";
 import {
   extractMoodleFiles,
   normalizeMoodleCategoryTag,
@@ -25,10 +25,10 @@ import {
   readMoodleRawText,
   readMoodleTextContent,
   uniqueMoodleIdentifier,
-} from './moodle_xml_content.ts';
-import { readMoodleFeedback } from './moodle_xml_feedback.ts';
-import { applyMoodlePoints } from './moodle_xml_scoring.ts';
-import { MOODLE_QUESTION_HANDLERS } from './moodle_xml_questions.ts';
+} from "./moodle_xml_content.ts";
+import { readMoodleFeedback } from "./moodle_xml_feedback.ts";
+import { applyMoodlePoints } from "./moodle_xml_scoring.ts";
+import { MOODLE_QUESTION_HANDLERS } from "./moodle_xml_questions.ts";
 
 export const moodleXmlAdapter: ImportAdapter = {
   ...IMPORT_ADAPTER_DESCRIPTORS.moodleXml,
@@ -39,16 +39,16 @@ export const moodleXmlAdapter: ImportAdapter = {
 function sniffMoodleXml(source: ImportSource): Promise<SniffResult> {
   const preview = new TextDecoder().decode(source.bytes.slice(0, 4096));
   if (/<quiz[\s>]/i.test(preview) && /<question[\s>]/i.test(preview)) {
-    return Promise.resolve({ supported: true, confidence: 0.7, reason: 'moodle-quiz-root' });
+    return Promise.resolve({ supported: true, confidence: 0.7, reason: "moodle-quiz-root" });
   }
-  return Promise.resolve({ supported: false, confidence: 0, reason: 'no-moodle-quiz' });
+  return Promise.resolve({ supported: false, confidence: 0, reason: "no-moodle-quiz" });
 }
 
 function parseMoodleXml(source: ImportSource): Promise<ImportResult> {
-  const doc = parseXml(new TextDecoder().decode(source.bytes), 'moodle');
+  const doc = parseXml(new TextDecoder().decode(source.bytes), "moodle");
   const root = doc.documentElement;
-  if (!root || localName(root) !== 'quiz') {
-    throw new Error('Root element is not <quiz>');
+  if (!root || localName(root) !== "quiz") {
+    throw new Error("Root element is not <quiz>");
   }
 
   const warnings: ImportWarning[] = [];
@@ -58,16 +58,16 @@ function parseMoodleXml(source: ImportSource): Promise<ImportResult> {
   const seenIds = new Set<string>();
   let currentCategory: string | null = null;
 
-  const questionElements = childElements(root).filter((element) =>
-    localName(element) === 'question'
+  const questionElements = childElements(root).filter(
+    (element) => localName(element) === "question",
   );
   questionElements.forEach((questionElement, index) => {
-    const type = (attr(questionElement, 'type') ?? '').toLowerCase();
+    const type = (attr(questionElement, "type") ?? "").toLowerCase();
     if (!type) return;
 
-    if (type === 'category') {
+    if (type === "category") {
       const categoryText = readMoodleTextContent(
-        findDescendantByLocalName(questionElement, 'category'),
+        findDescendantByLocalName(questionElement, "category"),
       );
       currentCategory = categoryText.trim() || null;
       return;
@@ -82,8 +82,8 @@ function parseMoodleXml(source: ImportSource): Promise<ImportResult> {
     const files = extractMoodleFiles(questionElement, identifier, itemWarnings);
     assets.push(...files.assets);
 
-    const questionTextElement = findDescendantByLocalName(questionElement, 'questiontext');
-    if (type === 'description') {
+    const questionTextElement = findDescendantByLocalName(questionElement, "questiontext");
+    if (type === "description") {
       const passage = importStandaloneHtml(
         readMoodleBodyHtml(questionTextElement, files.context),
         `${identifier}.xml`,
@@ -92,11 +92,10 @@ function parseMoodleXml(source: ImportSource): Promise<ImportResult> {
         categorized.push({ category: currentCategory, placement: { content } });
       }
       itemWarnings.push({
-        code: 'LMS_CONTENT_REVIEW',
-        message:
-          `Description "${title}" is retained as ordered unscored text and images. Formatting is simplified. ${
-            passage.omissions.join(' ')
-          }`,
+        code: "LMS_CONTENT_REVIEW",
+        message: `Description "${title}" is retained as ordered unscored text and images. Formatting is simplified. ${passage.omissions.join(
+          " ",
+        )}`,
       });
       warnings.push(...itemWarnings.map((warning) => ({ ...warning, path: `${identifier}.xml` })));
       return;
@@ -104,35 +103,39 @@ function parseMoodleXml(source: ImportSource): Promise<ImportResult> {
     const handler = MOODLE_QUESTION_HANDLERS[type];
     if (!handler) {
       itemWarnings.push({
-        code: 'UNSUPPORTED_MOODLE_TYPE',
+        code: "UNSUPPORTED_MOODLE_TYPE",
         message: `Unsupported Moodle question type: ${type}`,
         path: `${identifier}.xml`,
       });
     }
 
     const explicitTags = findChildrenByLocalName(
-      findChildByLocalName(questionElement, 'tags'),
-      'tag',
-    ).map((tag) => findChildByLocalName(tag, 'text')?.textContent ?? '');
+      findChildByLocalName(questionElement, "tags"),
+      "tag",
+    ).map((tag) => findChildByLocalName(tag, "text")?.textContent ?? "");
     const tags = parseQuestionTags([
       ...(currentCategory ? [normalizeMoodleCategoryTag(currentCategory)] : []),
       ...explicitTags,
     ]);
     const draft = handler
-      ? handler(questionElement, {
-        title,
-        identifier,
-        ...(tags.length ? { tags } : {}),
-        bodyHtml: readMoodleBodyHtml(questionTextElement, files.context),
-        assetMap: files.context,
-      }, itemWarnings)
+      ? handler(
+          questionElement,
+          {
+            title,
+            identifier,
+            ...(tags.length ? { tags } : {}),
+            bodyHtml: readMoodleBodyHtml(questionTextElement, files.context),
+            assetMap: files.context,
+          },
+          itemWarnings,
+        )
       : {
-        type: 'extended_text' as const,
-        externalScored: 'human' as const,
-        title,
-        bodyHtml: readMoodleBodyHtml(questionTextElement, files.context),
-        tags,
-      };
+          type: "extended_text" as const,
+          externalScored: "human" as const,
+          title,
+          bodyHtml: readMoodleBodyHtml(questionTextElement, files.context),
+          tags,
+        };
     applyMoodlePoints(draft, questionElement, itemWarnings);
     const feedback = readMoodleFeedback(draft.type, questionElement, files.context, itemWarnings);
     const { sourceEvidence } = feedback;
@@ -143,7 +146,7 @@ function parseMoodleXml(source: ImportSource): Promise<ImportResult> {
         ...draft,
         ...(feedback.answerFeedback ? { answerFeedback: feedback.answerFeedback } : {}),
       },
-      sourceFormat: 'moodle',
+      sourceFormat: "moodle",
       ...(sourceEvidence.length ? { sourceEvidence } : {}),
       identifier,
       title,
@@ -155,11 +158,11 @@ function parseMoodleXml(source: ImportSource): Promise<ImportResult> {
   });
 
   if (!items.length && !categorized.length) {
-    throw new Error('No Moodle questions could be imported');
+    throw new Error("No Moodle questions could be imported");
   }
 
   return categoryParts(categorized).then((parts) => ({
-    title: 'Imported Moodle Quiz',
+    title: "Imported Moodle Quiz",
     parts,
     organizationGroups: organizationGroupsFromParts(parts),
     items,

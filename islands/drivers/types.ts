@@ -1,9 +1,9 @@
-import type { ComponentChildren, VNode } from 'preact';
-import type { Draft } from '../../lib/types/draft.ts';
-import type { FieldKey } from '../../lib/validation_fields.ts';
-import type { DraftListKeyFor, DraftListUpdaterFor } from './draft_list_field.ts';
-import type { TextEntryBlankInput } from '../RichTextEditor.tsx';
-import type { DriverSettingsValues } from './right_rail/settings_contract.ts';
+import type { ComponentChildren, VNode } from "preact";
+import type { Draft } from "../../lib/types/draft.ts";
+import type { FieldKey } from "../../lib/validation_fields.ts";
+import type { DraftListKeyFor, DraftListUpdaterFor } from "./draft_list_field.ts";
+import type { TextEntryBlankInput } from "../RichTextEditor.tsx";
+import type { DriverSettingsValues } from "./right_rail/settings_contract.ts";
 
 export type Choice = {
   id: string;
@@ -38,10 +38,7 @@ export type DriverEditorShell<D extends object = Draft> = CommonContentProps & {
       insertTextEntryBlank?: (blank: TextEntryBlankInput) => void;
     } | null;
   };
-  setDraftField?: <K extends keyof D>(
-    key: K,
-    value: D[K] | ((prev: D[K]) => D[K]),
-  ) => void;
+  setDraftField?: <K extends keyof D>(key: K, value: D[K] | ((prev: D[K]) => D[K])) => void;
   setDraftListField?: <K extends DraftListKeyFor<D>>(
     key: K,
     value: DraftListUpdaterFor<D, K>,

@@ -1,18 +1,18 @@
-import { AssessmentExportError } from './assessment_export_error.ts';
-import { assessmentQuestionPlacements } from '../assessment_content.ts';
-import { loadOrganizationTransfers } from '../services/question_organization_transfer.ts';
-import type { OrganizationByItem } from '../organization_transfer.ts';
-import { and, eq, inArray, or } from 'drizzle-orm';
-import { inspectQtiBinaryChoice } from '@longsightgroup/qti3-core';
+import { AssessmentExportError } from "./assessment_export_error.ts";
+import { assessmentQuestionPlacements } from "../assessment_content.ts";
+import { loadOrganizationTransfers } from "../services/question_organization_transfer.ts";
+import type { OrganizationByItem } from "../organization_transfer.ts";
+import { and, eq, inArray, or } from "drizzle-orm";
+import { inspectQtiBinaryChoice } from "@longsightgroup/qti3-core";
 
-import type { DbReadConnection } from '../db.ts';
-import { questionRevisions, questions } from '../db/schema.ts';
-import { normalizePlacementRevisionSelectors } from '../placement_question_views.ts';
-import { toPackageIdentifier } from '../qti_identifiers.ts';
-import { extractCurriculumStandards, type StandardsByItem } from '../standards.ts';
-import type { RequestContext } from '../tenants.ts';
-import type { AssessmentExportDocument, AssessmentExportSelectionDocument } from './assessment.ts';
-import { parseQuestionTags, type TagsByItem } from '../question_tags.ts';
+import type { DbReadConnection } from "../db.ts";
+import { questionRevisions, questions } from "../db/schema.ts";
+import { normalizePlacementRevisionSelectors } from "../placement_question_views.ts";
+import { toPackageIdentifier } from "../qti_identifiers.ts";
+import { extractCurriculumStandards, type StandardsByItem } from "../standards.ts";
+import type { RequestContext } from "../tenants.ts";
+import type { AssessmentExportDocument, AssessmentExportSelectionDocument } from "./assessment.ts";
+import { parseQuestionTags, type TagsByItem } from "../question_tags.ts";
 
 /** Revision-resolved assessment document and item resources ready for package construction. */
 export type AssessmentItemExportMapResult = {
@@ -54,14 +54,10 @@ export async function loadAssessmentItemExports(
     assessmentQuestionPlacements(part.placements).map((placement) => ({
       itemId: placement.itemId,
       revision: placement.snapshotRev,
-    }))
+    })),
   );
   const selection = normalizePlacementRevisionSelectors(references);
-  const rows = await loadAssessmentItemRevisionRows(
-    connection,
-    auth.tenantId,
-    selection,
-  );
+  const rows = await loadAssessmentItemRevisionRows(connection, auth.tenantId, selection);
   const rowsByItemId = new Map<string, AssessmentItemRevisionRow[]>();
   for (const row of rows) {
     const itemRows = rowsByItemId.get(row.itemId) ?? [];
@@ -86,19 +82,17 @@ export async function loadAssessmentItemExports(
       id: part.id,
       title: part.title,
       placements: part.placements.map((placement) => {
-        if ('content' in placement) return placement;
+        if ("content" in placement) return placement;
         const row = findSelectedRevision(rowsByItemId, placement.itemId, placement.snapshotRev);
         if (!row) {
-          throw new AssessmentExportError(
-            `Missing revision for item ${placement.itemId}`,
-          );
+          throw new AssessmentExportError(`Missing revision for item ${placement.itemId}`);
         }
         if (
           selectionDocument.adaptivePlan &&
           (placement.snapshotRev === null || !inspectQtiBinaryChoice(row.qtiXml).ok)
         ) {
           throw new AssessmentExportError(
-            'Adaptive questions must be pinned single-choice revisions with 0/1 scoring.',
+            "Adaptive questions must be pinned single-choice revisions with 0/1 scoring.",
           );
         }
         const resourceId = assessmentItemResourceId(row.itemId, row.revision);
@@ -152,7 +146,8 @@ async function loadLatestAssessmentItemRevisionRows(
   itemIds: readonly string[],
 ): Promise<readonly AssessmentItemRevisionRow[]> {
   if (itemIds.length === 0) return [];
-  return await connection.select(assessmentItemRevisionColumns)
+  return await connection
+    .select(assessmentItemRevisionColumns)
     .from(questions)
     .innerJoin(
       questionRevisions,
@@ -162,36 +157,35 @@ async function loadLatestAssessmentItemRevisionRows(
         eq(questionRevisions.tenantId, tenantId),
       ),
     )
-    .where(and(
-      eq(questions.tenantId, tenantId),
-      inArray(questions.id, itemIds),
-    ));
+    .where(and(eq(questions.tenantId, tenantId), inArray(questions.id, itemIds)));
 }
 
 async function loadPinnedAssessmentItemRevisionRows(
   connection: DbReadConnection,
   tenantId: string,
-  selectors: ReturnType<typeof normalizePlacementRevisionSelectors>['pinnedRevisions'],
+  selectors: ReturnType<typeof normalizePlacementRevisionSelectors>["pinnedRevisions"],
 ): Promise<readonly AssessmentItemRevisionRow[]> {
   if (selectors.length === 0) return [];
-  return await connection.select(assessmentItemRevisionColumns)
+  return await connection
+    .select(assessmentItemRevisionColumns)
     .from(questions)
     .innerJoin(
       questionRevisions,
-      and(
-        eq(questionRevisions.questionId, questions.id),
-        eq(questionRevisions.tenantId, tenantId),
-      ),
+      and(eq(questionRevisions.questionId, questions.id), eq(questionRevisions.tenantId, tenantId)),
     )
-    .where(and(
-      eq(questions.tenantId, tenantId),
-      or(...selectors.map((selector) =>
-        and(
-          eq(questions.id, selector.itemId),
-          eq(questionRevisions.revision, selector.revision),
-        )
-      )),
-    ));
+    .where(
+      and(
+        eq(questions.tenantId, tenantId),
+        or(
+          ...selectors.map((selector) =>
+            and(
+              eq(questions.id, selector.itemId),
+              eq(questionRevisions.revision, selector.revision),
+            ),
+          ),
+        ),
+      ),
+    );
 }
 
 function findSelectedRevision(
@@ -206,5 +200,5 @@ function findSelectedRevision(
 }
 
 function assessmentItemResourceId(itemId: string, revision: number): string {
-  return toPackageIdentifier(`item-${itemId}-r${revision}`, 'item');
+  return toPackageIdentifier(`item-${itemId}-r${revision}`, "item");
 }

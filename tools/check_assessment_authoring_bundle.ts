@@ -1,10 +1,10 @@
-import * as _fs from 'node:fs/promises';
-import * as _path from 'node:path';
-import * as _url from 'node:url';
-import { join } from 'node:path';
-import { fileURLToPath as fromFileUrl } from 'node:url';
+import * as _fs from "node:fs/promises";
+import * as _path from "node:path";
+import * as _url from "node:url";
+import { join } from "node:path";
+import { fileURLToPath as fromFileUrl } from "node:url";
 
-const ASSESSMENT_BUILDER_ENTRY = 'islands/AssessmentBuilder.tsx';
+const ASSESSMENT_BUILDER_ENTRY = "islands/AssessmentBuilder.tsx";
 
 /** Fixed limits for the AssessmentBuilder initial static client graph. */
 export const ASSESSMENT_AUTHORING_BUNDLE_LIMITS = {
@@ -52,7 +52,7 @@ type ClientManifest = Readonly<Record<string, ManifestChunk>>;
 export class AssessmentAuthoringBundleError extends Error {
   constructor(message: string, options?: ErrorOptions) {
     super(message, options);
-    this.name = 'AssessmentAuthoringBundleError';
+    this.name = "AssessmentAuthoringBundleError";
   }
 }
 
@@ -121,19 +121,13 @@ export function validateAssessmentAuthoringBundle(
 ): AssessmentAuthoringBundleValidation {
   const violations: string[] = [];
   if (measurement.chunks > limits.chunks) {
-    violations.push(
-      `${measurement.chunks} static chunks exceeds the limit of ${limits.chunks}`,
-    );
+    violations.push(`${measurement.chunks} static chunks exceeds the limit of ${limits.chunks}`);
   }
   if (measurement.rawBytes > limits.rawBytes) {
-    violations.push(
-      `${measurement.rawBytes} raw bytes exceeds the limit of ${limits.rawBytes}`,
-    );
+    violations.push(`${measurement.rawBytes} raw bytes exceeds the limit of ${limits.rawBytes}`);
   }
   if (measurement.gzipBytes > limits.gzipBytes) {
-    violations.push(
-      `${measurement.gzipBytes} gzip bytes exceeds the limit of ${limits.gzipBytes}`,
-    );
+    violations.push(`${measurement.gzipBytes} gzip bytes exceeds the limit of ${limits.gzipBytes}`);
   }
   return violations.length === 0 ? { ok: true } : { ok: false, violations };
 }
@@ -141,7 +135,7 @@ export function validateAssessmentAuthoringBundle(
 async function readClientManifest(path: string): Promise<ClientManifest> {
   let text: string;
   try {
-    text = await _fs.readFile(path, 'utf8');
+    text = await _fs.readFile(path, "utf8");
   } catch (cause: unknown) {
     throw new AssessmentAuthoringBundleError(
       `Client manifest "${path}" is missing or unreadable. Run pnpm run build before checking the bundle.`,
@@ -153,10 +147,10 @@ async function readClientManifest(path: string): Promise<ClientManifest> {
   try {
     value = JSON.parse(text);
   } catch (cause: unknown) {
-    throw new AssessmentAuthoringBundleError('Client manifest is not valid JSON.', { cause });
+    throw new AssessmentAuthoringBundleError("Client manifest is not valid JSON.", { cause });
   }
   if (!isRecord(value)) {
-    throw new AssessmentAuthoringBundleError('Client manifest must be a JSON object.');
+    throw new AssessmentAuthoringBundleError("Client manifest must be a JSON object.");
   }
 
   const manifest: Record<string, ManifestChunk> = {};
@@ -165,13 +159,13 @@ async function readClientManifest(path: string): Promise<ClientManifest> {
       throw new AssessmentAuthoringBundleError(`Client manifest entry "${key}" must be an object.`);
     }
     const file = chunk.file;
-    if (typeof file !== 'string' || !isSafeAssetPath(file)) {
+    if (typeof file !== "string" || !isSafeAssetPath(file)) {
       throw new AssessmentAuthoringBundleError(
         `Client manifest entry "${key}" must contain a safe relative asset file path.`,
       );
     }
     const imports = chunk.imports ?? [];
-    if (!Array.isArray(imports) || !imports.every((entry) => typeof entry === 'string')) {
+    if (!Array.isArray(imports) || !imports.every((entry) => typeof entry === "string")) {
       throw new AssessmentAuthoringBundleError(
         `Client manifest entry "${key}" has an invalid static imports list.`,
       );
@@ -182,36 +176,35 @@ async function readClientManifest(path: string): Promise<ClientManifest> {
 }
 
 function isRecord(value: unknown): value is Record<string, unknown> {
-  return typeof value === 'object' && value !== null && !Array.isArray(value);
+  return typeof value === "object" && value !== null && !Array.isArray(value);
 }
 
 function isSafeAssetPath(path: string): boolean {
-  return path.length > 0 && !path.startsWith('/') && !path.split('/').includes('..');
+  return path.length > 0 && !path.startsWith("/") && !path.split("/").includes("..");
 }
 
 async function gzipByteLength(bytes: Uint8Array): Promise<number> {
   const copy = new Uint8Array(bytes.byteLength);
   copy.set(bytes);
-  const stream = new Blob([copy.buffer]).stream().pipeThrough(new CompressionStream('gzip'));
+  const stream = new Blob([copy.buffer]).stream().pipeThrough(new CompressionStream("gzip"));
   return (await new Response(stream).arrayBuffer()).byteLength;
 }
 
-if ((process.argv[1] && _path.resolve(process.argv[1]) === _url.fileURLToPath(import.meta.url))) {
+if (process.argv[1] && _path.resolve(process.argv[1]) === _url.fileURLToPath(import.meta.url)) {
   try {
     const clientRoot = fromFileUrl(
-      new URL('../.cloudflare/output/v1/workers/default/assets/', import.meta.url),
+      new URL("../.cloudflare/output/v1/workers/default/assets/", import.meta.url),
     );
     const measurement = await measureAssessmentAuthoringBundle({
-      manifestPath: join(clientRoot, '.vite/manifest.json'),
+      manifestPath: join(clientRoot, ".vite/manifest.json"),
       clientRoot,
     });
     const validation = validateAssessmentAuthoringBundle(measurement);
-    const report =
-      `${measurement.chunks} chunks, ${measurement.rawBytes} raw bytes, ${measurement.gzipBytes} gzip bytes`;
+    const report = `${measurement.chunks} chunks, ${measurement.rawBytes} raw bytes, ${measurement.gzipBytes} gzip bytes`;
     if (!validation.ok) {
       console.error(`FAIL assessment authoring bundle: ${report}.`);
       for (const violation of validation.violations) console.error(`- ${violation}`);
-      console.error('Remove unintended static imports from islands/AssessmentBuilder.tsx.');
+      console.error("Remove unintended static imports from islands/AssessmentBuilder.tsx.");
       process.exit(1);
     }
     console.log(`PASS assessment authoring bundle: ${report}.`);

@@ -1,12 +1,12 @@
-import { inArray } from 'drizzle-orm';
-import { db } from '../db.ts';
-import { conversionSourceArtifacts } from '../db/schema.ts';
-import { cleanupObjectKeys, type ObjectCleanupFailure } from '../object_storage_compensation.ts';
-import type { ObjectWriteLifecycle } from '../storage_contract.ts';
+import { inArray } from "drizzle-orm";
+import { db } from "../db.ts";
+import { conversionSourceArtifacts } from "../db/schema.ts";
+import { cleanupObjectKeys, type ObjectCleanupFailure } from "../object_storage_compensation.ts";
+import type { ObjectWriteLifecycle } from "../storage_contract.ts";
 
 /** Signals that staged source objects could not be proven safe to remove or fully deleted. */
 export class MigrationSourceCleanupRequiredError extends Error {
-  readonly _tag = 'MigrationSourceCleanupRequiredError' as const;
+  readonly _tag = "MigrationSourceCleanupRequiredError" as const;
 
   constructor(
     readonly idempotencyKey: string,
@@ -15,8 +15,8 @@ export class MigrationSourceCleanupRequiredError extends Error {
     readonly operationCause: unknown,
     readonly ownershipCheckCause: unknown | null,
   ) {
-    super('Migration source object cleanup requires operator attention.');
-    this.name = 'MigrationSourceCleanupRequiredError';
+    super("Migration source object cleanup requires operator attention.");
+    this.name = "MigrationSourceCleanupRequiredError";
   }
 }
 
@@ -31,7 +31,8 @@ export async function cleanupUnownedMigrationSourceObjects(input: {
 
   let ownedKeys: Set<string>;
   try {
-    const rows = await db.select({ storageKey: conversionSourceArtifacts.storageKey })
+    const rows = await db
+      .select({ storageKey: conversionSourceArtifacts.storageKey })
       .from(conversionSourceArtifacts)
       .where(inArray(conversionSourceArtifacts.storageKey, input.objectKeys));
     ownedKeys = new Set(rows.map((row) => row.storageKey));

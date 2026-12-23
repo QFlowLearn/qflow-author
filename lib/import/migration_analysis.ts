@@ -1,32 +1,32 @@
 import {
   type ImportedOrganizationGroup,
   parseImportedOrganizationGroups,
-} from './organization_groups.ts';
+} from "./organization_groups.ts";
 import {
   migrationDestinationWarnings,
   type SourceIntakeDestination,
-} from './migration_destination.ts';
-import { dedupeImportWarnings, groupWarningsByPath } from './import_warnings.ts';
-import { choiceAnswerWarnings } from './choice_answer_warnings.ts';
-import { normalizePath } from './package_paths.ts';
+} from "./migration_destination.ts";
+import { dedupeImportWarnings, groupWarningsByPath } from "./import_warnings.ts";
+import { choiceAnswerWarnings } from "./choice_answer_warnings.ts";
+import { normalizePath } from "./package_paths.ts";
 import type {
   ImportedItem,
   ImportedPart,
   ImportedSourceEvidence,
   ImportResult,
   ImportWarning,
-} from './types.ts';
-import { normalizeDraftForDriver, resolveDriver } from '../types/draft_utils.ts';
-import type { Draft } from '../types/draft.ts';
-import { detectImportAdapter } from './registry.ts';
+} from "./types.ts";
+import { normalizeDraftForDriver, resolveDriver } from "../types/draft_utils.ts";
+import type { Draft } from "../types/draft.ts";
+import { detectImportAdapter } from "./registry.ts";
 import type {
   MigrationFidelitySummary,
   MigrationItemReadiness,
   MigrationReviewProgress,
   MigrationSummary,
-} from './migration_types.ts';
-import { normalizeDecision } from './migration_run_store.ts';
-import { explainMigrationWarning, type MigrationWarningCode } from './migration_warning_catalog.ts';
+} from "./migration_types.ts";
+import { normalizeDecision } from "./migration_run_store.ts";
+import { explainMigrationWarning, type MigrationWarningCode } from "./migration_warning_catalog.ts";
 
 type ImportDetection = Awaited<ReturnType<typeof detectImportAdapter>>;
 
@@ -48,7 +48,7 @@ export type MigrationAnalysis = {
   summary: MigrationSummary;
 };
 
-export function emptyMigrationCounts(): MigrationSummary['counts'] {
+export function emptyMigrationCounts(): MigrationSummary["counts"] {
   return {
     parts: 0,
     items: 0,
@@ -80,16 +80,16 @@ export function buildMigrationAnalysis(
   ];
   const warningsByPath = groupWarningsByPath(warnings);
   const itemPaths = new Set(parsed.items.map((item) => normalizePath(item.href)));
-  const resourceWarnings = warnings.filter((warning) =>
-    warning.path && !itemPaths.has(normalizePath(warning.path))
+  const resourceWarnings = warnings.filter(
+    (warning) => warning.path && !itemPaths.has(normalizePath(warning.path)),
   );
-  const pathlessWarnings = warnings.filter((warning) => !normalizePath(warning.path ?? ''));
+  const pathlessWarnings = warnings.filter((warning) => !normalizePath(warning.path ?? ""));
   const assignPathlessToOnlyItem = sourceItemCount === 1;
   const itemTypeCounts: Record<string, number> = {};
   const warningCounts: Partial<Record<MigrationWarningCode, number>> = {};
   const items = parsed.items.map((item, index) => {
     if (item.title !== item.draft.title) {
-      throw new Error('Imported question title does not match its parsed draft.');
+      throw new Error("Imported question title does not match its parsed draft.");
     }
     const pathKey = normalizePath(item.href);
     const collectedWarnings = assignPathlessToOnlyItem
@@ -137,11 +137,11 @@ export function buildMigrationAnalysis(
     items: parsed.items.length,
     assets: parsed.assets.length,
     warnings: Object.values(warningCounts).reduce((sum, value) => sum + value, 0),
-    ready: items.filter((item) => item.readiness === 'ready').length,
-    reviewNeeded:
-      items.filter((item) => item.readiness === 'minor_review' || item.readiness === 'major_review')
-        .length,
-    blocked: items.filter((item) => item.readiness === 'blocked').length,
+    ready: items.filter((item) => item.readiness === "ready").length,
+    reviewNeeded: items.filter(
+      (item) => item.readiness === "minor_review" || item.readiness === "major_review",
+    ).length,
+    blocked: items.filter((item) => item.readiness === "blocked").length,
   };
   return {
     parts: parsed.parts.map(serializePart),
@@ -173,8 +173,8 @@ export function buildReviewProgress(
   for (const item of items) {
     progress.total++;
     const state = normalizeDecision(item.decision);
-    if (state === 'accepted') progress.accepted++;
-    else if (state === 'rejected') progress.rejected++;
+    if (state === "accepted") progress.accepted++;
+    else if (state === "rejected") progress.rejected++;
     else progress.pending++;
   }
   return progress;
@@ -191,8 +191,8 @@ export function buildFidelitySummary(
   };
   for (const item of items) {
     summary.total++;
-    if (item.readiness === 'ready') summary.semantic++;
-    else if (item.readiness === 'blocked') summary.sourcePreserved++;
+    if (item.readiness === "ready") summary.semantic++;
+    else if (item.readiness === "blocked") summary.sourcePreserved++;
     else summary.reviewRequired++;
   }
   return summary;
@@ -203,9 +203,9 @@ function serializePart(part: ImportedPart): Record<string, unknown> {
     id: part.id,
     title: part.title,
     placements: part.placements.map((placement) =>
-      'content' in placement
+      "content" in placement
         ? { content: placement.content, refIdentifier: placement.refIdentifier }
-        : { href: placement.href, refIdentifier: placement.refIdentifier }
+        : { href: placement.href, refIdentifier: placement.refIdentifier },
     ),
     options: part.options ?? {},
   };
@@ -217,16 +217,18 @@ function validateImportedDraft(item: ImportedItem): ImportWarning[] {
     const normalized = normalizeDraftForDriver(typeId, { ...item.draft, type: typeId }) as Draft;
     const errors = driver.validate(normalized);
     return errors.map((message) => ({
-      code: 'QFLOW_DRAFT_VALIDATION',
+      code: "QFLOW_DRAFT_VALIDATION",
       message,
       path: item.href,
     }));
   } catch (err) {
-    return [{
-      code: 'QFLOW_DRAFT_VALIDATION',
-      message: err instanceof Error ? err.message : 'Imported draft could not be validated.',
-      path: item.href,
-    }];
+    return [
+      {
+        code: "QFLOW_DRAFT_VALIDATION",
+        message: err instanceof Error ? err.message : "Imported draft could not be validated.",
+        path: item.href,
+      },
+    ];
   }
 }
 
@@ -237,11 +239,11 @@ function draftValidationWarnings(item: ImportedItem): readonly ImportWarning[] {
 export function determineItemReadiness(warnings: ImportWarning[]): MigrationItemReadiness {
   const explanations = warnings.map((warning) => explainMigrationWarning(warning.code));
   if (explanations.some((explanation) => explanation.blocksAcceptance)) {
-    return 'blocked';
+    return "blocked";
   }
-  if (!warnings.length) return 'ready';
-  if (explanations.some((explanation) => explanation.severity === 'correction')) {
-    return 'major_review';
+  if (!warnings.length) return "ready";
+  if (explanations.some((explanation) => explanation.severity === "correction")) {
+    return "major_review";
   }
-  return 'minor_review';
+  return "minor_review";
 }

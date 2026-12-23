@@ -1,6 +1,6 @@
-import { defineCommands, defineNodeSpec, type Extension, insertNode, union } from '@prosekit/core';
-import type { ProseMirrorNode } from '@prosekit/pm/model';
-import { GAP_MARKER_ATTR } from '../../lib/types/gap_match.ts';
+import { defineCommands, defineNodeSpec, type Extension, insertNode, union } from "@prosekit/core";
+import type { ProseMirrorNode } from "@prosekit/pm/model";
+import { GAP_MARKER_ATTR } from "../../lib/types/gap_match.ts";
 
 export type GapMatchSlotAttrs = {
   slotId: string;
@@ -18,16 +18,16 @@ export type GapMatchSlotExtension = Extension<{
 
 export function defineGapMatchSlot(): GapMatchSlotExtension {
   const node = defineNodeSpec({
-    name: 'gapMatchSlot',
+    name: "gapMatchSlot",
     inline: true,
-    group: 'inline',
+    group: "inline",
     atom: true,
     selectable: true,
     draggable: false,
-    marks: '',
+    marks: "",
     attrs: {
-      slotId: { default: '' },
-      label: { default: '' },
+      slotId: { default: "" },
+      label: { default: "" },
     },
     parseDOM: [
       {
@@ -36,8 +36,8 @@ export function defineGapMatchSlot(): GapMatchSlotExtension {
           if (!(dom instanceof HTMLElement)) return false;
           const slotId = dom.getAttribute(GAP_MARKER_ATTR)?.trim();
           if (!slotId) return false;
-          const label = dom.getAttribute('data-qti-label')?.trim() || dom.textContent?.trim() ||
-            slotId;
+          const label =
+            dom.getAttribute("data-qti-label")?.trim() || dom.textContent?.trim() || slotId;
           return {
             slotId,
             label,
@@ -47,18 +47,14 @@ export function defineGapMatchSlot(): GapMatchSlotExtension {
     ],
     toDOM: (node: ProseMirrorNode) => {
       const { slotId, label } = node.attrs as GapMatchSlotAttrs;
-      const classes = [
-        'qti-gap-marker',
-        'ds-badge',
-        'ds-badge-ghost',
-      ].join(' ');
+      const classes = ["qti-gap-marker", "ds-badge", "ds-badge-ghost"].join(" ");
       return [
-        'span',
+        "span",
         {
           [GAP_MARKER_ATTR]: slotId,
-          'data-qti-label': label,
+          "data-qti-label": label,
           class: classes,
-          contenteditable: 'false',
+          contenteditable: "false",
         },
         label || slotId,
       ];
@@ -70,7 +66,7 @@ export function defineGapMatchSlot(): GapMatchSlotExtension {
       const slotId = attrs.slotId?.trim();
       if (!slotId) return () => false;
       return insertNode({
-        type: 'gapMatchSlot',
+        type: "gapMatchSlot",
         attrs: {
           slotId,
           label: attrs.label?.trim() || slotId,

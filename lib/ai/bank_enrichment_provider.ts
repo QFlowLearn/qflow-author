@@ -1,8 +1,8 @@
-import { awaitWithAbortSignal } from '../cancellation.ts';
-import { safeErrorSummary } from '../error_summary.ts';
-import { getRuntimeBinding, type RuntimeSource } from '../runtime.ts';
-import type { CloudflareWorkersAiBinding } from './cloudflare_workers.ts';
-import { type EnrichmentAIConfig, isEnrichmentRecord } from './bank_enrichment_config.ts';
+import { awaitWithAbortSignal } from "../cancellation.ts";
+import { safeErrorSummary } from "../error_summary.ts";
+import { getRuntimeBinding, type RuntimeSource } from "../runtime.ts";
+import type { CloudflareWorkersAiBinding } from "./cloudflare_workers.ts";
+import { type EnrichmentAIConfig, isEnrichmentRecord } from "./bank_enrichment_config.ts";
 
 /** A bounded, non-streaming request; the caller reserves its maximum cost before execution. */
 export type EnrichmentAIRequest = {
@@ -21,10 +21,10 @@ export type EnrichmentAIUsage = {
 export type EnrichmentAIReceipt =
   | { readonly ok: true; readonly content: string; readonly usage: EnrichmentAIUsage }
   | {
-    readonly ok: false;
-    readonly code: 'aborted' | 'provider_failed' | 'invalid_response';
-    readonly usage: EnrichmentAIUsage | null;
-  };
+      readonly ok: false;
+      readonly code: "aborted" | "provider_failed" | "invalid_response";
+      readonly usage: EnrichmentAIUsage | null;
+    };
 /** Intentional external capability, supplied only at the composition seam. */
 export type EnrichmentAIProvider = (
   request: EnrichmentAIRequest,
@@ -49,20 +49,20 @@ export function createEnrichmentAIProvider(
 ): EnrichmentAIProvider {
   return async (request, options = {}) => {
     const { signal } = options;
-    if (signal?.aborted) return { ok: false, code: 'aborted', usage: null };
+    if (signal?.aborted) return { ok: false, code: "aborted", usage: null };
     if (enrichmentRequestInputBound(request) === null) {
-      return { ok: false, code: 'invalid_response', usage: null };
+      return { ok: false, code: "invalid_response", usage: null };
     }
     try {
       const raw = await awaitWithAbortSignal(
         binding.run(config.model, {
           messages: [
-            { role: 'system', content: request.system },
-            { role: 'user', content: request.data },
+            { role: "system", content: request.system },
+            { role: "user", content: request.data },
           ],
           response_format: {
-            type: 'json_schema',
-            json_schema: { name: 'bank_enrichment', strict: true, schema: request.schema },
+            type: "json_schema",
+            json_schema: { name: "bank_enrichment", strict: true, schema: request.schema },
           },
           max_completion_tokens: ENRICHMENT_MAX_OUTPUT_TOKENS,
           // The supported deployed chat templates accept `thinking: false` for direct JSON output.
@@ -73,12 +73,12 @@ export function createEnrichmentAIProvider(
         }),
         { signal },
       );
-      if (signal?.aborted) return { ok: false, code: 'aborted', usage: null };
+      if (signal?.aborted) return { ok: false, code: "aborted", usage: null };
       return parseEnrichmentAIReceipt(raw);
     } catch (cause: unknown) {
-      if (signal?.aborted) return { ok: false, code: 'aborted', usage: null };
-      console.error('Enrichment provider attempt failed', safeErrorSummary(cause));
-      return { ok: false, code: 'provider_failed', usage: null };
+      if (signal?.aborted) return { ok: false, code: "aborted", usage: null };
+      console.error("Enrichment provider attempt failed", safeErrorSummary(cause));
+      return { ok: false, code: "provider_failed", usage: null };
     }
   };
 }
@@ -88,9 +88,9 @@ export function createRuntimeEnrichmentAIProvider(
   runtime: RuntimeSource,
   config: EnrichmentAIConfig,
 ): EnrichmentAIProvider {
-  const binding = getRuntimeBinding(runtime, 'AI');
-  if (!isEnrichmentRecord(binding) || typeof binding.run !== 'function') {
-    throw new Error('Enrichment requires the Cloudflare AI binding.');
+  const binding = getRuntimeBinding(runtime, "AI");
+  if (!isEnrichmentRecord(binding) || typeof binding.run !== "function") {
+    throw new Error("Enrichment requires the Cloudflare AI binding.");
   }
   // SAFETY: the adapter checked the run capability; every returned provider value is parsed below.
   return createEnrichmentAIProvider(binding as CloudflareWorkersAiBinding, config);
@@ -100,31 +100,40 @@ export function createRuntimeEnrichmentAIProvider(
 export function parseEnrichmentAIReceipt(raw: unknown): EnrichmentAIReceipt {
   const usage = parseUsage(raw);
   if (!isEnrichmentRecord(raw) || !Array.isArray(raw.choices) || raw.choices.length !== 1) {
-    return { ok: false, code: 'invalid_response', usage };
+    return { ok: false, code: "invalid_response", usage };
   }
   const choice: unknown = raw.choices[0];
   if (
-    !isEnrichmentRecord(choice) || choice.finish_reason !== 'stop' ||
+    !isEnrichmentRecord(choice) ||
+    choice.finish_reason !== "stop" ||
     !isEnrichmentRecord(choice.message)
   ) {
-    return { ok: false, code: 'invalid_response', usage };
+    return { ok: false, code: "invalid_response", usage };
   }
   const content = choice.message.content;
   if (
-    !usage || typeof content !== 'string' || !content.trim() ||
+    !usage ||
+    typeof content !== "string" ||
+    !content.trim() ||
     new TextEncoder().encode(content).length > 524_288
   ) {
-    return { ok: false, code: 'invalid_response', usage };
+    return { ok: false, code: "invalid_response", usage };
   }
   return { ok: true, content, usage };
 }
 
 function parseUsage(raw: unknown): EnrichmentAIUsage | null {
   if (
-    !isEnrichmentRecord(raw) || !isEnrichmentRecord(raw.usage) ||
-    typeof raw.model !== 'string' || raw.model.length < 1 || raw.model.length > 256 ||
-    typeof raw.id !== 'string' || raw.id.length < 1 || raw.id.length > 256
-  ) return null;
+    !isEnrichmentRecord(raw) ||
+    !isEnrichmentRecord(raw.usage) ||
+    typeof raw.model !== "string" ||
+    raw.model.length < 1 ||
+    raw.model.length > 256 ||
+    typeof raw.id !== "string" ||
+    raw.id.length < 1 ||
+    raw.id.length > 256
+  )
+    return null;
   const inputTokens = raw.usage.prompt_tokens;
   const outputTokens = raw.usage.completion_tokens;
   if (!tokenCount(inputTokens) || !tokenCount(outputTokens)) return null;
@@ -132,6 +141,7 @@ function parseUsage(raw: unknown): EnrichmentAIUsage | null {
 }
 
 function tokenCount(value: unknown): value is number {
-  return typeof value === 'number' && Number.isSafeInteger(value) && value >= 0 &&
-    value <= 10_000_000;
+  return (
+    typeof value === "number" && Number.isSafeInteger(value) && value >= 0 && value <= 10_000_000
+  );
 }

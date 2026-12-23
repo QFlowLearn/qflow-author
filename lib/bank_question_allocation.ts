@@ -1,5 +1,5 @@
-import { sampleQuestions } from './bank_question_sampling.ts';
-import type { ProposalCount } from './bank_question_proposal.ts';
+import { sampleQuestions } from "./bank_question_sampling.ts";
+import type { ProposalCount } from "./bank_question_proposal.ts";
 
 /** One category-eligible representative of an exact-content group. */
 export type DistinctQuestionCandidate = {
@@ -31,12 +31,13 @@ export function allocateDistinctQuestions(
     // Copies do not give their content extra weight in the draw.
     pools.set(
       categoryId,
-      sampleQuestions([...groups.values()], groups.size, randomIndex)
-        .map((group) => group[randomIndex(group.length)]),
+      sampleQuestions([...groups.values()], groups.size, randomIndex).map(
+        (group) => group[randomIndex(group.length)],
+      ),
     );
   }
   const slots = counts.flatMap((count) =>
-    Array.from({ length: count.count }, () => count.categoryId)
+    Array.from({ length: count.count }, () => count.categoryId),
   );
   const owners = new Map<string, number>();
   const chosen = new Map<number, DistinctQuestionCandidate>();

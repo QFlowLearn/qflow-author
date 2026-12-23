@@ -1,5 +1,5 @@
-import { eq, inArray } from 'drizzle-orm';
-import { db } from '../lib/db.ts';
+import { eq, inArray } from "drizzle-orm";
+import { db } from "../lib/db.ts";
 import {
   auditLogs,
   authIdentities,
@@ -11,7 +11,7 @@ import {
   tenants,
   userPasswords,
   users,
-} from '../lib/db/schema.ts';
+} from "../lib/db/schema.ts";
 
 /** Remove records created by an authentication integration test without masking its assertions. */
 export async function cleanupAuthTestAccount(input: {
@@ -22,9 +22,9 @@ export async function cleanupAuthTestAccount(input: {
   const loginAttemptKeys = input.loginAttemptKeys;
   if (loginAttemptKeys?.length) {
     await safelyDelete(() =>
-      db.delete(authLoginAttempts).where(
-        inArray(authLoginAttempts.attemptKey, [...loginAttemptKeys]),
-      )
+      db
+        .delete(authLoginAttempts)
+        .where(inArray(authLoginAttempts.attemptKey, [...loginAttemptKeys])),
     );
   }
 
@@ -32,16 +32,16 @@ export async function cleanupAuthTestAccount(input: {
   if (userId) {
     await safelyDelete(() => db.delete(auditLogs).where(eq(auditLogs.targetUserId, userId)));
     await safelyDelete(() =>
-      db.delete(passwordResetEmailDeliveries).where(
-        eq(passwordResetEmailDeliveries.userId, userId),
-      )
+      db
+        .delete(passwordResetEmailDeliveries)
+        .where(eq(passwordResetEmailDeliveries.userId, userId)),
     );
     await safelyDelete(() =>
-      db.delete(passwordResetTokens).where(eq(passwordResetTokens.userId, userId))
+      db.delete(passwordResetTokens).where(eq(passwordResetTokens.userId, userId)),
     );
     await safelyDelete(() => db.delete(authSessions).where(eq(authSessions.userId, userId)));
     await safelyDelete(() =>
-      db.delete(organizationMemberships).where(eq(organizationMemberships.userId, userId))
+      db.delete(organizationMemberships).where(eq(organizationMemberships.userId, userId)),
     );
     await safelyDelete(() => db.delete(authIdentities).where(eq(authIdentities.userId, userId)));
     await safelyDelete(() => db.delete(userPasswords).where(eq(userPasswords.userId, userId)));

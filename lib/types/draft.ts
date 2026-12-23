@@ -1,25 +1,25 @@
-import type { AnswerFeedback } from '../answer_feedback.ts';
-import type { TextEntrySlot } from './text_entry.ts';
-import type { InlineChoiceSlot } from './inline_choice.ts';
-import type { HottextSpan } from './hottext.ts';
-import type { GapMatchChoice, GapMatchPair, GapTarget } from './gap_match.ts';
-import type { GraphicAssociateHotspot, GraphicAssociatePair } from './graphic_associate.ts';
-import type { GraphicOrderHotspot } from './graphic_order.ts';
-import type { MediaKind, MediaSource } from './media.ts';
-import type { PortableDataAttribute, PortableInteractionModule } from './portable_custom.ts';
-import type { PositionObjectTarget } from './position_object.ts';
-import type { SelectPointTarget } from './select_point.ts';
-import type { SliderMappingEntry, SliderOrientation } from './slider.ts';
-import type { QuestionTypeId } from './registry.ts';
-import type { CurriculumStandardAlignment } from '../standards.ts';
-import type { QtiInteractionVocabulary } from '../shared_vocabulary.ts';
-import type { ItemLanguage } from './item_language.ts';
+import type { AnswerFeedback } from "../answer_feedback.ts";
+import type { TextEntrySlot } from "./text_entry.ts";
+import type { InlineChoiceSlot } from "./inline_choice.ts";
+import type { HottextSpan } from "./hottext.ts";
+import type { GapMatchChoice, GapMatchPair, GapTarget } from "./gap_match.ts";
+import type { GraphicAssociateHotspot, GraphicAssociatePair } from "./graphic_associate.ts";
+import type { GraphicOrderHotspot } from "./graphic_order.ts";
+import type { MediaKind, MediaSource } from "./media.ts";
+import type { PortableDataAttribute, PortableInteractionModule } from "./portable_custom.ts";
+import type { PositionObjectTarget } from "./position_object.ts";
+import type { SelectPointTarget } from "./select_point.ts";
+import type { SliderMappingEntry, SliderOrientation } from "./slider.ts";
+import type { QuestionTypeId } from "./registry.ts";
+import type { CurriculumStandardAlignment } from "../standards.ts";
+import type { QtiInteractionVocabulary } from "../shared_vocabulary.ts";
+import type { ItemLanguage } from "./item_language.ts";
 
 export type QtiExtensionAttributes = Record<string, string>;
 
 export type CatalogSupportDraft =
-  | { kind: 'predefined'; value: string }
-  | { kind: 'custom'; value: string };
+  | { kind: "predefined"; value: string }
+  | { kind: "custom"; value: string };
 
 export type CatalogFileDraft = {
   href: string;
@@ -65,11 +65,11 @@ type DraftChoice = {
   fixed?: boolean;
   label?: string;
   matchMax?: number;
-  kind?: 'text' | 'image';
+  kind?: "text" | "image";
   imgSrc?: string;
   imgAlt?: string;
   imgType?: string;
-  shape?: 'circle' | 'rect' | 'poly';
+  shape?: "circle" | "rect" | "poly";
   coords?: string;
 };
 
@@ -88,12 +88,12 @@ export type Draft = {
   correctIds?: string[];
   /** Explicit finite non-negative points for supported generated choice scoring. */
   maximumScore?: number;
-  externalScored?: 'human';
+  externalScored?: "human";
   textEntries?: TextEntrySlot[];
   responseIdentifier?: string;
   stringIdentifier?: string;
   customBaseType?: string;
-  customCardinality?: 'single' | 'multiple' | 'ordered' | 'record';
+  customCardinality?: "single" | "multiple" | "ordered" | "record";
   customClassName?: string;
   customDefinition?: string;
   customAttributes?: Array<{ name: string; value: string }>;
@@ -114,13 +114,13 @@ export type Draft = {
   minStrings?: number;
   maxStrings?: number;
   placeholderText?: string;
-  format?: 'plain' | 'preformatted' | 'xhtml';
-  responseBaseType?: 'string' | 'integer' | 'float';
-  responseCardinality?: 'single' | 'multiple' | 'ordered';
+  format?: "plain" | "preformatted" | "xhtml";
+  responseBaseType?: "string" | "integer" | "float";
+  responseCardinality?: "single" | "multiple" | "ordered";
   patternMask?: string;
   patternMessage?: string;
   heightClass?: string;
-  counterType?: 'none' | 'up' | 'down';
+  counterType?: "none" | "up" | "down";
   rubricHtml?: string;
   correctOrder?: string[];
   sources?: Array<{ id: string; text?: string; html?: string; matchMax?: number }>;
@@ -171,7 +171,7 @@ export type Draft = {
   portableClassName?: string;
   portableLabel?: string;
   portableBaseType?: string;
-  portableCardinality?: 'single' | 'multiple' | 'ordered' | 'record';
+  portableCardinality?: "single" | "multiple" | "ordered" | "record";
   portableInteractionMarkup?: string;
   portableDataAttributes?: PortableDataAttribute[];
   portableInteractionModules?: PortableInteractionModule[];
@@ -227,7 +227,7 @@ export type Draft = {
   maxChoicesMessage?: string;
   required?: boolean;
   answerMasking?: boolean;
-  responseMode?: 'all_or_nothing' | 'partial' | 'custom';
+  responseMode?: "all_or_nothing" | "partial" | "custom";
   note?: string;
   tags?: string[];
   standards?: CurriculumStandardAlignment[];

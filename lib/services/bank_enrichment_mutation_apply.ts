@@ -1,23 +1,23 @@
-import { and, eq } from 'drizzle-orm';
-import type { QflowDatabaseTransaction } from '../db.ts';
-import { enrichmentRunItems, enrichmentRuns } from '../db/bank_enrichment_job_schema.ts';
-import { enrichmentAssignments, enrichmentChanges } from '../db/bank_enrichment_schema.ts';
-import { uuidV5 } from '../uuid_v5.ts';
+import { and, eq } from "drizzle-orm";
+import type { QflowDatabaseTransaction } from "../db.ts";
+import { enrichmentRunItems, enrichmentRuns } from "../db/bank_enrichment_job_schema.ts";
+import { enrichmentAssignments, enrichmentChanges } from "../db/bank_enrichment_schema.ts";
+import { uuidV5 } from "../uuid_v5.ts";
 import {
   ENRICHMENT_DIMENSIONS,
   type EnrichmentDefinition,
   type EnrichmentDimension,
-} from './bank_enrichment_contract.ts';
-import { type EnrichmentCurrentChanges, loadEnrichmentChanges } from './bank_enrichment_changes.ts';
-import { planEnrichmentCorrection } from './bank_enrichment_correction_policy.ts';
-import { parseEnrichmentBaseline } from './bank_enrichment_job_contract.ts';
-import type { EnrichmentMutationConfiguration } from './bank_enrichment_mutation_contract.ts';
+} from "./bank_enrichment_contract.ts";
+import { type EnrichmentCurrentChanges, loadEnrichmentChanges } from "./bank_enrichment_changes.ts";
+import { planEnrichmentCorrection } from "./bank_enrichment_correction_policy.ts";
+import { parseEnrichmentBaseline } from "./bank_enrichment_job_contract.ts";
+import type { EnrichmentMutationConfiguration } from "./bank_enrichment_mutation_contract.ts";
 import {
   type EnrichmentRestoration,
   type EnrichmentUndoTargets,
   planEnrichmentUndo,
-} from './bank_enrichment_undo_policy.ts';
-import type { EnrichmentProtection } from './bank_enrichment_apply_policy.ts';
+} from "./bank_enrichment_undo_policy.ts";
+import type { EnrichmentProtection } from "./bank_enrichment_apply_policy.ts";
 
 type MutationPlan = {
   readonly writes: Readonly<Partial<Record<EnrichmentDimension, EnrichmentRestoration>>>;
@@ -37,14 +37,14 @@ export async function applyEnrichmentMutationItems(
 ): Promise<void> {
   const baselines = items.map((item) => {
     const baseline = parseEnrichmentBaseline(item.baseline);
-    if (!baseline) throw new Error('Invalid enrichment mutation baseline.');
+    if (!baseline) throw new Error("Invalid enrichment mutation baseline.");
     return baseline;
   });
   const written = await loadEnrichmentChanges(
     tx,
     run.tenantId,
     run.schemeId,
-    configuration.kind === 'undo'
+    configuration.kind === "undo"
       ? baselines.flatMap((b) => Object.values(b).filter((id) => id !== null))
       : [],
   );
@@ -52,19 +52,19 @@ export async function applyEnrichmentMutationItems(
     tx,
     run.tenantId,
     run.schemeId,
-    [...written.values()].flatMap((c) => c.previousChangeId ? [c.previousChangeId] : []),
+    [...written.values()].flatMap((c) => (c.previousChangeId ? [c.previousChangeId] : [])),
   );
-  const changes: typeof enrichmentChanges.$inferInsert[] = [];
-  const assignments: typeof enrichmentAssignments.$inferInsert[] = [];
+  const changes: (typeof enrichmentChanges.$inferInsert)[] = [];
+  const assignments: (typeof enrichmentAssignments.$inferInsert)[] = [];
   for (const [index, item] of items.entries()) {
     const values = current.get(item.questionId);
-    if (!values) throw new Error('Missing enrichment mutation current values.');
-    if (configuration.kind === 'correct' && latest.get(item.questionId) !== item.revisionId) {
-      await outcome(tx, run.id, item.questionId, 'outdated', { code: 'source_revision_changed' });
+    if (!values) throw new Error("Missing enrichment mutation current values.");
+    if (configuration.kind === "correct" && latest.get(item.questionId) !== item.revisionId) {
+      await outcome(tx, run.id, item.questionId, "outdated", { code: "source_revision_changed" });
       continue;
     }
     let plan: MutationPlan;
-    if (configuration.kind === 'correct') {
+    if (configuration.kind === "correct") {
       const correction = planEnrichmentCorrection({
         values: configuration.values,
         definition,
@@ -95,17 +95,20 @@ export async function applyEnrichmentMutationItems(
         if (id === null) continue;
         const source = written.get(id);
         if (
-          !source || source.operationId !== run.sourceRunId ||
-          source.questionId !== item.questionId || source.dimension !== dimension
+          !source ||
+          source.operationId !== run.sourceRunId ||
+          source.questionId !== item.questionId ||
+          source.dimension !== dimension
         ) {
-          throw new Error('Invalid enrichment undo source change.');
+          throw new Error("Invalid enrichment undo source change.");
         }
         const previous = source.previousChangeId ? predecessors.get(source.previousChangeId) : null;
         if (
           previous === undefined ||
-          previous && (previous.questionId !== item.questionId || previous.dimension !== dimension)
+          (previous &&
+            (previous.questionId !== item.questionId || previous.dimension !== dimension))
         ) {
-          throw new Error('Invalid enrichment undo predecessor.');
+          throw new Error("Invalid enrichment undo predecessor.");
         }
         targets[dimension] = { written: source, previous };
       }
@@ -124,7 +127,7 @@ export async function applyEnrichmentMutationItems(
         revisionId: write.revisionId,
         dimension,
         value: write.value,
-        origin: configuration.kind === 'correct' ? 'human' : 'undo',
+        origin: configuration.kind === "correct" ? "human" : "undo",
         operationId: run.id,
         previousChangeId: values[dimension]?.changeId ?? null,
         createdBy: run.createdBy,
@@ -143,26 +146,29 @@ export async function applyEnrichmentMutationItems(
       tx,
       run.id,
       item.questionId,
-      Object.keys(plan.protected).length ? 'protected' : 'classified',
+      Object.keys(plan.protected).length ? "protected" : "classified",
       {
         written: writtenDimensions,
         protected: plan.protected,
-        ...(writtenDimensions.length ? {} : { code: 'no_changes' }),
+        ...(writtenDimensions.length ? {} : { code: "no_changes" }),
       },
     );
   }
   if (!changes.length) return;
   await tx.insert(enrichmentChanges).values(changes);
   for (const assignment of assignments) {
-    await tx.insert(enrichmentAssignments).values(assignment).onConflictDoUpdate({
-      target: [
-        enrichmentAssignments.tenantId,
-        enrichmentAssignments.schemeId,
-        enrichmentAssignments.questionId,
-        enrichmentAssignments.dimension,
-      ],
-      set: { changeId: assignment.changeId },
-    });
+    await tx
+      .insert(enrichmentAssignments)
+      .values(assignment)
+      .onConflictDoUpdate({
+        target: [
+          enrichmentAssignments.tenantId,
+          enrichmentAssignments.schemeId,
+          enrichmentAssignments.questionId,
+          enrichmentAssignments.dimension,
+        ],
+        set: { changeId: assignment.changeId },
+      });
   }
 }
 
@@ -173,7 +179,8 @@ async function outcome(
   state: string,
   detail: unknown,
 ): Promise<void> {
-  await tx.update(enrichmentRunItems).set({ state, detail }).where(
-    and(eq(enrichmentRunItems.runId, runId), eq(enrichmentRunItems.questionId, questionId)),
-  );
+  await tx
+    .update(enrichmentRunItems)
+    .set({ state, detail })
+    .where(and(eq(enrichmentRunItems.runId, runId), eq(enrichmentRunItems.questionId, questionId)));
 }

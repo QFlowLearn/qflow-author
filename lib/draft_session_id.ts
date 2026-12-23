@@ -1,4 +1,4 @@
-import { isCanonicalUuid } from './uuid.ts';
+import { isCanonicalUuid } from "./uuid.ts";
 
 declare const DRAFT_SESSION_ID: unique symbol;
 
@@ -15,6 +15,6 @@ export function parseDraftSessionId(value: unknown): DraftSessionId | null {
 /** Creates a new canonical working-draft identifier. */
 export function createDraftSessionId(): DraftSessionId {
   const id = parseDraftSessionId(crypto.randomUUID());
-  if (!id) throw new Error('Generated working-draft identifier is invalid.');
+  if (!id) throw new Error("Generated working-draft identifier is invalid.");
   return id;
 }

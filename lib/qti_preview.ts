@@ -1,26 +1,26 @@
-import type { Draft } from './types/draft.ts';
-import type { QuestionTypeId } from './types/registry.ts';
+import type { Draft } from "./types/draft.ts";
+import type { QuestionTypeId } from "./types/registry.ts";
 import {
   buildItemXmlFromPreparedDraft,
   prepareDriverDraft,
   type QtiBuildIssue,
-} from './qti_build.ts';
+} from "./qti_build.ts";
 
 export type QtiPreviewIssue = QtiBuildIssue;
 
 export type QtiPreviewXmlResult =
   | {
-    ok: true;
-    xml: string;
-    typeId: QuestionTypeId;
-    title: string;
-  }
+      ok: true;
+      xml: string;
+      typeId: QuestionTypeId;
+      title: string;
+    }
   | {
-    ok: false;
-    typeId?: QuestionTypeId;
-    title?: string;
-    issues: QtiPreviewIssue[];
-  };
+      ok: false;
+      typeId?: QuestionTypeId;
+      title?: string;
+      issues: QtiPreviewIssue[];
+    };
 
 export type QtiPreviewXmlOptions = {
   identifier?: string;

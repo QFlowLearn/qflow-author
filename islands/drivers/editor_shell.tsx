@@ -1,10 +1,10 @@
-import { Fragment } from 'preact';
+import { Fragment } from "preact";
 import {
   applyDraftListField,
   type DraftListKeyFor,
   type DraftListUpdaterFor,
-} from './draft_list_field.ts';
-import type { CommonContentProps, DriverEditorShell } from './types.ts';
+} from "./draft_list_field.ts";
+import type { CommonContentProps, DriverEditorShell } from "./types.ts";
 
 export function commonContentProps(editor: DriverEditorShell): CommonContentProps {
   return {
@@ -16,8 +16,8 @@ export function commonContentProps(editor: DriverEditorShell): CommonContentProp
 }
 
 export function appendInsertedHtml(existing: string | undefined, html: string): string {
-  const current = existing ?? '';
-  return `${current}${current.trim() ? ' ' : ''}${html}`;
+  const current = existing ?? "";
+  return `${current}${current.trim() ? " " : ""}${html}`;
 }
 
 export function insertBodyHtml(
@@ -44,18 +44,16 @@ export function setDraftFieldValue<D extends object, K extends keyof D>(
     return;
   }
   const prevValue = draft[key];
-  const nextValue = typeof value === 'function'
-    // SAFETY: Draft fields are data, not callable values; a function here is the updater variant.
-    ? (value as (prev: D[K]) => D[K])(prevValue)
-    : value;
+  const nextValue =
+    typeof value === "function"
+      ? // SAFETY: Draft fields are data, not callable values; a function here is the updater variant.
+        (value as (prev: D[K]) => D[K])(prevValue)
+      : value;
   if (prevValue === nextValue) return;
   update({ ...draft, [key]: nextValue });
 }
 
-export function setDraftListFieldValue<
-  D extends object,
-  K extends DraftListKeyFor<D>,
->(
+export function setDraftListFieldValue<D extends object, K extends DraftListKeyFor<D>>(
   editor: DriverEditorShell<D>,
   draft: D,
   update: (next: D) => void,

@@ -1,16 +1,16 @@
-import { reportUiError, uiEvent } from '../../lib/client/ui_event.ts';
-import LocalizedTimestamp from '../../islands/LocalizedTimestamp.tsx';
-import { useEffect, useState } from 'preact/hooks';
-import { useI18n } from '../../lib/i18n/context.tsx';
-import type { I18n } from '../../lib/i18n/messages.ts';
+import { reportUiError, uiEvent } from "../../lib/client/ui_event.ts";
+import LocalizedTimestamp from "../../islands/LocalizedTimestamp.tsx";
+import { useEffect, useState } from "preact/hooks";
+import { useI18n } from "../../lib/i18n/context.tsx";
+import type { I18n } from "../../lib/i18n/messages.ts";
 import {
   parseSsoSettingsError,
   type SsoSettingsErrorCode,
-} from '../../lib/http/sso_settings_contract.ts';
+} from "../../lib/http/sso_settings_contract.ts";
 
-import Button from '../ui/Button.tsx';
-import Input from '../ui/Input.tsx';
-import Select from '../ui/Select.tsx';
+import Button from "../ui/Button.tsx";
+import Input from "../ui/Input.tsx";
+import Select from "../ui/Select.tsx";
 import {
   type DomainVerificationAction,
   type DomainVerificationResponse,
@@ -18,14 +18,14 @@ import {
   parseDomainVerificationListResponse,
   parseSsoPolicySettingsResponse,
   type SsoPolicySettingsResponse,
-} from '../../lib/http/sso_settings_contract.ts';
-import { parseSsoDomain, type SsoDomain } from '../../lib/sso_domain.ts';
+} from "../../lib/http/sso_settings_contract.ts";
+import { parseSsoDomain, type SsoDomain } from "../../lib/sso_domain.ts";
 import {
   parseSsoLoginPolicy,
   parseSsoRouteProvider,
   type SsoLoginPolicy,
   type SsoRouteProvider,
-} from '../../lib/sso_policy.ts';
+} from "../../lib/sso_policy.ts";
 
 type EditableDomainRoute = {
   readonly domain: string;
@@ -38,24 +38,25 @@ type SsoPolicyFormState = {
 };
 
 const POLICY_ERROR_IDS: Readonly<Record<SsoSettingsErrorCode, string>> = {
-  forbidden: 'settings.sso.errors.forbidden',
-  invalid_payload: 'settings.sso.errors.invalidResponse',
-  invalid_oidc_configuration: 'settings.sso.errors.invalidResponse',
-  invalid_policy_configuration: 'settings.sso.errors.invalidConfiguration',
-  dns_verification_failed: 'settings.sso.errors.dnsFailed',
-  https_verification_failed: 'settings.sso.errors.httpsFailed',
-  oidc_update_failed: 'settings.sso.errors.service',
-  policy_update_failed: 'settings.sso.errors.saveFailed',
-  domain_verification_failed: 'settings.sso.errors.verifyFailed',
+  forbidden: "settings.sso.errors.forbidden",
+  invalid_payload: "settings.sso.errors.invalidResponse",
+  invalid_oidc_configuration: "settings.sso.errors.invalidResponse",
+  invalid_policy_configuration: "settings.sso.errors.invalidConfiguration",
+  dns_verification_failed: "settings.sso.errors.dnsFailed",
+  https_verification_failed: "settings.sso.errors.httpsFailed",
+  oidc_update_failed: "settings.sso.errors.service",
+  policy_update_failed: "settings.sso.errors.saveFailed",
+  domain_verification_failed: "settings.sso.errors.verifyFailed",
 };
 
-export function policyErrorDescriptor(
-  payload: unknown,
-): { id: string; values?: { domain: string } } {
+export function policyErrorDescriptor(payload: unknown): {
+  id: string;
+  values?: { domain: string };
+} {
   const parsed = parseSsoSettingsError(payload);
-  if (!parsed) return { id: 'settings.sso.errors.invalidResponse' };
+  if (!parsed) return { id: "settings.sso.errors.invalidResponse" };
   if (
-    (parsed.code === 'dns_verification_failed' || parsed.code === 'https_verification_failed') &&
+    (parsed.code === "dns_verification_failed" || parsed.code === "https_verification_failed") &&
     parsed.params
   ) {
     return { id: POLICY_ERROR_IDS[parsed.code], values: { domain: parsed.params.domain } };
@@ -65,12 +66,12 @@ export function policyErrorDescriptor(
 
 export function verificationLoadErrorDescriptor(payload: unknown): { id: string } {
   const parsed = parseSsoSettingsError(payload);
-  if (parsed?.code === 'forbidden') return { id: 'settings.sso.errors.forbidden' };
-  return { id: 'settings.sso.errors.invalidResponse' };
+  if (parsed?.code === "forbidden") return { id: "settings.sso.errors.forbidden" };
+  return { id: "settings.sso.errors.invalidResponse" };
 }
 
 const EMPTY_POLICY_FORM: SsoPolicyFormState = {
-  loginPolicy: 'allow_password',
+  loginPolicy: "allow_password",
   domainRoutes: [],
 };
 
@@ -84,13 +85,10 @@ function toPolicyFormState(config: SsoPolicySettingsResponse): SsoPolicyFormStat
   };
 }
 
-export function formatVerifiedAt(
-  value: string | null | undefined,
-  i18n: I18n,
-) {
-  if (!value) return i18n.t('settings.sso.routes.unavailable');
+export function formatVerifiedAt(value: string | null | undefined, i18n: I18n) {
+  if (!value) return i18n.t("settings.sso.routes.unavailable");
   const date = new Date(value);
-  if (Number.isNaN(date.valueOf())) return i18n.t('settings.sso.routes.unavailable');
+  if (Number.isNaN(date.valueOf())) return i18n.t("settings.sso.routes.unavailable");
   return <LocalizedTimestamp value={date.toISOString()} locale={i18n.locale} />;
 }
 
@@ -109,21 +107,25 @@ export function LoginPolicyPendingStatus({
 }) {
   if (!loading && !saving && !action) return null;
   const message = loading
-    ? i18n.t('settings.sso.loading')
+    ? i18n.t("settings.sso.loading")
     : saving
-    ? i18n.t('settings.sso.savingPolicy')
-    : action === 'prepare'
-    ? i18n.t('settings.sso.verificationPreparing', {
-      domain: domain ?? i18n.t('settings.sso.routes.invalidDomain'),
-    })
-    : action === 'verify_dns'
-    ? i18n.t('settings.sso.verificationDns', {
-      domain: domain ?? i18n.t('settings.sso.routes.invalidDomain'),
-    })
-    : i18n.t('settings.sso.verificationHttps', {
-      domain: domain ?? i18n.t('settings.sso.routes.invalidDomain'),
-    });
-  return <div role='status' aria-live='polite'>{message}</div>;
+      ? i18n.t("settings.sso.savingPolicy")
+      : action === "prepare"
+        ? i18n.t("settings.sso.verificationPreparing", {
+            domain: domain ?? i18n.t("settings.sso.routes.invalidDomain"),
+          })
+        : action === "verify_dns"
+          ? i18n.t("settings.sso.verificationDns", {
+              domain: domain ?? i18n.t("settings.sso.routes.invalidDomain"),
+            })
+          : i18n.t("settings.sso.verificationHttps", {
+              domain: domain ?? i18n.t("settings.sso.routes.invalidDomain"),
+            });
+  return (
+    <div role="status" aria-live="polite">
+      {message}
+    </div>
+  );
 }
 
 /** Interactive login-policy and domain-verification card within the tenant SSO island. */
@@ -147,8 +149,8 @@ export default function LoginPolicySettingsCard() {
     (async () => {
       try {
         const [policyResult, verificationResult] = await Promise.all([
-          fetch('/api/sso/policy'),
-          fetch('/api/sso/domain-verification'),
+          fetch("/api/sso/policy"),
+          fetch("/api/sso/domain-verification"),
         ]);
         if (!active) return;
         const policyPayload: unknown = await policyResult.json().catch(() => null);
@@ -158,7 +160,7 @@ export default function LoginPolicySettingsCard() {
           setError(i18n.t(descriptor.id, descriptor.values));
         } else {
           const settings = parseSsoPolicySettingsResponse(policyPayload);
-          if (!settings) setError(i18n.t('settings.sso.errors.invalidResponse'));
+          if (!settings) setError(i18n.t("settings.sso.errors.invalidResponse"));
           else setForm(toPolicyFormState(settings));
         }
         const verificationPayload: unknown = await verificationResult.json().catch(() => null);
@@ -168,7 +170,7 @@ export default function LoginPolicySettingsCard() {
           setError(i18n.t(descriptor.id));
         } else {
           const verifications = parseDomainVerificationListResponse(verificationPayload);
-          if (!verifications) setError(i18n.t('settings.sso.errors.invalidResponse'));
+          if (!verifications) setError(i18n.t("settings.sso.errors.invalidResponse"));
           else {
             setDomainVerifications(
               new Map(verifications.domains.map((record) => [record.domain, record])),
@@ -176,7 +178,7 @@ export default function LoginPolicySettingsCard() {
           }
         }
       } catch (_cause: unknown) {
-        if (active) setError(i18n.t('settings.sso.errors.loadFailed'));
+        if (active) setError(i18n.t("settings.sso.errors.loadFailed"));
       } finally {
         if (active) setLoading(false);
       }
@@ -193,9 +195,9 @@ export default function LoginPolicySettingsCard() {
     setSuccess(null);
 
     try {
-      const response = await fetch('/api/sso/policy', {
-        method: 'PATCH',
-        headers: { 'content-type': 'application/json' },
+      const response = await fetch("/api/sso/policy", {
+        method: "PATCH",
+        headers: { "content-type": "application/json" },
         body: JSON.stringify({
           loginPolicy: form.loginPolicy,
           domainRoutes: form.domainRoutes,
@@ -203,7 +205,7 @@ export default function LoginPolicySettingsCard() {
       });
       const payload: unknown = await response.json().catch(() => null);
       if (!response.ok && !payload) {
-        setError(i18n.t('settings.sso.errors.invalidResponse'));
+        setError(i18n.t("settings.sso.errors.invalidResponse"));
         return;
       }
       if (!response.ok) {
@@ -213,13 +215,13 @@ export default function LoginPolicySettingsCard() {
       }
       const settings = parseSsoPolicySettingsResponse(payload);
       if (!settings) {
-        setError(i18n.t('settings.sso.errors.invalidResponse'));
+        setError(i18n.t("settings.sso.errors.invalidResponse"));
         return;
       }
       setForm(toPolicyFormState(settings));
-      setSuccess(i18n.t('settings.sso.saved'));
+      setSuccess(i18n.t("settings.sso.saved"));
     } catch (_cause: unknown) {
-      setError(i18n.t('settings.sso.errors.saveFailed'));
+      setError(i18n.t("settings.sso.errors.saveFailed"));
     } finally {
       setSaving(false);
     }
@@ -231,7 +233,7 @@ export default function LoginPolicySettingsCard() {
   ): Promise<void> {
     const domain = parseSsoDomain(domainInput);
     if (!domain) {
-      setError(i18n.t('settings.sso.errors.invalidDomain'));
+      setError(i18n.t("settings.sso.errors.invalidDomain"));
       return;
     }
 
@@ -240,9 +242,9 @@ export default function LoginPolicySettingsCard() {
     setError(null);
     setSuccess(null);
     try {
-      const response = await fetch('/api/sso/domain-verification', {
-        method: 'PATCH',
-        headers: { 'content-type': 'application/json' },
+      const response = await fetch("/api/sso/domain-verification", {
+        method: "PATCH",
+        headers: { "content-type": "application/json" },
         body: JSON.stringify({ domain, action }),
       });
       const payload: unknown = await response.json().catch(() => null);
@@ -253,7 +255,7 @@ export default function LoginPolicySettingsCard() {
       }
       const result = parseDomainVerificationActionResponse(payload);
       if (!result) {
-        setError(i18n.t('settings.sso.errors.invalidResponse'));
+        setError(i18n.t("settings.sso.errors.invalidResponse"));
         return;
       }
       setDomainVerifications((current) => {
@@ -262,12 +264,12 @@ export default function LoginPolicySettingsCard() {
         return next;
       });
       setSuccess(
-        action === 'prepare'
-          ? i18n.t('settings.sso.verificationPrepared')
-          : i18n.t('settings.sso.verified'),
+        action === "prepare"
+          ? i18n.t("settings.sso.verificationPrepared")
+          : i18n.t("settings.sso.verified"),
       );
     } catch (_cause: unknown) {
-      setError(i18n.t('settings.sso.errors.verifyFailed'));
+      setError(i18n.t("settings.sso.errors.verifyFailed"));
     } finally {
       setVerificationSavingDomain(null);
       setVerificationAction(null);
@@ -275,8 +277,8 @@ export default function LoginPolicySettingsCard() {
   }
 
   return (
-    <form class='ds-card ds-card-border max-w-4xl' onSubmit={uiEvent(save)}>
-      <div class='ds-card-body space-y-4'>
+    <form class="ds-card ds-card-border max-w-4xl" onSubmit={uiEvent(save)}>
+      <div class="ds-card-body space-y-4">
         <LoginPolicyPendingStatus
           loading={loading}
           saving={saving}
@@ -284,46 +286,52 @@ export default function LoginPolicySettingsCard() {
           domain={verificationSavingDomain}
           i18n={i18n}
         />
-        <div class='space-y-1'>
-          <h2 class='text-xl font-medium'>{i18n.t('settings.sso.policy.title')}</h2>
-          <p class='text-sm text-base-content/70'>
-            {i18n.t('settings.sso.policy.subtitle')}
-          </p>
+        <div class="space-y-1">
+          <h2 class="text-xl font-medium">{i18n.t("settings.sso.policy.title")}</h2>
+          <p class="text-sm text-base-content/70">{i18n.t("settings.sso.policy.subtitle")}</p>
         </div>
 
-        {error && <div class='ds-alert ds-alert-error text-sm' role='alert'>{error}</div>}
-        {success && <div class='ds-alert text-sm' role='status'>{success}</div>}
+        {error && (
+          <div class="ds-alert ds-alert-error text-sm" role="alert">
+            {error}
+          </div>
+        )}
+        {success && (
+          <div class="ds-alert text-sm" role="status">
+            {success}
+          </div>
+        )}
 
-        <label class='flex flex-col'>
-          <span>{i18n.t('settings.sso.policy.label')}</span>
+        <label class="flex flex-col">
+          <span>{i18n.t("settings.sso.policy.label")}</span>
           <Select
-            name='loginPolicy'
+            name="loginPolicy"
             value={form.loginPolicy}
             onChange={(event) => {
               const loginPolicy = parseSsoLoginPolicy(event.currentTarget.value);
               if (loginPolicy) setForm((current) => ({ ...current, loginPolicy }));
             }}
           >
-            <option value='allow_password'>{i18n.t('settings.sso.policy.allowPassword')}</option>
-            <option value='prefer_sso'>{i18n.t('settings.sso.policy.preferSso')}</option>
-            <option value='require_sso'>{i18n.t('settings.sso.policy.requireSso')}</option>
+            <option value="allow_password">{i18n.t("settings.sso.policy.allowPassword")}</option>
+            <option value="prefer_sso">{i18n.t("settings.sso.policy.preferSso")}</option>
+            <option value="require_sso">{i18n.t("settings.sso.policy.requireSso")}</option>
           </Select>
         </label>
 
-        <div class='space-y-3'>
-          <div class='text-sm font-medium'>{i18n.t('settings.sso.routes.title')}</div>
+        <div class="space-y-3">
+          <div class="text-sm font-medium">{i18n.t("settings.sso.routes.title")}</div>
           {form.domainRoutes.length === 0 && (
-            <div class='text-sm text-base-content/70'>{i18n.t('settings.sso.routes.empty')}</div>
+            <div class="text-sm text-base-content/70">{i18n.t("settings.sso.routes.empty")}</div>
           )}
           {form.domainRoutes.map((route, index) => {
             const domain = parseSsoDomain(route.domain);
             const verification = domain ? domainVerifications.get(domain) : undefined;
             const verified = Boolean(verification?.verifiedAt);
             return (
-              <div key={index} class='space-y-3 rounded-box border border-base-200 p-3'>
-                <div class='grid gap-3 md:grid-cols-[2fr,1fr,auto]'>
-                  <label class='flex flex-col'>
-                    <span>{i18n.t('settings.sso.routes.domain')}</span>
+              <div key={index} class="space-y-3 rounded-box border border-base-200 p-3">
+                <div class="grid gap-3 md:grid-cols-[2fr,1fr,auto]">
+                  <label class="flex flex-col">
+                    <span>{i18n.t("settings.sso.routes.domain")}</span>
                     <Input
                       name={`domainRoute-${index}`}
                       value={route.domain}
@@ -332,15 +340,15 @@ export default function LoginPolicySettingsCard() {
                         setForm((current) => ({
                           ...current,
                           domainRoutes: current.domainRoutes.map((row, rowIndex) =>
-                            rowIndex === index ? { ...row, domain: domainValue } : row
+                            rowIndex === index ? { ...row, domain: domainValue } : row,
                           ),
                         }));
                       }}
-                      placeholder={i18n.t('settings.sso.routes.domainPlaceholder')}
+                      placeholder={i18n.t("settings.sso.routes.domainPlaceholder")}
                     />
                   </label>
-                  <label class='flex flex-col'>
-                    <span>{i18n.t('settings.sso.routes.provider')}</span>
+                  <label class="flex flex-col">
+                    <span>{i18n.t("settings.sso.routes.provider")}</span>
                     <Select
                       name={`domainProvider-${index}`}
                       value={route.provider}
@@ -350,95 +358,98 @@ export default function LoginPolicySettingsCard() {
                         setForm((current) => ({
                           ...current,
                           domainRoutes: current.domainRoutes.map((row, rowIndex) =>
-                            rowIndex === index ? { ...row, provider } : row
+                            rowIndex === index ? { ...row, provider } : row,
                           ),
                         }));
                       }}
                     >
-                      <option value='google'>Google OIDC</option>
-                      <option value='microsoft'>Microsoft OIDC</option>
+                      <option value="google">Google OIDC</option>
+                      <option value="microsoft">Microsoft OIDC</option>
                     </Select>
                   </label>
-                  <div class='flex items-end'>
+                  <div class="flex items-end">
                     <Button
-                      type='button'
-                      variant='ghost'
+                      type="button"
+                      variant="ghost"
                       onClick={() => {
                         setForm((current) => ({
                           ...current,
-                          domainRoutes: current.domainRoutes.filter((_, rowIndex) =>
-                            rowIndex !== index
+                          domainRoutes: current.domainRoutes.filter(
+                            (_, rowIndex) => rowIndex !== index,
                           ),
                         }));
                       }}
-                      aria-label={i18n.t('settings.sso.routes.removeFor', {
-                        domain: domain ?? i18n.t('settings.sso.routes.invalidDomain'),
+                      aria-label={i18n.t("settings.sso.routes.removeFor", {
+                        domain: domain ?? i18n.t("settings.sso.routes.invalidDomain"),
                       })}
                     >
-                      {i18n.t('settings.sso.routes.remove')}
+                      {i18n.t("settings.sso.routes.remove")}
                     </Button>
                   </div>
                 </div>
-                <div class='space-y-2 text-sm'>
-                  <div class={verified ? 'text-success' : 'text-base-content/70'}>
+                <div class="space-y-2 text-sm">
+                  <div class={verified ? "text-success" : "text-base-content/70"}>
                     {verified
-                      ? i18n.rich('settings.sso.routes.verified', {
-                        date: formatVerifiedAt(verification?.verifiedAt, i18n),
-                      })
-                      : i18n.t('settings.sso.routes.notVerified')}
+                      ? i18n.rich("settings.sso.routes.verified", {
+                          date: formatVerifiedAt(verification?.verifiedAt, i18n),
+                        })
+                      : i18n.t("settings.sso.routes.notVerified")}
                   </div>
                   {verification && (
-                    <div class='space-y-1 text-base-content/70'>
+                    <div class="space-y-1 text-base-content/70">
                       <div>
-                        {i18n.t('settings.sso.routes.dnsTxt')}{' '}
+                        {i18n.t("settings.sso.routes.dnsTxt")}{" "}
                         <code>{verification.expectedDnsTxt}</code>
                       </div>
                       <div>
-                        {i18n.t('settings.sso.routes.httpsPath')}{' '}
+                        {i18n.t("settings.sso.routes.httpsPath")}{" "}
                         <code>{verification.httpsVerificationUrl}</code>
                       </div>
                     </div>
                   )}
-                  <div class='flex flex-wrap gap-2'>
+                  <div class="flex flex-wrap gap-2">
                     <Button
-                      type='button'
-                      size='sm'
-                      onClick={uiEvent(() => runDomainVerificationAction(route.domain, 'prepare'))}
-                      disabled={verificationSavingDomain !== null &&
-                        verificationSavingDomain === domain}
-                      aria-label={i18n.t('settings.sso.routes.prepareFor', {
-                        domain: domain ?? i18n.t('settings.sso.routes.invalidDomain'),
+                      type="button"
+                      size="sm"
+                      onClick={uiEvent(() => runDomainVerificationAction(route.domain, "prepare"))}
+                      disabled={
+                        verificationSavingDomain !== null && verificationSavingDomain === domain
+                      }
+                      aria-label={i18n.t("settings.sso.routes.prepareFor", {
+                        domain: domain ?? i18n.t("settings.sso.routes.invalidDomain"),
                       })}
                     >
-                      {i18n.t('settings.sso.routes.prepare')}
+                      {i18n.t("settings.sso.routes.prepare")}
                     </Button>
                     <Button
-                      type='button'
-                      size='sm'
+                      type="button"
+                      size="sm"
                       onClick={uiEvent(() =>
-                        runDomainVerificationAction(route.domain, 'verify_dns')
+                        runDomainVerificationAction(route.domain, "verify_dns"),
                       )}
-                      disabled={verificationSavingDomain !== null &&
-                        verificationSavingDomain === domain}
-                      aria-label={i18n.t('settings.sso.routes.verifyDnsFor', {
-                        domain: domain ?? i18n.t('settings.sso.routes.invalidDomain'),
+                      disabled={
+                        verificationSavingDomain !== null && verificationSavingDomain === domain
+                      }
+                      aria-label={i18n.t("settings.sso.routes.verifyDnsFor", {
+                        domain: domain ?? i18n.t("settings.sso.routes.invalidDomain"),
                       })}
                     >
-                      {i18n.t('settings.sso.routes.verifyDns')}
+                      {i18n.t("settings.sso.routes.verifyDns")}
                     </Button>
                     <Button
-                      type='button'
-                      size='sm'
+                      type="button"
+                      size="sm"
                       onClick={uiEvent(() =>
-                        runDomainVerificationAction(route.domain, 'verify_https')
+                        runDomainVerificationAction(route.domain, "verify_https"),
                       )}
-                      disabled={verificationSavingDomain !== null &&
-                        verificationSavingDomain === domain}
-                      aria-label={i18n.t('settings.sso.routes.verifyHttpsFor', {
-                        domain: domain ?? i18n.t('settings.sso.routes.invalidDomain'),
+                      disabled={
+                        verificationSavingDomain !== null && verificationSavingDomain === domain
+                      }
+                      aria-label={i18n.t("settings.sso.routes.verifyHttpsFor", {
+                        domain: domain ?? i18n.t("settings.sso.routes.invalidDomain"),
                       })}
                     >
-                      {i18n.t('settings.sso.routes.verifyHttps')}
+                      {i18n.t("settings.sso.routes.verifyHttps")}
                     </Button>
                   </div>
                 </div>
@@ -447,22 +458,22 @@ export default function LoginPolicySettingsCard() {
           })}
           <div>
             <Button
-              type='button'
+              type="button"
               onClick={() => {
                 setForm((current) => ({
                   ...current,
-                  domainRoutes: [...current.domainRoutes, { domain: '', provider: 'google' }],
+                  domainRoutes: [...current.domainRoutes, { domain: "", provider: "google" }],
                 }));
               }}
             >
-              {i18n.t('settings.sso.routes.add')}
+              {i18n.t("settings.sso.routes.add")}
             </Button>
           </div>
         </div>
       </div>
-      <div class='ds-card-actions justify-between border-t border-base-200 px-6 py-4'>
-        <Button variant='primary' type='submit' disabled={loading || saving}>
-          {saving ? i18n.t('settings.sso.savingPolicy') : i18n.t('settings.sso.save')}
+      <div class="ds-card-actions justify-between border-t border-base-200 px-6 py-4">
+        <Button variant="primary" type="submit" disabled={loading || saving}>
+          {saving ? i18n.t("settings.sso.savingPolicy") : i18n.t("settings.sso.save")}
         </Button>
       </div>
     </form>

@@ -1,9 +1,9 @@
-import { useDomId } from '../../lib/rendering/island_context.tsx';
-import Button from './Button.tsx';
-import Select from './Select.tsx';
+import { useDomId } from "../../lib/rendering/island_context.tsx";
+import Button from "./Button.tsx";
+import Select from "./Select.tsx";
 
 type Props = {
-  readonly value: 'single_select' | 'inline_choice';
+  readonly value: "single_select" | "inline_choice";
   readonly label: string;
   readonly choiceLabel: string;
   readonly dropdownLabel: string;
@@ -22,14 +22,14 @@ type Props = {
 export default function QuestionPresentationControl(props: Props) {
   const id = useDomId();
   return (
-    <div class='min-w-0 space-y-1 sm:max-w-56 sm:pt-3' data-question-presentation>
-      <div class='flex flex-wrap items-end gap-3'>
-        <label class='block w-full' for={id}>
-          <span class='sr-only'>{props.label}</span>
+    <div class="min-w-0 space-y-1 sm:max-w-56 sm:pt-3" data-question-presentation>
+      <div class="flex flex-wrap items-end gap-3">
+        <label class="block w-full" for={id}>
+          <span class="sr-only">{props.label}</span>
           <Select
             id={id}
-            name='question-presentation'
-            size='sm'
+            name="question-presentation"
+            size="sm"
             value={props.value}
             disabled={props.busy}
             aria-describedby={props.reason ? `${id}-reason` : undefined}
@@ -38,14 +38,14 @@ export default function QuestionPresentationControl(props: Props) {
             }}
           >
             <option
-              value='single_select'
-              disabled={props.value !== 'single_select' && !props.canChange}
+              value="single_select"
+              disabled={props.value !== "single_select" && !props.canChange}
             >
               {props.choiceLabel}
             </option>
             <option
-              value='inline_choice'
-              disabled={props.value !== 'inline_choice' && !props.canChange}
+              value="inline_choice"
+              disabled={props.value !== "inline_choice" && !props.canChange}
             >
               {props.dropdownLabel}
             </option>
@@ -53,9 +53,9 @@ export default function QuestionPresentationControl(props: Props) {
         </label>
         {props.changedMessage && (
           <Button
-            type='button'
-            size='sm'
-            variant='ghost'
+            type="button"
+            size="sm"
+            variant="ghost"
             disabled={props.busy || !props.canUndo}
             onClick={props.onUndo}
             title={props.undoReason}
@@ -65,15 +65,17 @@ export default function QuestionPresentationControl(props: Props) {
         )}
       </div>
       {props.reason && (
-        <p id={`${id}-reason`} class='text-sm text-base-content/65'>{props.reason}</p>
+        <p id={`${id}-reason`} class="text-sm text-base-content/65">
+          {props.reason}
+        </p>
       )}
       <p
-        role='status'
-        aria-live='polite'
-        aria-atomic='true'
-        class={props.changedMessage || props.undoReason
-          ? 'text-sm text-base-content/65'
-          : 'sr-only'}
+        role="status"
+        aria-live="polite"
+        aria-atomic="true"
+        class={
+          props.changedMessage || props.undoReason ? "text-sm text-base-content/65" : "sr-only"
+        }
       >
         {props.changedMessage}
         {props.undoReason && ` ${props.undoReason}`}

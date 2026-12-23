@@ -1,10 +1,10 @@
-import { isCanonicalUuid } from './uuid.ts';
-import { questionBankHref } from './question_bank_link.ts';
+import { isCanonicalUuid } from "./uuid.ts";
+import { questionBankHref } from "./question_bank_link.ts";
 import {
   parseQuestionBankPickerQuery,
   QuestionBankInputError,
   type QuestionBankQuestionsQuery,
-} from './services/question_bank_query.ts';
+} from "./services/question_bank_query.ts";
 
 /** Author choices; the five-question progression policy is fixed by this feature. */
 export type AdaptiveSettings = {
@@ -31,47 +31,54 @@ export type AdaptiveAssessmentPlan = {
   readonly blocks: readonly AdaptiveBlock[];
 };
 export type AdaptivePlanCommand =
-  | { readonly kind: 'inspect'; readonly settings: AdaptiveSettings }
+  | { readonly kind: "inspect"; readonly settings: AdaptiveSettings }
   | {
-    readonly kind: 'build';
-    readonly settings: AdaptiveSettings;
-    readonly buildId: string;
-    readonly expectedRevision: number;
-  };
+      readonly kind: "build";
+      readonly settings: AdaptiveSettings;
+      readonly buildId: string;
+      readonly expectedRevision: number;
+    };
 export type AdaptiveCoverage = {
   readonly audience: string;
-  readonly levels:
-    readonly (AdaptiveLevel & { readonly required: number; readonly available: number })[];
+  readonly levels: readonly (AdaptiveLevel & {
+    readonly required: number;
+    readonly available: number;
+  })[];
 };
 export type AdaptivePlanResponse =
-  | { readonly kind: 'coverage'; readonly coverage: AdaptiveCoverage }
-  | { readonly kind: 'shortfall'; readonly coverage: AdaptiveCoverage }
-  | { readonly kind: 'built'; readonly plan: AdaptiveAssessmentPlan };
+  | { readonly kind: "coverage"; readonly coverage: AdaptiveCoverage }
+  | { readonly kind: "shortfall"; readonly coverage: AdaptiveCoverage }
+  | { readonly kind: "built"; readonly plan: AdaptiveAssessmentPlan };
 export type AdaptivePlanFailure =
-  | 'invalid_input'
-  | 'forbidden'
-  | 'not_found'
-  | 'not_empty'
-  | 'not_draft'
-  | 'conflict'
-  | 'storage_failed';
+  | "invalid_input"
+  | "forbidden"
+  | "not_found"
+  | "not_empty"
+  | "not_draft"
+  | "conflict"
+  | "storage_failed";
 
 /** The easiest level can appear first; the other two become reachable one group later each. */
 export function adaptivePoolCounts(questionCount: number): readonly [number, number, number] {
-  if (!validLength(questionCount)) throw new Error('Invalid adaptive assessment length.');
+  if (!validLength(questionCount)) throw new Error("Invalid adaptive assessment length.");
   return [questionCount, questionCount - 5, questionCount - 10];
 }
 
 /** Parse HTTP settings with the existing bank query codec and reject mixed category versions. */
 export function parseAdaptiveSettings(value: unknown): AdaptiveSettings | null {
   if (
-    !record(value) || !exact(value, ['selection', 'versionId', 'levelIds', 'questionCount']) ||
-    typeof value.selection !== 'string' || value.selection.length > 8000 ||
+    !record(value) ||
+    !exact(value, ["selection", "versionId", "levelIds", "questionCount"]) ||
+    typeof value.selection !== "string" ||
+    value.selection.length > 8000 ||
     !isCanonicalUuid(value.versionId) ||
-    !validLength(value.questionCount) || !Array.isArray(value.levelIds) ||
+    !validLength(value.questionCount) ||
+    !Array.isArray(value.levelIds) ||
     value.levelIds.length !== 3 ||
-    !value.levelIds.every(categoryId) || new Set(value.levelIds).size !== 3
-  ) return null;
+    !value.levelIds.every(categoryId) ||
+    new Set(value.levelIds).size !== 3
+  )
+    return null;
   let query: QuestionBankQuestionsQuery;
   try {
     query = parseQuestionBankPickerQuery(new URLSearchParams(value.selection));
@@ -81,11 +88,14 @@ export function parseAdaptiveSettings(value: unknown): AdaptiveSettings | null {
   }
   const filter = query.enrichment;
   if (
-    !filter || filter.difficulty !== null ||
-    [filter.subject, filter.topic].some((f) =>
-      f && (f.kind !== 'value' || f.versionId !== value.versionId || f.freshness === 'outdated')
+    !filter ||
+    filter.difficulty !== null ||
+    [filter.subject, filter.topic].some(
+      (f) =>
+        f && (f.kind !== "value" || f.versionId !== value.versionId || f.freshness === "outdated"),
     )
-  ) return null;
+  )
+    return null;
   return {
     query: { ...query, page: 1, pageSize: 10 },
     versionId: value.versionId,
@@ -98,7 +108,7 @@ export function parseAdaptiveSettings(value: unknown): AdaptiveSettings | null {
 export function adaptiveSettingsDocument(settings: AdaptiveSettings) {
   const href = questionBankHref(settings.query, 1);
   return {
-    selection: href.slice(href.indexOf('?') + 1),
+    selection: href.slice(href.indexOf("?") + 1),
     versionId: settings.versionId,
     levelIds: settings.levelIds,
     questionCount: settings.questionCount,
@@ -109,17 +119,19 @@ export function parseAdaptivePlanCommand(value: unknown): AdaptivePlanCommand | 
   if (!record(value)) return null;
   const settings = parseAdaptiveSettings(value.settings);
   if (!settings) return null;
-  if (value.kind === 'inspect' && exact(value, ['kind', 'settings'])) {
-    return { kind: 'inspect', settings };
+  if (value.kind === "inspect" && exact(value, ["kind", "settings"])) {
+    return { kind: "inspect", settings };
   }
   if (
-    value.kind === 'build' && exact(value, ['kind', 'settings', 'buildId', 'expectedRevision']) &&
+    value.kind === "build" &&
+    exact(value, ["kind", "settings", "buildId", "expectedRevision"]) &&
     isCanonicalUuid(value.buildId) &&
-    typeof value.expectedRevision === 'number' && Number.isSafeInteger(value.expectedRevision) &&
+    typeof value.expectedRevision === "number" &&
+    Number.isSafeInteger(value.expectedRevision) &&
     value.expectedRevision >= 0
   ) {
     return {
-      kind: 'build',
+      kind: "build",
       settings,
       buildId: value.buildId,
       expectedRevision: value.expectedRevision,
@@ -138,31 +150,44 @@ export function parseAdaptivePlan(value: unknown): AdaptiveAssessmentPlan | null
   if (
     !record(value) ||
     !exact(value, [
-      'revision',
-      'buildId',
-      'requestDigest',
-      'partId',
-      'settings',
-      'audience',
-      'levels',
-      'blocks',
+      "revision",
+      "buildId",
+      "requestDigest",
+      "partId",
+      "settings",
+      "audience",
+      "levels",
+      "blocks",
     ]) ||
-    typeof value.revision !== 'number' || !Number.isSafeInteger(value.revision) ||
+    typeof value.revision !== "number" ||
+    !Number.isSafeInteger(value.revision) ||
     value.revision < 1 ||
-    !isCanonicalUuid(value.buildId) || !isCanonicalUuid(value.partId) ||
-    typeof value.requestDigest !== 'string' || !/^[a-f0-9]{64}$/.test(value.requestDigest) ||
-    typeof value.audience !== 'string' || !value.audience.trim() || value.audience.length > 1000 ||
-    !Array.isArray(value.levels) || value.levels.length !== 3 || !Array.isArray(value.blocks)
-  ) return null;
+    !isCanonicalUuid(value.buildId) ||
+    !isCanonicalUuid(value.partId) ||
+    typeof value.requestDigest !== "string" ||
+    !/^[a-f0-9]{64}$/.test(value.requestDigest) ||
+    typeof value.audience !== "string" ||
+    !value.audience.trim() ||
+    value.audience.length > 1000 ||
+    !Array.isArray(value.levels) ||
+    value.levels.length !== 3 ||
+    !Array.isArray(value.blocks)
+  )
+    return null;
   const settings = parseAdaptiveSettings(value.settings);
   if (!settings) return null;
   const levels: AdaptiveLevel[] = [];
   for (const [index, level] of value.levels.entries()) {
     if (
-      !record(level) || !exact(level, ['id', 'label']) || level.id !== settings.levelIds[index] ||
-      !categoryId(level.id) || typeof level.label !== 'string' || !level.label.trim() ||
+      !record(level) ||
+      !exact(level, ["id", "label"]) ||
+      level.id !== settings.levelIds[index] ||
+      !categoryId(level.id) ||
+      typeof level.label !== "string" ||
+      !level.label.trim() ||
       level.label.length > 160
-    ) return null;
+    )
+      return null;
     levels.push({ id: level.id, label: level.label });
   }
   const blocks: AdaptiveBlock[] = [];
@@ -171,10 +196,15 @@ export function parseAdaptivePlan(value: unknown): AdaptiveAssessmentPlan | null
     for (let level = 0; level <= Math.min(group, 2); level++) {
       const block = value.blocks[blocks.length];
       if (
-        !record(block) || !exact(block, ['group', 'level', 'placementIds']) ||
-        block.group !== group || block.level !== level || !Array.isArray(block.placementIds) ||
-        block.placementIds.length !== 5 || !block.placementIds.every(isCanonicalUuid)
-      ) return null;
+        !record(block) ||
+        !exact(block, ["group", "level", "placementIds"]) ||
+        block.group !== group ||
+        block.level !== level ||
+        !Array.isArray(block.placementIds) ||
+        block.placementIds.length !== 5 ||
+        !block.placementIds.every(isCanonicalUuid)
+      )
+        return null;
       for (const id of block.placementIds) {
         if (seen.has(id)) return null;
         seen.add(id);
@@ -196,16 +226,22 @@ export function parseAdaptivePlan(value: unknown): AdaptiveAssessmentPlan | null
 }
 
 function validLength(value: unknown): value is number {
-  return typeof value === 'number' && Number.isInteger(value) && value >= 15 && value <= 100 &&
-    value % 5 === 0;
+  return (
+    typeof value === "number" &&
+    Number.isInteger(value) &&
+    value >= 15 &&
+    value <= 100 &&
+    value % 5 === 0
+  );
 }
 function categoryId(value: unknown): value is string {
-  return typeof value === 'string' && /^[a-z][a-z0-9_-]{0,63}$/.test(value);
+  return typeof value === "string" && /^[a-z][a-z0-9_-]{0,63}$/.test(value);
 }
 function record(value: unknown): value is Record<string, unknown> {
-  return !!value && typeof value === 'object' && !Array.isArray(value);
+  return !!value && typeof value === "object" && !Array.isArray(value);
 }
 function exact(value: Record<string, unknown>, keys: readonly string[]): boolean {
-  return Object.keys(value).length === keys.length &&
-    keys.every((key) => Object.hasOwn(value, key));
+  return (
+    Object.keys(value).length === keys.length && keys.every((key) => Object.hasOwn(value, key))
+  );
 }

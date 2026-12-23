@@ -1,14 +1,14 @@
-import { startFetchServer } from './fetch_server.ts';
-import { bankOrganizePageRoute as beginEndpoint } from '../../lib/http/routes/bank_pages/organize.tsx';
-import { bankOrganizationPageRoute as taskEndpoint } from '../../lib/http/routes/bank_pages/organization.tsx';
-import { invokeHttpRoute, makeHttpRequest } from './http_route.ts';
-import { catalogForLocale } from '../../lib/i18n/catalogs.ts';
-import { createI18n } from '../../lib/i18n/messages.ts';
-import type { RequestContext } from '../../lib/tenants.ts';
-import { enrichmentConfigFixture as config } from './enrichment_provider_fixture.ts';
-import { db } from '../../lib/db.ts';
-import { BankEnrichmentJobRead } from '../../lib/services/bank_enrichment_job_read.ts';
-import { finishTestEnrichment } from './enrichment_test_worker.ts';
+import { startFetchServer } from "./fetch_server.ts";
+import { bankOrganizePageRoute as beginEndpoint } from "../../lib/http/routes/bank_pages/organize.tsx";
+import { bankOrganizationPageRoute as taskEndpoint } from "../../lib/http/routes/bank_pages/organization.tsx";
+import { invokeHttpRoute, makeHttpRequest } from "./http_route.ts";
+import { catalogForLocale } from "../../lib/i18n/catalogs.ts";
+import { createI18n } from "../../lib/i18n/messages.ts";
+import type { RequestContext } from "../../lib/tenants.ts";
+import { enrichmentConfigFixture as config } from "./enrichment_provider_fixture.ts";
+import { db } from "../../lib/db.ts";
+import { BankEnrichmentJobRead } from "../../lib/services/bank_enrichment_job_read.ts";
+import { finishTestEnrichment } from "./enrichment_test_worker.ts";
 
 const begin = beginEndpoint.handle;
 const task = taskEndpoint.handle;
@@ -24,10 +24,11 @@ export const enrichmentBrowserEnvironment = {
 };
 /** HTTP composition owns a queued platform adapter; drain runs real workflows with a fixture provider. */
 export async function enrichmentBrowserRuntime(auth: RequestContext) {
-  const queue = new Map<string, string>(), completed = new Set<string>();
+  const queue = new Map<string, string>(),
+    completed = new Set<string>();
   const instance = (id: string) => ({
-    status: () => Promise.resolve({ status: completed.has(id) ? 'complete' : 'queued' }),
-    restart: () => Promise.reject(new Error('Unexpected fixture restart.')),
+    status: () => Promise.resolve({ status: completed.has(id) ? "complete" : "queued" }),
+    restart: () => Promise.reject(new Error("Unexpected fixture restart.")),
   });
   const workflow = {
     createBatch(
@@ -40,17 +41,17 @@ export async function enrichmentBrowserRuntime(auth: RequestContext) {
     },
     get: (id: string) => instance(id),
   };
-  const catalog = catalogForLocale('en-US');
+  const catalog = catalogForLocale("en-US");
   const state = {
-    interfaceLocale: 'en-US' as const,
+    interfaceLocale: "en-US" as const,
     catalog,
-    i18n: createI18n('en-US', catalog),
+    i18n: createI18n("en-US", catalog),
     runtime: {
       bindings: {
         ...enrichmentBrowserEnvironment,
         AI: {
           run: () => {
-            throw new Error('The browser fixture never uses a remote AI binding.');
+            throw new Error("The browser fixture never uses a remote AI binding.");
           },
         },
         QFLOW_SOURCE_MIGRATION_WORKFLOW: workflow,
@@ -67,11 +68,11 @@ export async function enrichmentBrowserRuntime(auth: RequestContext) {
   const server = await startFetchServer(async (request) => {
     const url = new URL(request.url);
     const match = /^\/items\/organize(?:\/([0-9a-f-]{36}))?$/.exec(url.pathname);
-    if (!match || request.method !== 'POST') return new Response(null, { status: 404 });
+    if (!match || request.method !== "POST") return new Response(null, { status: 404 });
     posts++;
     const handler = match[1] ? task : begin;
     const post = handler;
-    if (!post) throw new Error('Enrichment POST is missing.');
+    if (!post) throw new Error("Enrichment POST is missing.");
     return await invokeHttpRoute(
       post,
       makeHttpRequest(request, {
@@ -87,10 +88,10 @@ export async function enrichmentBrowserRuntime(auth: RequestContext) {
     async drain() {
       for (const [executionId, jobId] of [...queue]) {
         const outcome = await finishTestEnrichment(jobId, executionId);
-        if (outcome._tag !== 'Completed') {
+        if (outcome._tag !== "Completed") {
           const job = await new BankEnrichmentJobRead(db, () => new Date()).get(auth, jobId);
-          if (!job.ok || job.value.state !== 'cancelled') {
-            throw new Error('Browser fixture workflow failed.');
+          if (!job.ok || job.value.state !== "cancelled") {
+            throw new Error("Browser fixture workflow failed.");
           }
         }
         queue.delete(executionId);

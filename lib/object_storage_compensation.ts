@@ -1,5 +1,5 @@
-import { mapConcurrentBounded } from './bounded_concurrency.ts';
-import type { ObjectDeleter } from './storage_contract.ts';
+import { mapConcurrentBounded } from "./bounded_concurrency.ts";
+import type { ObjectDeleter } from "./storage_contract.ts";
 
 const OBJECT_CLEANUP_CONCURRENCY = 4;
 
@@ -27,5 +27,5 @@ export async function cleanupObjectKeys(
       }
     },
   );
-  return outcomes.flatMap((outcome) => outcome === null ? [] : [outcome]);
+  return outcomes.flatMap((outcome) => (outcome === null ? [] : [outcome]));
 }

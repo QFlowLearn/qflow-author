@@ -1,11 +1,11 @@
-import { and, eq, gte, sql } from 'drizzle-orm';
+import { and, eq, gte, sql } from "drizzle-orm";
 
-import type { OpenRouterMode } from '../ai/openrouter.ts';
-import { db, type QflowDatabase } from '../db.ts';
-import { aiUsageTable, users } from '../db/schema.ts';
-import type { WorkerContext } from '../tenants.ts';
+import type { OpenRouterMode } from "../ai/openrouter.ts";
+import { db, type QflowDatabase } from "../db.ts";
+import { aiUsageTable, users } from "../db/schema.ts";
+import type { WorkerContext } from "../tenants.ts";
 
-export type PlanTier = 'free' | 'pro' | 'enterprise';
+export type PlanTier = "free" | "pro" | "enterprise";
 
 export type PlanLimits = {
   monthlyGenerations: number | null;
@@ -33,7 +33,7 @@ export const PLAN_LIMITS: Record<PlanTier, PlanLimits> = {
 
 export type AIGenerationAllowance = {
   allowed: boolean;
-  reason: 'ok' | 'limit_exceeded' | 'upgrade_required' | 'question_limit';
+  reason: "ok" | "limit_exceeded" | "upgrade_required" | "question_limit";
   plan: PlanTier;
   limit: number | null;
   used: number;
@@ -44,7 +44,7 @@ export type AIGenerationAllowance = {
 };
 
 export function parsePlanTier(raw: unknown): PlanTier {
-  if (raw === 'free' || raw === 'pro' || raw === 'enterprise') return raw;
+  if (raw === "free" || raw === "pro" || raw === "enterprise") return raw;
   throw new Error(`Invalid user plan tier: ${String(raw)}`);
 }
 
@@ -67,10 +67,10 @@ export async function checkAIGenerationAllowance(
   const resetDate = nextUsageResetDate().toISOString();
   const used = await getMonthlyGenerationCount(database, ctx, monthStart);
 
-  if (input.mode === 'thorough' && !limits.allowThorough) {
+  if (input.mode === "thorough" && !limits.allowThorough) {
     return {
       allowed: false,
-      reason: 'upgrade_required',
+      reason: "upgrade_required",
       plan,
       limit: limits.monthlyGenerations,
       used,
@@ -84,7 +84,7 @@ export async function checkAIGenerationAllowance(
   if (input.requestedQuestions > limits.maxQuestionsPerGeneration) {
     return {
       allowed: false,
-      reason: 'question_limit',
+      reason: "question_limit",
       plan,
       limit: limits.monthlyGenerations,
       used,
@@ -99,7 +99,7 @@ export async function checkAIGenerationAllowance(
   if (remaining !== null && remaining <= 0) {
     return {
       allowed: false,
-      reason: 'limit_exceeded',
+      reason: "limit_exceeded",
       plan,
       limit: limits.monthlyGenerations,
       used,
@@ -112,7 +112,7 @@ export async function checkAIGenerationAllowance(
 
   return {
     allowed: true,
-    reason: 'ok',
+    reason: "ok",
     plan,
     limit: limits.monthlyGenerations,
     used,
@@ -124,11 +124,12 @@ export async function checkAIGenerationAllowance(
 }
 
 async function getUserPlanTier(database: QflowDatabase, userId: string): Promise<PlanTier> {
-  const rows = await database.select({ plan: users.plan })
+  const rows = await database
+    .select({ plan: users.plan })
     .from(users)
     .where(eq(users.id, userId))
     .limit(1);
-  if (!rows.length) throw new Error('AI generation user was not found.');
+  if (!rows.length) throw new Error("AI generation user was not found.");
   return parsePlanTier(rows[0].plan);
 }
 
@@ -137,15 +138,18 @@ async function getMonthlyGenerationCount(
   ctx: WorkerContext,
   monthStart: Date,
 ): Promise<number> {
-  const rows = await database.select({
-    used: sql<number>`COUNT(*)`,
-  })
+  const rows = await database
+    .select({
+      used: sql<number>`COUNT(*)`,
+    })
     .from(aiUsageTable)
-    .where(and(
-      eq(aiUsageTable.tenantId, ctx.tenantId),
-      eq(aiUsageTable.userId, ctx.userId),
-      gte(aiUsageTable.createdAt, monthStart),
-    ));
+    .where(
+      and(
+        eq(aiUsageTable.tenantId, ctx.tenantId),
+        eq(aiUsageTable.userId, ctx.userId),
+        gte(aiUsageTable.createdAt, monthStart),
+      ),
+    );
   return Number(rows[0]?.used ?? 0);
 }
 

@@ -10,26 +10,31 @@ export function parseSharedBrowserAppConfig(
 ): SharedBrowserAppConfig | undefined {
   const mode = environment.QFLOW_BROWSER_APP_MODE;
   if (mode === undefined) return undefined;
-  if (mode !== 'shared-built') throw new Error('Unknown QFLOW_BROWSER_APP_MODE.');
+  if (mode !== "shared-built") throw new Error("Unknown QFLOW_BROWSER_APP_MODE.");
   const baseUrl = environment.QFLOW_BROWSER_APP_URL;
   const raw = environment.QFLOW_BROWSER_APP_ENV;
-  if (!baseUrl || !raw) throw new Error('Shared built app URL and environment are required.');
+  if (!baseUrl || !raw) throw new Error("Shared built app URL and environment are required.");
   const parsedUrl = new URL(baseUrl);
   if (
-    parsedUrl.protocol !== 'http:' || parsedUrl.hostname !== '127.0.0.1' ||
-    parsedUrl.username || parsedUrl.password || parsedUrl.search || parsedUrl.hash ||
-    parsedUrl.pathname !== '/' || !/^http:\/\/127\.0\.0\.1(?::[0-9]+)?\/?$/.test(baseUrl)
+    parsedUrl.protocol !== "http:" ||
+    parsedUrl.hostname !== "127.0.0.1" ||
+    parsedUrl.username ||
+    parsedUrl.password ||
+    parsedUrl.search ||
+    parsedUrl.hash ||
+    parsedUrl.pathname !== "/" ||
+    !/^http:\/\/127\.0\.0\.1(?::[0-9]+)?\/?$/.test(baseUrl)
   ) {
-    throw new Error('Shared built app must be an explicitly configured loopback HTTP endpoint.');
+    throw new Error("Shared built app must be an explicitly configured loopback HTTP endpoint.");
   }
   const parsed: unknown = JSON.parse(raw);
-  if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed)) {
-    throw new Error('Shared built app environment must be an object.');
+  if (!parsed || typeof parsed !== "object" || Array.isArray(parsed)) {
+    throw new Error("Shared built app environment must be an object.");
   }
   const values: Array<[string, string]> = [];
   for (const [key, value] of Object.entries(parsed)) {
-    if (typeof value !== 'string') {
-      throw new Error('Shared built app environment must contain strings.');
+    if (typeof value !== "string") {
+      throw new Error("Shared built app environment must contain strings.");
     }
     values.push([key, value]);
   }

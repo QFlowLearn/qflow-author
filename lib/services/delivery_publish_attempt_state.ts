@@ -1,10 +1,10 @@
-import { assessmentDeliveryPublishAttempts } from '../db/schema.ts';
+import { assessmentDeliveryPublishAttempts } from "../db/schema.ts";
 import {
   type DeliveryPublishRequest,
   type DeliveryPublishResponse,
   parseDeliveryPublishRequestPayload,
   parseDeliveryPublishResponsePayload,
-} from '../delivery_publish.ts';
+} from "../delivery_publish.ts";
 
 type DeliveryPublishAttemptBase = {
   readonly id: string;
@@ -21,44 +21,44 @@ type DeliveryPublishAttemptBase = {
 
 /** Persisted Harbor publish lifecycle reconstructed from one validated database row. */
 export type DeliveryPublishAttempt =
-  | DeliveryPublishAttemptBase & {
-    readonly phase: 'prepared';
-  }
-  | DeliveryPublishAttemptBase & {
-    readonly phase: 'publishing';
-    readonly leaseToken: string;
-    readonly leaseExpiresAt: Date;
-  }
-  | DeliveryPublishAttemptBase & {
-    readonly phase: 'retryable';
-    readonly failure: { readonly code: string; readonly message: string };
-  }
-  | DeliveryPublishAttemptBase & {
-    readonly phase: 'published';
-    readonly response: DeliveryPublishResponse;
-    readonly publishedAt: Date;
-  };
+  | (DeliveryPublishAttemptBase & {
+      readonly phase: "prepared";
+    })
+  | (DeliveryPublishAttemptBase & {
+      readonly phase: "publishing";
+      readonly leaseToken: string;
+      readonly leaseExpiresAt: Date;
+    })
+  | (DeliveryPublishAttemptBase & {
+      readonly phase: "retryable";
+      readonly failure: { readonly code: string; readonly message: string };
+    })
+  | (DeliveryPublishAttemptBase & {
+      readonly phase: "published";
+      readonly response: DeliveryPublishResponse;
+      readonly publishedAt: Date;
+    });
 
 /** Result of atomically claiming one Harbor publish side effect. */
 export type ClaimDeliveryPublishAttemptResult =
   | {
-    readonly _tag: 'Claimed';
-    readonly attempt: Extract<DeliveryPublishAttempt, { readonly phase: 'publishing' }>;
-  }
+      readonly _tag: "Claimed";
+      readonly attempt: Extract<DeliveryPublishAttempt, { readonly phase: "publishing" }>;
+    }
   | {
-    readonly _tag: 'Published';
-    readonly attempt: Extract<DeliveryPublishAttempt, { readonly phase: 'published' }>;
-  }
-  | { readonly _tag: 'Busy' }
-  | { readonly _tag: 'NotFound' };
+      readonly _tag: "Published";
+      readonly attempt: Extract<DeliveryPublishAttempt, { readonly phase: "published" }>;
+    }
+  | { readonly _tag: "Busy" }
+  | { readonly _tag: "NotFound" };
 
 /** The active publisher no longer owns the attempt lease. */
 export class DeliveryPublishAttemptLeaseLostError extends Error {
-  readonly _tag = 'DeliveryPublishAttemptLeaseLostError' as const;
+  readonly _tag = "DeliveryPublishAttemptLeaseLostError" as const;
 
   constructor() {
-    super('Delivery publish attempt lease was lost.');
-    this.name = 'DeliveryPublishAttemptLeaseLostError';
+    super("Delivery publish attempt lease was lost.");
+    this.name = "DeliveryPublishAttemptLeaseLostError";
   }
 }
 
@@ -74,13 +74,14 @@ export function parseDeliveryPublishAttemptRow(
     request.qflowAssessmentId !== row.assessmentId ||
     request.actorId !== row.createdBy ||
     !request.issuedAt ||
-    new URL(request.packageUrl).searchParams.get('receiptId') !== row.exportReceiptId ||
+    new URL(request.packageUrl).searchParams.get("receiptId") !== row.exportReceiptId ||
     !/^[0-9a-f]{64}$/.test(row.preflightId) ||
     !(row.createdAt instanceof Date) ||
     !(row.updatedAt instanceof Date) ||
     !Number.isSafeInteger(row.attemptCount) ||
     row.attemptCount < 0
-  ) throw new Error('Persisted delivery publish attempt is invalid.');
+  )
+    throw new Error("Persisted delivery publish attempt is invalid.");
   const base: DeliveryPublishAttemptBase = {
     id: row.id,
     tenantId: row.tenantId,
@@ -94,7 +95,7 @@ export function parseDeliveryPublishAttemptRow(
     updatedAt: row.updatedAt,
   };
   switch (row.phase) {
-    case 'prepared': {
+    case "prepared": {
       if (
         row.attemptCount !== 0 ||
         row.leaseToken !== null ||
@@ -103,10 +104,11 @@ export function parseDeliveryPublishAttemptRow(
         row.failureMessage !== null ||
         row.response !== null ||
         row.publishedAt !== null
-      ) break;
-      return { ...base, phase: 'prepared' };
+      )
+        break;
+      return { ...base, phase: "prepared" };
     }
-    case 'publishing': {
+    case "publishing": {
       if (
         row.attemptCount < 1 ||
         !row.leaseToken ||
@@ -115,15 +117,16 @@ export function parseDeliveryPublishAttemptRow(
         row.failureMessage !== null ||
         row.response !== null ||
         row.publishedAt !== null
-      ) break;
+      )
+        break;
       return {
         ...base,
-        phase: 'publishing',
+        phase: "publishing",
         leaseToken: row.leaseToken,
         leaseExpiresAt: row.leaseExpiresAt,
       };
     }
-    case 'retryable': {
+    case "retryable": {
       if (
         row.attemptCount < 1 ||
         row.leaseToken !== null ||
@@ -132,14 +135,15 @@ export function parseDeliveryPublishAttemptRow(
         !row.failureMessage ||
         row.response !== null ||
         row.publishedAt !== null
-      ) break;
+      )
+        break;
       return {
         ...base,
-        phase: 'retryable',
+        phase: "retryable",
         failure: { code: row.failureCode, message: row.failureMessage },
       };
     }
-    case 'published': {
+    case "published": {
       const response = parseDeliveryPublishResponsePayload(row.response, request.publishId);
       if (
         row.attemptCount < 1 ||
@@ -149,11 +153,12 @@ export function parseDeliveryPublishAttemptRow(
         row.failureMessage !== null ||
         !response ||
         !(row.publishedAt instanceof Date)
-      ) break;
-      return { ...base, phase: 'published', response, publishedAt: row.publishedAt };
+      )
+        break;
+      return { ...base, phase: "published", response, publishedAt: row.publishedAt };
     }
   }
-  throw new Error('Persisted delivery publish attempt state is invalid.');
+  throw new Error("Persisted delivery publish attempt state is invalid.");
 }
 
 export function deliveryPublishRequestJson(

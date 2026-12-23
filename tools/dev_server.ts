@@ -1,20 +1,20 @@
-import { type ChildProcess, spawn } from 'node:child_process';
-import { fileURLToPath } from 'node:url';
-import { safeErrorSummary } from '../lib/error_summary.ts';
-import { engines } from '../package.json' with { type: 'json' };
+import { type ChildProcess, spawn } from "node:child_process";
+import { fileURLToPath } from "node:url";
+import { safeErrorSummary } from "../lib/error_summary.ts";
+import { engines } from "../package.json" with { type: "json" };
 import {
   assertSingleLocalEnvironment,
   LocalConfigurationError,
   localTls,
   parseLocalConfig,
-} from './local_config.ts';
-import { localDatabaseStatus } from './local_database.ts';
+} from "./local_config.ts";
+import { localDatabaseStatus } from "./local_database.ts";
 
 /** Own the stylesheet watcher and the single Vite application process until both have closed. */
 export async function runDevelopment(args: readonly string[]): Promise<void> {
   if (args.length) {
     throw new LocalConfigurationError(
-      'Use pnpm dev without arguments. The local origin is configured by pnpm setup:local.',
+      "Use pnpm dev without arguments. The local origin is configured by pnpm setup:local.",
     );
   }
   if (process.versions.node !== engines.node) {
@@ -33,23 +33,23 @@ export async function runDevelopment(args: readonly string[]): Promise<void> {
   const stop = () => {
     if (stopping) return;
     stopping = true;
-    for (const child of children) child.kill('SIGTERM');
+    for (const child of children) child.kill("SIGTERM");
     deadline = setTimeout(() => {
       for (const child of children) {
-        if (child.exitCode === null && child.signalCode === null) child.kill('SIGKILL');
+        if (child.exitCode === null && child.signalCode === null) child.kill("SIGKILL");
       }
     }, 5000);
   };
   const start = (entry: string, commandArgs: readonly string[]) => {
-    const child = spawn(process.execPath, [entry, ...commandArgs], { stdio: 'inherit' });
+    const child = spawn(process.execPath, [entry, ...commandArgs], { stdio: "inherit" });
     children.push(child);
     return new Promise<number>((resolve, reject) => {
       let failure: Error | undefined;
-      child.once('error', (cause: Error) => {
+      child.once("error", (cause: Error) => {
         failure = cause;
         stop();
       });
-      child.once('close', (code) => {
+      child.once("close", (code) => {
         stop();
         if (failure) reject(failure);
         else resolve(code ?? 1);
@@ -60,36 +60,30 @@ export async function runDevelopment(args: readonly string[]): Promise<void> {
     cancelled = true;
     stop();
   };
-  process.once('SIGINT', cancel);
-  process.once('SIGTERM', cancel);
+  process.once("SIGINT", cancel);
+  process.once("SIGTERM", cancel);
   try {
     const statuses = await Promise.allSettled([
       start(
         fileURLToPath(
-          new URL('./dist/index.mjs', import.meta.resolve('@tailwindcss/cli/package.json')),
+          new URL("./dist/index.mjs", import.meta.resolve("@tailwindcss/cli/package.json")),
         ),
-        [
-          '-i',
-          'static/tailwind.css',
-          '-o',
-          'static/tw.css',
-          '--watch=always',
-        ],
+        ["-i", "static/tailwind.css", "-o", "static/tw.css", "--watch=always"],
       ),
-      start(fileURLToPath(new URL('./bin/vite.js', import.meta.resolve('vite/package.json'))), [
+      start(fileURLToPath(new URL("./bin/vite.js", import.meta.resolve("vite/package.json"))), [
         ...args,
       ]),
     ]);
     if (
-      statuses.some((status) => status.status === 'rejected' || (!cancelled && status.value !== 0))
+      statuses.some((status) => status.status === "rejected" || (!cancelled && status.value !== 0))
     ) {
-      throw new Error('Development process failed.');
+      throw new Error("Development process failed.");
     }
   } finally {
     stop();
     clearTimeout(deadline);
-    process.off('SIGINT', cancel);
-    process.off('SIGTERM', cancel);
+    process.off("SIGINT", cancel);
+    process.off("SIGTERM", cancel);
   }
 }
 if (import.meta.main) {

@@ -5,34 +5,34 @@ import {
   buildAssessmentGenerationPrompt,
   FILE_SOURCE_MATERIAL_PROMPT_CHARS,
   sourceMaterialForPrompt,
-} from '../ai/generation.ts';
+} from "../ai/generation.ts";
 import {
   type AssessmentGenerationProvider,
   type AssessmentGenerationProviderRequest,
-} from '../ai/assessment_generation_provider.ts';
-import type { AIGenerationReference } from '../ai/generation_reference.ts';
-import { parseAIGeneratedDrafts } from '../ai/draft_parser.ts';
-import type { OpenRouterMode } from '../ai/openrouter.ts';
-import { awaitWithAbortSignal } from '../cancellation.ts';
-import type { QflowDatabase } from '../db.ts';
-import type { MigrationRunRecord } from '../import/migration_types.ts';
-import { type AIGenerationAllowance, checkAIGenerationAllowance } from '../services/ai_usage.ts';
-import type { ObjectReader } from '../storage_contract.ts';
-import type { WorkerContext } from '../tenants.ts';
+} from "../ai/assessment_generation_provider.ts";
+import type { AIGenerationReference } from "../ai/generation_reference.ts";
+import { parseAIGeneratedDrafts } from "../ai/draft_parser.ts";
+import type { OpenRouterMode } from "../ai/openrouter.ts";
+import { awaitWithAbortSignal } from "../cancellation.ts";
+import type { QflowDatabase } from "../db.ts";
+import type { MigrationRunRecord } from "../import/migration_types.ts";
+import { type AIGenerationAllowance, checkAIGenerationAllowance } from "../services/ai_usage.ts";
+import type { ObjectReader } from "../storage_contract.ts";
+import type { WorkerContext } from "../tenants.ts";
 import {
   assessmentBlueprintQuestionCount,
   type DefinedAssessmentBlueprint,
-} from '../assessment_blueprint.ts';
-import { type GeneratedDraftPreview, persistGeneratedConversionItems } from './generated_items.ts';
+} from "../assessment_blueprint.ts";
+import { type GeneratedDraftPreview, persistGeneratedConversionItems } from "./generated_items.ts";
 import {
   type AIGenerationAllowanceSnapshot,
   type AIGenerationProviderCheckpoint,
   type AIGenerationSourceSummary,
   checkpointFromParserInput,
   parserInputFromCheckpoint,
-} from './generation_checkpoint.ts';
-import { renderSourceForGeneration } from './source_evidence.ts';
-import { pdfNeedsFileExtraction } from './extract_pdf_source.ts';
+} from "./generation_checkpoint.ts";
+import { renderSourceForGeneration } from "./source_evidence.ts";
+import { pdfNeedsFileExtraction } from "./extract_pdf_source.ts";
 
 const MAX_AI_SOURCE_UPLOAD_BYTES = 10 * 1024 * 1024;
 
@@ -85,11 +85,11 @@ export async function generateQuestionsForConversionRun(input: {
   signal?: AbortSignal;
 }): Promise<ConversionGenerationResult> {
   const { ctx, run, job, provider } = input;
-  if (run.purpose !== 'generate_new') {
-    throw new Error('AI generation requires a generate-from-source conversion run.');
+  if (run.purpose !== "generate_new") {
+    throw new Error("AI generation requires a generate-from-source conversion run.");
   }
-  if (run.execution._tag !== 'Analyzed' || run.items.length) {
-    throw new Error('AI generation requires an analyzed conversion with no existing questions.');
+  if (run.execution._tag !== "Analyzed" || run.items.length) {
+    throw new Error("AI generation requires an analyzed conversion with no existing questions.");
   }
 
   const count = assessmentBlueprintQuestionCount(job.input.blueprint);
@@ -115,7 +115,7 @@ export async function generateQuestionsForConversionRun(input: {
 
   const preview: GeneratedDraftPreview[] = parsedDrafts.drafts.map((parsed) => ({
     index: parsed.index,
-    typeId: parsed.typeId as GeneratedDraftPreview['typeId'],
+    typeId: parsed.typeId as GeneratedDraftPreview["typeId"],
     title: parsed.title,
     draft: {
       ...parsed.serializedDraft,
@@ -174,23 +174,30 @@ export async function generateQuestionsForConversionRun(input: {
     },
   };
   input.signal?.throwIfAborted();
-  await persistGeneratedConversionItems(ctx, run, preview, sourceSummary.truncated, {
-    jobId: job.id,
-    leaseToken: job.leaseToken,
-    jobInput: job.input,
-    output: {
-      _tag: 'completed',
-      generation: resolvedGeneration.generation,
-      result: {
-        requestedCount: result.totals.requested,
-        parsedCount: result.totals.parsed,
-        persistedCount: result.totals.preview,
-        errorCount: 0,
-        providerUsage: result.providerUsage,
+  await persistGeneratedConversionItems(
+    ctx,
+    run,
+    preview,
+    sourceSummary.truncated,
+    {
+      jobId: job.id,
+      leaseToken: job.leaseToken,
+      jobInput: job.input,
+      output: {
+        _tag: "completed",
+        generation: resolvedGeneration.generation,
+        result: {
+          requestedCount: result.totals.requested,
+          parsedCount: result.totals.parsed,
+          persistedCount: result.totals.preview,
+          errorCount: 0,
+          providerUsage: result.providerUsage,
+        },
       },
+      auditMetadata,
     },
-    auditMetadata,
-  }, input.database);
+    input.database,
+  );
   return result;
 }
 
@@ -222,7 +229,7 @@ async function resolveGenerationInput(input: {
       input.checkpoint.generation.provider !== input.provider.generationProvider ||
       input.checkpoint.generation.mode !== input.job.input.mode
     ) {
-      throw new Error('Provider checkpoint does not match the active generation command.');
+      throw new Error("Provider checkpoint does not match the active generation command.");
     }
     return {
       parserInput: parserInputFromCheckpoint(input.checkpoint),
@@ -232,18 +239,22 @@ async function resolveGenerationInput(input: {
     };
   }
 
-  const allowance = await checkAIGenerationAllowance(input.ctx, {
-    mode: input.job.input.mode,
-    requestedQuestions: assessmentBlueprintQuestionCount(input.job.input.blueprint),
-  }, input.database);
+  const allowance = await checkAIGenerationAllowance(
+    input.ctx,
+    {
+      mode: input.job.input.mode,
+      requestedQuestions: assessmentBlueprintQuestionCount(input.job.input.blueprint),
+    },
+    input.database,
+  );
   input.signal?.throwIfAborted();
   if (!allowance.allowed) {
     throw new Error(allowanceFailureMessage(allowance.reason, allowance.maxQuestionsPerGeneration));
   }
 
-  const normalized = input.run.artifacts.find((artifact) => artifact.kind === 'normalized');
+  const normalized = input.run.artifacts.find((artifact) => artifact.kind === "normalized");
   if (!normalized) {
-    throw new Error('Conversion run is missing its normalized source artifact.');
+    throw new Error("Conversion run is missing its normalized source artifact.");
   }
   const sourceFile = pdfNeedsFileExtraction(normalized.document)
     ? await loadConversionSourceFile(input.run, input.storage, { signal: input.signal })
@@ -253,21 +264,16 @@ async function resolveGenerationInput(input: {
     sourceFile,
     { signal: input.signal },
   );
-  const sourceMaterialMaxChars = normalized.document.sourceKind === 'pdf'
-    ? FILE_SOURCE_MATERIAL_PROMPT_CHARS
-    : undefined;
-  const source = buildSourceSummary(
-    sourceMaterial,
-    sourceMaterialMaxChars,
-    Boolean(sourceFile),
-  );
+  const sourceMaterialMaxChars =
+    normalized.document.sourceKind === "pdf" ? FILE_SOURCE_MATERIAL_PROMPT_CHARS : undefined;
+  const source = buildSourceSummary(sourceMaterial, sourceMaterialMaxChars, Boolean(sourceFile));
   const prompt = buildAssessmentGenerationPrompt({
     blueprint: input.job.input.blueprint,
-    gradeLevel: 'Unspecified',
+    gradeLevel: "Unspecified",
     brief: `Create questions grounded in ${input.run.sourceFilename}.`,
     sourceMaterial,
     sourceMaterialMaxChars,
-    evidenceMode: normalized.document.sourceKind === 'pdf' ? 'page' : 'block',
+    evidenceMode: normalized.document.sourceKind === "pdf" ? "page" : "block",
     existingQuestions: [],
   });
 
@@ -278,7 +284,7 @@ async function resolveGenerationInput(input: {
     maxTokens: 4096,
     temperature: 0.3,
     systemPrompt:
-      'You are an assessment authoring assistant. Return only machine-parseable JSON. No markdown.',
+      "You are an assessment authoring assistant. Return only machine-parseable JSON. No markdown.",
     userPrompt: prompt,
     sourceFile,
   };
@@ -313,9 +319,7 @@ function buildSourceSummary(
   };
 }
 
-function toAllowanceSnapshot(
-  allowance: AIGenerationAllowance,
-): AIGenerationAllowanceSnapshot {
+function toAllowanceSnapshot(allowance: AIGenerationAllowance): AIGenerationAllowanceSnapshot {
   return {
     plan: allowance.plan,
     limit: allowance.limit,
@@ -332,21 +336,18 @@ async function loadConversionSourceFile(
   storage: ObjectReader,
   options: { readonly signal?: AbortSignal } = {},
 ): Promise<LoadedSourceFile | undefined> {
-  const artifact = run.artifacts.find((entry) => entry.kind === 'original');
-  if (!artifact) throw new Error('Original PDF artifact was not found.');
+  const artifact = run.artifacts.find((entry) => entry.kind === "original");
+  if (!artifact) throw new Error("Original PDF artifact was not found.");
   if (artifact.size > MAX_AI_SOURCE_UPLOAD_BYTES) {
-    throw new Error('AI source file must be 10 MB or smaller.');
+    throw new Error("AI source file must be 10 MB or smaller.");
   }
-  const bytes = await awaitWithAbortSignal(
-    storage.readObject(artifact.storageKey),
-    options,
-  );
+  const bytes = await awaitWithAbortSignal(storage.readObject(artifact.storageKey), options);
   if (bytes.byteLength > MAX_AI_SOURCE_UPLOAD_BYTES) {
-    throw new Error('AI source file must be 10 MB or smaller.');
+    throw new Error("AI source file must be 10 MB or smaller.");
   }
   return {
     filename: artifact.filename,
-    mimeType: 'application/pdf',
+    mimeType: "application/pdf",
     artifactId: artifact.id,
     size: artifact.size,
     bytes,
@@ -354,14 +355,14 @@ async function loadConversionSourceFile(
 }
 
 function allowanceFailureMessage(
-  reason: 'ok' | 'limit_exceeded' | 'upgrade_required' | 'question_limit',
+  reason: "ok" | "limit_exceeded" | "upgrade_required" | "question_limit",
   maxQuestionsPerGeneration: number,
 ): string {
-  if (reason === 'upgrade_required') {
-    return 'Thorough mode requires a Pro or Enterprise plan.';
+  if (reason === "upgrade_required") {
+    return "Thorough mode requires a Pro or Enterprise plan.";
   }
-  if (reason === 'question_limit') {
+  if (reason === "question_limit") {
     return `This plan supports up to ${maxQuestionsPerGeneration} questions per generation.`;
   }
-  return 'AI generation limit reached for this billing period.';
+  return "AI generation limit reached for this billing period.";
 }

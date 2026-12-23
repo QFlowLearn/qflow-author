@@ -1,5 +1,5 @@
-import { normalizePath } from './package_paths.ts';
-import type { ImportWarning } from './types.ts';
+import { normalizePath } from "./package_paths.ts";
+import type { ImportWarning } from "./types.ts";
 
 /** Group import warnings by their normalized package path. */
 export function groupWarningsByPath(
@@ -7,7 +7,7 @@ export function groupWarningsByPath(
 ): Map<string, ImportWarning[]> {
   const warningsByPath = new Map<string, ImportWarning[]>();
   for (const warning of warnings) {
-    const key = normalizePath(warning.path || '');
+    const key = normalizePath(warning.path || "");
     if (!key) continue;
     const existing = warningsByPath.get(key) ?? [];
     existing.push(warning);
@@ -24,8 +24,8 @@ export function dedupeImportWarnings(warnings: readonly ImportWarning[]): Import
     const key = JSON.stringify([
       warning.code,
       warning.message,
-      normalizePath(warning.path ?? ''),
-      warning.detail ?? '',
+      normalizePath(warning.path ?? ""),
+      warning.detail ?? "",
     ]);
     if (seen.has(key)) continue;
     seen.add(key);
@@ -41,7 +41,7 @@ export function summarizeImportWarnings(
   if (!warnings.length) return undefined;
   const byCode: Record<string, number> = {};
   for (const warning of warnings) {
-    const code = warning.code || 'UNKNOWN';
+    const code = warning.code || "UNKNOWN";
     byCode[code] = (byCode[code] ?? 0) + 1;
   }
   return { total: warnings.length, byCode };

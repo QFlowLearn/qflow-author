@@ -1,26 +1,26 @@
-import * as _fs from 'node:fs/promises';
-import { join } from 'node:path';
-import type { BrowserContext, Page } from 'playwright';
+import * as _fs from "node:fs/promises";
+import { join } from "node:path";
+import type { BrowserContext, Page } from "playwright";
 
 import {
   parseAssessmentExportReceiptEvidence,
   verifyAssessmentExportReceiptArtifact,
-} from '../lib/export/assessment_export_receipt_evidence.ts';
+} from "../lib/export/assessment_export_receipt_evidence.ts";
 import {
   resolveAssessmentExportTarget,
   type SelectableAssessmentExportTarget,
-} from '../lib/export/assessment_export_targets.ts';
-import { getMigrationRun } from '../lib/import/migration_run_queries.ts';
-import type { RequestContext } from '../lib/tenants.ts';
-import type { LocalAppBrowser, LocalAppBrowserAuthSession } from './local_app_browser.ts';
+} from "../lib/export/assessment_export_targets.ts";
+import { getMigrationRun } from "../lib/import/migration_run_queries.ts";
+import type { RequestContext } from "../lib/tenants.ts";
+import type { LocalAppBrowser, LocalAppBrowserAuthSession } from "./local_app_browser.ts";
 import type {
   RespondusEvidenceTimings,
   RespondusExportEvidence,
-} from './respondus_wedge_report.ts';
-import { ASSESSMENT_TOOL_IDS, assessmentToolHref } from '../lib/assessment_authoring_tool.ts';
+} from "./respondus_wedge_report.ts";
+import { ASSESSMENT_TOOL_IDS, assessmentToolHref } from "../lib/assessment_authoring_tool.ts";
 
 type EvidenceExportScenario = {
-  readonly target: 'canvas-classic' | 'moodle';
+  readonly target: "canvas-classic" | "moodle";
   readonly screenshot: string;
   readonly artifact: string;
   readonly receipt: string;
@@ -28,7 +28,7 @@ type EvidenceExportScenario = {
 
 type EvidenceExportTarget = Extract<
   SelectableAssessmentExportTarget,
-  { readonly id: EvidenceExportScenario['target'] }
+  { readonly id: EvidenceExportScenario["target"] }
 >;
 
 /** Inputs required to exercise the complete Respondus browser workflow. */
@@ -44,7 +44,7 @@ export type RunRespondusWedgeBrowserScenarioInput = {
 export type RespondusWedgeBrowserScenarioResult = {
   readonly source: {
     readonly filename: string;
-    readonly container: 'docx';
+    readonly container: "docx";
     readonly bytes: number;
     readonly adapter: string;
   };
@@ -58,26 +58,22 @@ export type RespondusWedgeBrowserScenarioResult = {
   readonly exports: readonly [RespondusExportEvidence, RespondusExportEvidence];
   readonly timings: Pick<
     RespondusEvidenceTimings,
-    | 'browserIntakeMs'
-    | 'browserReviewMs'
-    | 'browserCommitMs'
-    | 'canvasExportMs'
-    | 'moodleExportMs'
+    "browserIntakeMs" | "browserReviewMs" | "browserCommitMs" | "canvasExportMs" | "moodleExportMs"
   >;
 };
 
 const exportScenarios = [
   {
-    target: 'canvas-classic',
-    screenshot: '05-canvas-classic-preflight.png',
-    artifact: 'word-visible-numbering-canvas-classic.zip',
-    receipt: 'canvas-classic-receipt.json',
+    target: "canvas-classic",
+    screenshot: "05-canvas-classic-preflight.png",
+    artifact: "word-visible-numbering-canvas-classic.zip",
+    receipt: "canvas-classic-receipt.json",
   },
   {
-    target: 'moodle',
-    screenshot: '06-moodle-preflight.png',
-    artifact: 'word-visible-numbering-moodle.xml',
-    receipt: 'moodle-receipt.json',
+    target: "moodle",
+    screenshot: "06-moodle-preflight.png",
+    artifact: "word-visible-numbering-moodle.xml",
+    receipt: "moodle-receipt.json",
   },
 ] as const satisfies readonly EvidenceExportScenario[];
 
@@ -104,7 +100,7 @@ export async function runRespondusWedgeBrowserScenario(
     await acceptRecoveredItems(page);
     const browserReviewMs = roundedElapsed(reviewStarted);
     await page.screenshot({
-      path: join(input.outputDir, '03-word-review-accepted.png'),
+      path: join(input.outputDir, "03-word-review-accepted.png"),
       fullPage: true,
     });
 
@@ -112,7 +108,7 @@ export async function runRespondusWedgeBrowserScenario(
     const assessmentId = await commitAcceptedItems(page, runId);
     const browserCommitMs = roundedElapsed(commitStarted);
     await page.screenshot({
-      path: join(input.outputDir, '04-committed-assessment.png'),
+      path: join(input.outputDir, "04-committed-assessment.png"),
       fullPage: true,
     });
 
@@ -141,11 +137,11 @@ export async function runRespondusWedgeBrowserScenario(
     const moodleExportMs = roundedElapsed(moodleStarted);
 
     const committed = await getMigrationRun(input.auth, runId);
-    requireValue(committed, 'Committed migration run was not found.');
+    requireValue(committed, "Committed migration run was not found.");
     return {
       source: {
         filename: committed.sourceFilename,
-        container: 'docx',
+        container: "docx",
         bytes: committed.sourceSize,
         adapter: `${committed.adapter.id}@${committed.adapter.version}`,
       },
@@ -174,51 +170,45 @@ async function captureDetectedWord(
   page: Page,
   input: RunRespondusWedgeBrowserScenarioInput,
 ): Promise<string> {
-  await page.goto(
-    `${input.appBrowser.baseUrl}/assessments/new?intent=recover&source=respondus`,
-    {
-      waitUntil: 'domcontentloaded',
-    },
-  );
-  const fileInput = page.locator('#bring-source-files');
-  const accept = await fileInput.getAttribute('accept');
-  requireValue(accept, 'Recovery file input did not expose an accept contract.');
-  if (!accept.split(',').includes('.docx') || !accept.split(',').includes('.respondus')) {
+  await page.goto(`${input.appBrowser.baseUrl}/assessments/new?intent=recover&source=respondus`, {
+    waitUntil: "domcontentloaded",
+  });
+  const fileInput = page.locator("#bring-source-files");
+  const accept = await fileInput.getAttribute("accept");
+  requireValue(accept, "Recovery file input did not expose an accept contract.");
+  if (!accept.split(",").includes(".docx") || !accept.split(",").includes(".respondus")) {
     throw new Error(`Recovery file input does not accept Respondus Word sources: ${accept}`);
   }
   await fileInput.setInputFiles(input.fixturePath);
-  const checkButton = page.getByRole('button', { name: 'Check source' });
-  await page.waitForFunction(
-    () => {
-      const button = [...document.querySelectorAll('button')].find((candidate) =>
-        candidate.textContent?.trim() === 'Check source'
-      );
-      return button instanceof HTMLButtonElement && !button.disabled;
-    },
-  );
+  const checkButton = page.getByRole("button", { name: "Check source" });
+  await page.waitForFunction(() => {
+    const button = [...document.querySelectorAll("button")].find(
+      (candidate) => candidate.textContent?.trim() === "Check source",
+    );
+    return button instanceof HTMLButtonElement && !button.disabled;
+  });
   const inspectionResponsePromise = page.waitForResponse((response) =>
-    response.url().endsWith('/api/source-intake/inspect')
+    response.url().endsWith("/api/source-intake/inspect"),
   );
   await checkButton.click();
   const inspectionResponse = await inspectionResponsePromise;
   if (!inspectionResponse.ok()) {
     throw new Error(
-      `Source inspection returned HTTP ${inspectionResponse.status()}: ${await inspectionResponse
-        .text()}`,
+      `Source inspection returned HTTP ${inspectionResponse.status()}: ${await inspectionResponse.text()}`,
     );
   }
-  await page.getByText('Respondus Standard Format', { exact: false }).waitFor({
-    state: 'visible',
+  await page.getByText("Respondus Standard Format", { exact: false }).waitFor({
+    state: "visible",
     timeout: 10_000,
   });
   await page.screenshot({
-    path: join(input.outputDir, '01-word-detected.png'),
+    path: join(input.outputDir, "01-word-detected.png"),
     fullPage: true,
   });
   const executeResponsePromise = page.waitForResponse((response) =>
-    response.url().endsWith('/api/source-intake/execute')
+    response.url().endsWith("/api/source-intake/execute"),
   );
-  await page.getByRole('button', { name: 'Continue to review' }).click();
+  await page.getByRole("button", { name: "Continue to review" }).click();
   const executeResponse = await executeResponsePromise;
   if (executeResponse.status() !== 202) {
     throw new Error(
@@ -226,10 +216,10 @@ async function captureDetectedWord(
     );
   }
   await page.waitForURL((url) => /^\/imports\/[^/]+$/.test(url.pathname), {
-    waitUntil: 'domcontentloaded',
+    waitUntil: "domcontentloaded",
   });
-  const runId = new URL(page.url()).pathname.split('/').at(-1);
-  requireValue(runId, 'Browser intake did not open a Respondus migration run.');
+  const runId = new URL(page.url()).pathname.split("/").at(-1);
+  requireValue(runId, "Browser intake did not open a Respondus migration run.");
   return runId;
 }
 
@@ -237,8 +227,8 @@ async function waitForProcessedRun(auth: RequestContext, runId: string): Promise
   const deadline = Date.now() + 20_000;
   while (Date.now() < deadline) {
     const run = await getMigrationRun(auth, runId);
-    if (run?.execution._tag === 'Analyzed') return;
-    if (run?.execution._tag === 'Failed') {
+    if (run?.execution._tag === "Analyzed") return;
+    if (run?.execution._tag === "Failed") {
       throw new Error(`Respondus run ${runId} failed during browser intake.`);
     }
     await new Promise((resolve) => setTimeout(resolve, 100));
@@ -252,10 +242,10 @@ async function capturePendingReview(
   outputDir: string,
   runId: string,
 ): Promise<void> {
-  await page.goto(`${baseUrl}/imports/${runId}`, { waitUntil: 'domcontentloaded' });
-  await page.getByRole('heading', { name: 'Conversion review' }).waitFor();
+  await page.goto(`${baseUrl}/imports/${runId}`, { waitUntil: "domcontentloaded" });
+  await page.getByRole("heading", { name: "Conversion review" }).waitFor();
   await page.screenshot({
-    path: join(outputDir, '02-word-review-pending.png'),
+    path: join(outputDir, "02-word-review-pending.png"),
     fullPage: true,
   });
 }
@@ -266,26 +256,24 @@ async function acceptRecoveredItems(page: Page): Promise<void> {
   if (count !== 2) throw new Error(`Expected two recovered item checkboxes, received ${count}.`);
   for (let index = 0; index < count; index++) await itemCheckboxes.nth(index).check();
   await Promise.all([
-    page.waitForNavigation({ waitUntil: 'domcontentloaded' }),
-    page.getByRole('button', { name: 'Accept selected' }).click(),
+    page.waitForNavigation({ waitUntil: "domcontentloaded" }),
+    page.getByRole("button", { name: "Accept selected" }).click(),
   ]);
-  const acceptedBadges = page.getByText('accepted', { exact: true });
-  if (await acceptedBadges.count() !== 2) {
-    throw new Error('Recovered questions were not both accepted.');
+  const acceptedBadges = page.getByText("accepted", { exact: true });
+  if ((await acceptedBadges.count()) !== 2) {
+    throw new Error("Recovered questions were not both accepted.");
   }
 }
 
 async function commitAcceptedItems(page: Page, runId: string): Promise<string> {
-  await page.getByLabel(
-    'I reviewed the selected questions against their source evidence.',
-  ).check();
+  await page.getByLabel("I reviewed the selected questions against their source evidence.").check();
   await Promise.all([
     page.waitForURL((url) => /^\/assessments\/[^/]+$/.test(url.pathname), {
-      waitUntil: 'domcontentloaded',
+      waitUntil: "domcontentloaded",
     }),
-    page.getByRole('button', { name: 'Commit selected questions' }).click(),
+    page.getByRole("button", { name: "Commit selected questions" }).click(),
   ]);
-  const assessmentId = new URL(page.url()).pathname.split('/').filter(Boolean).at(-1);
+  const assessmentId = new URL(page.url()).pathname.split("/").filter(Boolean).at(-1);
   requireValue(assessmentId, `Commit from ${runId} did not return an assessment ID.`);
   return assessmentId;
 }
@@ -297,11 +285,11 @@ async function captureQaReport(
   runId: string,
 ): Promise<void> {
   const response = await context.request.get(`${baseUrl}/imports/${runId}?download=qa-report`);
-  requireStatus(response.status(), 200, 'migration QA report');
+  requireStatus(response.status(), 200, "migration QA report");
   await _fs.writeFile(
-    join(outputDir, 'respondus-word-qa-report.md'),
+    join(outputDir, "respondus-word-qa-report.md"),
     await response.text(),
-    'utf8',
+    "utf8",
   );
 }
 
@@ -314,33 +302,30 @@ async function captureExport(
   scenario: EvidenceExportScenario,
 ): Promise<RespondusExportEvidence> {
   const target = resolveEvidenceExportTarget(scenario.target);
-  const exportUrl = new URL(
-    assessmentToolHref(assessmentId, ASSESSMENT_TOOL_IDS.export),
-    baseUrl,
-  );
+  const exportUrl = new URL(assessmentToolHref(assessmentId, ASSESSMENT_TOOL_IDS.export), baseUrl);
   await page.goto(exportUrl.toString(), {
-    waitUntil: 'domcontentloaded',
+    waitUntil: "domcontentloaded",
   });
-  await page.waitForLoadState('networkidle');
-  await page.locator('#assessment-export-target').selectOption(target.id);
+  await page.waitForLoadState("networkidle");
+  await page.locator("#assessment-export-target").selectOption(target.id);
   await page.getByText(target.targetContractId, { exact: false }).waitFor({
-    state: 'visible',
+    state: "visible",
     timeout: 30_000,
   });
-  const exportSection = page.locator('#assessment-export');
+  const exportSection = page.locator("#assessment-export");
   await exportSection.screenshot({ path: join(outputDir, scenario.screenshot) });
-  await page.getByLabel('I reviewed the current export warnings').check();
+  await page.getByLabel("I reviewed the current export warnings").check();
 
-  const downloadPromise = page.waitForEvent('download');
-  await page.getByRole('button', { name: /^Download / }).click();
+  const downloadPromise = page.waitForEvent("download");
+  await page.getByRole("button", { name: /^Download / }).click();
   const download = await downloadPromise;
   const artifactPath = join(outputDir, scenario.artifact);
   await download.saveAs(artifactPath);
   const artifactBytes = await _fs.readFile(artifactPath);
 
-  const receiptLink = page.getByRole('link', { name: 'Download export receipt' });
-  await receiptLink.waitFor({ state: 'visible' });
-  const receiptHref = await receiptLink.getAttribute('href');
+  const receiptLink = page.getByRole("link", { name: "Download export receipt" });
+  await receiptLink.waitFor({ state: "visible" });
+  const receiptHref = await receiptLink.getAttribute("href");
   requireValue(receiptHref, `${target.id} receipt link is missing its URL.`);
   const receiptResponse = await context.request.get(new URL(receiptHref, baseUrl).toString());
   requireStatus(receiptResponse.status(), 200, `${target.id} receipt`);
@@ -353,9 +338,7 @@ async function captureExport(
     );
   }
   if (parsedReceipt.value.target.id !== target.id) {
-    throw new Error(
-      `${target.id} export returned a receipt for ${parsedReceipt.value.target.id}.`,
-    );
+    throw new Error(`${target.id} export returned a receipt for ${parsedReceipt.value.target.id}.`);
   }
   if (download.suggestedFilename() !== parsedReceipt.value.package.filename) {
     throw new Error(`${target.id} download filename does not match its receipt.`);
@@ -365,12 +348,12 @@ async function captureExport(
     artifactBytes,
   );
   if (!verifiedArtifact.ok) throw new Error(verifiedArtifact.error.message);
-  await _fs.writeFile(join(outputDir, scenario.receipt), receiptText, 'utf8');
+  await _fs.writeFile(join(outputDir, scenario.receipt), receiptText, "utf8");
 
   const productImportEvidence = parsedReceipt.value.evidence.productImportEvidence._tag;
   if (
-    productImportEvidence !== 'NotRecorded' ||
-    parsedReceipt.value.evidence.profileReleaseEvidence !== 'NotRecorded'
+    productImportEvidence !== "NotRecorded" ||
+    parsedReceipt.value.evidence.profileReleaseEvidence !== "NotRecorded"
   ) {
     throw new Error(`${target.id} evidence run expected unrecorded external product evidence.`);
   }
@@ -392,13 +375,13 @@ async function captureExport(
 }
 
 function resolveEvidenceExportTarget(
-  targetId: EvidenceExportScenario['target'],
+  targetId: EvidenceExportScenario["target"],
 ): EvidenceExportTarget {
   const resolution = resolveAssessmentExportTarget(targetId);
   if (!resolution.ok) throw new Error(`Evidence target ${targetId} is not selectable.`);
   switch (resolution.target.id) {
-    case 'canvas-classic':
-    case 'moodle':
+    case "canvas-classic":
+    case "moodle":
       return resolution.target;
     default:
       throw new Error(`Evidence target ${targetId} resolved to ${resolution.target.id}.`);

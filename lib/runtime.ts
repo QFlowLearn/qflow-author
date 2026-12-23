@@ -1,5 +1,5 @@
-import type { QflowDatabase } from './db.ts';
-import type { ObjectStorage } from './storage_contract.ts';
+import type { QflowDatabase } from "./db.ts";
+import type { ObjectStorage } from "./storage_contract.ts";
 
 /** Runtime bindings supplied by the active composition root. */
 export type QflowRuntimeBindings = Record<string, unknown>;
@@ -15,7 +15,7 @@ export type QflowRuntime = {
   state?: QflowRuntimeState;
   bindings?: QflowRuntimeBindings;
   /** Request-owned diagnostic sink; uses the platform console when absent. */
-  diagnostics?: Pick<Console, 'error'>;
+  diagnostics?: Pick<Console, "error">;
 };
 
 /** Request, workflow, or test source that can resolve to the canonical runtime. */
@@ -30,7 +30,7 @@ export type QflowRequestRuntimeContext = {
   };
 };
 
-const REQUEST_RUNTIME_STORAGE_KEY = Symbol.for('qflow.requestRuntimeStorage');
+const REQUEST_RUNTIME_STORAGE_KEY = Symbol.for("qflow.requestRuntimeStorage");
 
 type RuntimeGlobal = typeof globalThis & {
   [REQUEST_RUNTIME_STORAGE_KEY]?: {
@@ -77,7 +77,7 @@ export function getRuntimeBinding(runtime: RuntimeSource, key: string): unknown 
 /** Returns one string-valued binding from the canonical runtime. */
 export function getRuntimeStringBinding(runtime: RuntimeSource, key: string): string | undefined {
   const value = getRuntimeBinding(runtime, key);
-  return typeof value === 'string' ? value : undefined;
+  return typeof value === "string" ? value : undefined;
 }
 
 /** Resolve the database owned by this request's immutable Hyperdrive binding. */
@@ -91,7 +91,7 @@ export function resolveRequestDatabase(
   const current = context.database;
   if (current) {
     if (current.hyperdriveBinding !== hyperdriveBinding) {
-      throw new Error('Cloudflare Hyperdrive binding changed within one request.');
+      throw new Error("Cloudflare Hyperdrive binding changed within one request.");
     }
     return current.value;
   }
@@ -102,7 +102,7 @@ export function resolveRequestDatabase(
 }
 
 function isRuntimeState(source: QflowRuntime | QflowRuntimeState): source is QflowRuntimeState {
-  return !('bindings' in source) && !('state' in source) && !('diagnostics' in source);
+  return !("bindings" in source) && !("state" in source) && !("diagnostics" in source);
 }
 
 function requestRuntimeStore(): QflowRuntime | undefined {

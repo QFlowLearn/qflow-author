@@ -1,14 +1,14 @@
-import { useLayoutEffect, useRef, useState } from 'preact/hooks';
+import { useLayoutEffect, useRef, useState } from "preact/hooks";
 import {
   choiceLabelOptionsFromVocabulary,
   defaultChoiceLabel,
   nextChoiceId,
-} from '../../lib/choice_labels.ts';
-import type { QtiInteractionVocabulary } from '../../lib/shared_vocabulary.ts';
-import type { Choice, LabelEditingState } from './types.ts';
-import { type ChoicePaste, insertPastedChoices } from './choice_paste.ts';
+} from "../../lib/choice_labels.ts";
+import type { QtiInteractionVocabulary } from "../../lib/shared_vocabulary.ts";
+import type { Choice, LabelEditingState } from "./types.ts";
+import { type ChoicePaste, insertPastedChoices } from "./choice_paste.ts";
 
-export type ChoiceListMode = 'single' | 'multi';
+export type ChoiceListMode = "single" | "multi";
 
 type ChoiceListDraft = {
   readonly choices: Choice[];
@@ -18,9 +18,7 @@ type ChoiceListDraft = {
   readonly sharedVocabulary?: QtiInteractionVocabulary;
 };
 
-type ChoiceListPatch = Partial<
-  Pick<ChoiceListDraft, 'choices' | 'correctId' | 'correctIds'>
->;
+type ChoiceListPatch = Partial<Pick<ChoiceListDraft, "choices" | "correctId" | "correctIds">>;
 
 type ChoiceListUpdater = Choice[] | ((previous: Choice[]) => Choice[]);
 
@@ -34,28 +32,25 @@ export function useChoiceList(options: {
 }) {
   const { draft, mode, settings } = options;
   const choices = draft.choices;
-  const correctId = draft.correctId ?? '';
+  const correctId = draft.correctId ?? "";
   const correctIds = draft.correctIds ?? [];
   const shuffle = Boolean(draft.shuffle);
   const choiceLabelOptions = choiceLabelOptionsFromVocabulary(draft.sharedVocabulary);
   const allowPinsSetting = settings?.allowPins;
-  const allowPins = typeof allowPinsSetting === 'boolean'
-    ? allowPinsSetting
-    : choices.some((c) => c.fixed);
+  const allowPins =
+    typeof allowPinsSetting === "boolean" ? allowPinsSetting : choices.some((c) => c.fixed);
   const answerKeyVersion = useRef(0);
   const [labelEditing, setLabelEditing] = useState<LabelEditingState>(null);
-  const [pasteTransaction, setPasteTransaction] = useState<
-    {
-      before: Choice[];
-      index: number;
-      paste: ChoicePaste;
-      richText: boolean;
-    } | null
-  >(null);
+  const [pasteTransaction, setPasteTransaction] = useState<{
+    before: Choice[];
+    index: number;
+    paste: ChoicePaste;
+    richText: boolean;
+  } | null>(null);
   const [removals, setRemovals] = useState<ChoiceRemoval[]>([]);
   const [redos, setRedos] = useState<ChoiceRemoval[]>([]);
   const [keyboardHistory, setKeyboardHistory] = useState(false);
-  const [historyFocus, setHistoryFocus] = useState({ sequence: 0, choiceId: '' });
+  const [historyFocus, setHistoryFocus] = useState({ sequence: 0, choiceId: "" });
   useLayoutEffect(() => {
     setRemovals([]);
     setRedos([]);
@@ -101,14 +96,14 @@ export function useChoiceList(options: {
       before.map((choice, i) =>
         i === index
           ? { ...choice, text: paste.singleText, html: richText ? paste.singleHtml : undefined }
-          : choice
+          : choice,
       ),
     );
   };
 
   const addChoice = () => {
     settleRemovals();
-    setChoices((prev) => [...prev, { id: nextChoiceId(new Set(prev.map((c) => c.id))), text: '' }]);
+    setChoices((prev) => [...prev, { id: nextChoiceId(new Set(prev.map((c) => c.id))), text: "" }]);
   };
 
   const updateChoiceText = (index: number, text: string) => {
@@ -122,34 +117,35 @@ export function useChoiceList(options: {
   const updateChoiceLabel = (index: number, label: string) => {
     const value = label.trim();
     setChoices((prev) =>
-      prev.map((c, i) => (i === index ? { ...c, label: value || undefined } : c))
+      prev.map((c, i) => (i === index ? { ...c, label: value || undefined } : c)),
     );
   };
 
   const captureRemoval = (index: number): ChoiceRemoval | null => {
     const choice = choices[index];
     if (!choice) return null;
-    const beforeCorrect = mode === 'single' ? [correctId] : correctIds;
+    const beforeCorrect = mode === "single" ? [correctId] : correctIds;
     return {
       choice,
       index,
       answerKeyVersion: answerKeyVersion.current,
       nextId: choices[index + 1]?.id,
       beforeCorrect,
-      afterCorrect: mode === 'single'
-        ? [choice.id === correctId ? '' : correctId]
-        : correctIds.filter((id) => id !== choice.id),
+      afterCorrect:
+        mode === "single"
+          ? [choice.id === correctId ? "" : correctId]
+          : correctIds.filter((id) => id !== choice.id),
     };
   };
   const applyRemoval = (removal: ChoiceRemoval) => {
     const nextChoices = choices.filter((choice) => choice.id !== removal.choice.id);
     updateFields(
-      mode === 'single'
+      mode === "single"
         ? { choices: nextChoices, correctId: removal.afterCorrect[0] }
         : { choices: nextChoices, correctIds: removal.afterCorrect },
     );
     if (labelEditing?.id === removal.choice.id) setLabelEditing(null);
-    focusHistory('');
+    focusHistory("");
   };
   const removeChoice = (index: number) => {
     const removal = captureRemoval(index);
@@ -164,14 +160,15 @@ export function useChoiceList(options: {
     const nextIndex = choices.findIndex((choice) => choice.id === removal.nextId);
     const index = nextIndex === -1 ? Math.min(removal.index, choices.length) : nextIndex;
     const nextChoices = [...choices.slice(0, index), removal.choice, ...choices.slice(index)];
-    const currentCorrect = mode === 'single' ? [correctId] : correctIds;
+    const currentCorrect = mode === "single" ? [correctId] : correctIds;
     // A later explicit answer-key edit takes precedence over the removed option's old key.
-    const restoredCorrect = answerKeyVersion.current === removal.answerKeyVersion &&
-        sameIds(currentCorrect, removal.afterCorrect)
-      ? removal.beforeCorrect
-      : currentCorrect;
+    const restoredCorrect =
+      answerKeyVersion.current === removal.answerKeyVersion &&
+      sameIds(currentCorrect, removal.afterCorrect)
+        ? removal.beforeCorrect
+        : currentCorrect;
     updateFields(
-      mode === 'single'
+      mode === "single"
         ? { choices: nextChoices, correctId: restoredCorrect[0] }
         : { choices: nextChoices, correctIds: restoredCorrect },
     );
@@ -207,8 +204,7 @@ export function useChoiceList(options: {
 
   const beginLabelEdit = (choice: Choice, index: number) => {
     if (labelEditing?.id === choice.id) return;
-    const initial = choice.label?.trim() ??
-      defaultChoiceLabel(choice, index, choiceLabelOptions);
+    const initial = choice.label?.trim() ?? defaultChoiceLabel(choice, index, choiceLabelOptions);
     setLabelEditing({ id: choice.id, value: initial });
   };
 
@@ -222,7 +218,7 @@ export function useChoiceList(options: {
     const fallback = defaultChoiceLabel(choices[idx], idx, choiceLabelOptions);
     const value = labelEditing.value.trim();
     if (value && value !== fallback) updateChoiceLabel(idx, value);
-    else updateChoiceLabel(idx, '');
+    else updateChoiceLabel(idx, "");
     setLabelEditing(null);
   };
 

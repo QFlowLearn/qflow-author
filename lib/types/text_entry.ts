@@ -1,19 +1,19 @@
-import { sanitizeBodyHtml } from '../sanitize.ts';
-import type { ItemLanguage } from './item_language.ts';
+import { sanitizeBodyHtml } from "../sanitize.ts";
+import type { ItemLanguage } from "./item_language.ts";
 import {
   createPlaceholderHtml,
   listPlaceholderIds,
   replaceAllPlaceholders,
-} from '../text_entry_placeholders.ts';
-import { isValidQtiIdentifier } from '../qti_identifiers.ts';
-import { normalizeInputWidthClass } from '../shared_vocabulary.ts';
-import { xmlEscape } from '../xml.ts';
-import { findDuplicateStrings } from './authoring_normalization.ts';
+} from "../text_entry_placeholders.ts";
+import { isValidQtiIdentifier } from "../qti_identifiers.ts";
+import { normalizeInputWidthClass } from "../shared_vocabulary.ts";
+import { xmlEscape } from "../xml.ts";
+import { findDuplicateStrings } from "./authoring_normalization.ts";
 import {
   type Qti3TextEntryAuthoringItem,
   sanitizedQti3InlineFragment,
   trustedQti3Fragment,
-} from './qti3_writer_adapter.ts';
+} from "./qti3_writer_adapter.ts";
 
 export type TextEntryAnswer = {
   id: string;
@@ -33,7 +33,7 @@ export type TextEntrySlot = {
   patternMessage?: string;
   placeholderText?: string;
   format?: string;
-  responseBaseType?: 'string' | 'integer' | 'float';
+  responseBaseType?: "string" | "integer" | "float";
   answers: TextEntryAnswer[];
 };
 
@@ -52,9 +52,9 @@ export function toQti3TextEntryAuthoringItem(
   opts: BuildOptions,
 ): Qti3TextEntryAuthoringItem {
   const identifier = opts.identifier ?? `item-${crypto.randomUUID()}`;
-  const bodyClean = sanitizeBodyHtml(draft.bodyHtml ?? '');
+  const bodyClean = sanitizeBodyHtml(draft.bodyHtml ?? "");
   const slots = Array.isArray(draft.textEntries) ? draft.textEntries : [];
-  if (!slots.length) throw new Error('Text entry items must include at least one blank.');
+  if (!slots.length) throw new Error("Text entry items must include at least one blank.");
   const slotById = new Map(slots.map((slot) => [slot.id, slot]));
   const { html: bodyWithInteractions, ids: usedIds } = replaceAllPlaceholders(
     bodyClean,
@@ -69,18 +69,18 @@ export function toQti3TextEntryAuthoringItem(
     throw new Error(`Text entry "${unused[0].label}" is not placed in the body content.`);
   }
   return {
-    interactionType: 'textEntry',
+    interactionType: "textEntry",
     identifier,
-    title: draft.title || 'Untitled',
+    title: draft.title || "Untitled",
     lang: opts.lang,
     promptHtml: sanitizedQti3InlineFragment(draft.promptHtml),
     bodyHtml: trustedQti3Fragment(bodyWithInteractions),
     responses: slots.map((slot) => ({
       responseIdentifier: slot.id,
       baseType:
-        slot.responseBaseType && ['string', 'integer', 'float'].includes(slot.responseBaseType)
+        slot.responseBaseType && ["string", "integer", "float"].includes(slot.responseBaseType)
           ? slot.responseBaseType
-          : 'string',
+          : "string",
       answers: (slot.answers ?? []).map((answer) => ({
         value: answer.value,
         score: answer.score,
@@ -118,7 +118,7 @@ function buildInteraction(slot: TextEntrySlot): string {
   if (slot.format) {
     attrs.push(`format="${xmlEscape(slot.format)}"`);
   }
-  return `<qti-text-entry-interaction ${attrs.join(' ')}/>`;
+  return `<qti-text-entry-interaction ${attrs.join(" ")}/>`;
 }
 
 export function createTextEntrySlot(id: string, label?: string): TextEntrySlot {
@@ -127,24 +127,22 @@ export function createTextEntrySlot(id: string, label?: string): TextEntrySlot {
     label: label ?? id,
     base: 10,
     expectedLength: 15,
-    widthClass: 'qti-input-width-10',
-    responseBaseType: 'string',
-    answers: [
-      { id: crypto.randomUUID(), value: '', score: 1, caseSensitive: true },
-    ],
+    widthClass: "qti-input-width-10",
+    responseBaseType: "string",
+    answers: [{ id: crypto.randomUUID(), value: "", score: 1, caseSensitive: true }],
   };
 }
 
 export function defaultsTextEntry(): TextEntryDraft {
-  const slot = createTextEntrySlot('RESPONSE', 'Blank 1');
+  const slot = createTextEntrySlot("RESPONSE", "Blank 1");
   const placeholder = createPlaceholderHtml({
     id: slot.id,
     label: slot.label,
     widthClass: slot.widthClass,
   });
   return {
-    title: 'Fill in the Blank',
-    promptHtml: 'Complete the sentence:',
+    title: "Fill in the Blank",
+    promptHtml: "Complete the sentence:",
     bodyHtml: `<p>Now is the winter of our discontent ${placeholder}</p>`,
     textEntries: [slot],
   };
@@ -152,23 +150,23 @@ export function defaultsTextEntry(): TextEntryDraft {
 
 export function validateTextEntry(d: TextEntryDraft): string[] {
   const errs: string[] = [];
-  if (!d.title?.trim()) errs.push('Title is required.');
-  const bodyText = (d.bodyHtml ?? '').replace(/<[^>]*>/g, '').trim();
-  if (!bodyText) errs.push('Body is required.');
+  if (!d.title?.trim()) errs.push("Title is required.");
+  const bodyText = (d.bodyHtml ?? "").replace(/<[^>]*>/g, "").trim();
+  if (!bodyText) errs.push("Body is required.");
   const slots = Array.isArray(d.textEntries) ? d.textEntries : [];
   const requirePattern = Boolean(d.requirePattern);
-  if (!slots.length) errs.push('Add at least one text entry blank.');
-  const placeholders = listPlaceholderIds(d.bodyHtml ?? '');
-  if (!placeholders.length) errs.push('Insert at least one blank into the body.');
+  if (!slots.length) errs.push("Add at least one text entry blank.");
+  const placeholders = listPlaceholderIds(d.bodyHtml ?? "");
+  if (!placeholders.length) errs.push("Insert at least one blank into the body.");
   const dupes = findDuplicateStrings(placeholders);
-  if (dupes.length) errs.push(`Duplicate blank identifiers found: ${dupes.join(', ')}.`);
+  if (dupes.length) errs.push(`Duplicate blank identifiers found: ${dupes.join(", ")}.`);
   const slotIds = new Set(slots.map((slot) => slot.id));
   for (const id of placeholders) {
     if (!slotIds.has(id)) errs.push(`Body references unknown text entry "${id}".`);
   }
   const slotDupes = findDuplicateStrings(slots.map((slot) => slot.id));
   if (slotDupes.length) {
-    errs.push(`Text entry identifiers must be unique: ${slotDupes.join(', ')}.`);
+    errs.push(`Text entry identifiers must be unique: ${slotDupes.join(", ")}.`);
   }
   for (const slot of slots) {
     if (!placeholders.includes(slot.id)) {
@@ -183,7 +181,7 @@ export function validateTextEntry(d: TextEntryDraft): string[] {
     if (slot.base != null && (!Number.isFinite(slot.base) || Math.trunc(slot.base) < 0)) {
       errs.push(`Blank "${slot.label}" base must be a non-negative integer.`);
     }
-    if (slot.responseBaseType && !['string', 'integer', 'float'].includes(slot.responseBaseType)) {
+    if (slot.responseBaseType && !["string", "integer", "float"].includes(slot.responseBaseType)) {
       errs.push(`Blank "${slot.label}" base-type must be string, integer, or float.`);
     }
   }

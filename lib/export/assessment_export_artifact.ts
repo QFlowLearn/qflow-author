@@ -1,11 +1,11 @@
-import { sha256Hex } from '../sha256.ts';
+import { sha256Hex } from "../sha256.ts";
 import type {
   ObjectReader,
   ObjectStreamReader,
   ObjectWriter,
   StorageObjectStream,
-} from '../storage_contract.ts';
-import type { AssessmentExportReceipt } from './assessment_export_final_receipt.ts';
+} from "../storage_contract.ts";
+import type { AssessmentExportReceipt } from "./assessment_export_final_receipt.ts";
 
 /** Content-addressed storage reference for one exact authorized export artifact. */
 export type MaterializedAssessmentExportArtifact = {
@@ -24,8 +24,8 @@ export type MaterializedAssessmentExport = {
 
 /** Expected artifact-storage failure that leaves canonical assessment state unchanged. */
 export type AssessmentExportArtifactFailure = {
-  readonly _tag: 'AssessmentExportArtifactUnavailable';
-  readonly message: 'QFlowLearn could not access the approved export package.';
+  readonly _tag: "AssessmentExportArtifactUnavailable";
+  readonly message: "QFlowLearn could not access the approved export package.";
   readonly cause: unknown;
 };
 
@@ -48,7 +48,7 @@ export async function materializeAssessmentExportArtifact(
   try {
     const sha256 = await sha256Hex(input.bytes);
     if (sha256 !== input.expectedSha256) {
-      throw new Error('Approved export artifact hash mismatch.');
+      throw new Error("Approved export artifact hash mismatch.");
     }
     const artifact: MaterializedAssessmentExportArtifact = {
       storageKey: assessmentExportArtifactStorageKey({
@@ -82,7 +82,7 @@ export async function readMaterializedAssessmentExportArtifact(
     const bytes = await storage.readObject(artifact.storageKey);
     const sha256 = await sha256Hex(bytes);
     if (bytes.byteLength !== artifact.byteLength || sha256 !== artifact.sha256) {
-      throw new Error('Approved export artifact identity mismatch.');
+      throw new Error("Approved export artifact identity mismatch.");
     }
     return { ok: true, value: bytes };
   } catch (cause: unknown) {
@@ -103,7 +103,7 @@ export async function streamMaterializedAssessmentExportArtifact(
       stream.contentSha256 !== artifact.sha256
     ) {
       await stream.body.cancel().catch(() => {});
-      throw new Error('Approved export artifact streaming metadata mismatch.');
+      throw new Error("Approved export artifact streaming metadata mismatch.");
     }
     return { ok: true, value: stream };
   } catch (cause: unknown) {
@@ -118,21 +118,22 @@ export function assessmentExportArtifactStorageKey(input: {
   readonly artifactSha256: string;
 }): string {
   return [
-    'assessment-export-artifacts',
+    "assessment-export-artifacts",
     input.tenantId,
     input.assessmentId,
     `${input.artifactSha256}.package`,
-  ].join('/');
+  ].join("/");
 }
 
-function artifactFailure(
-  cause: unknown,
-): { readonly ok: false; readonly error: AssessmentExportArtifactFailure } {
+function artifactFailure(cause: unknown): {
+  readonly ok: false;
+  readonly error: AssessmentExportArtifactFailure;
+} {
   return {
     ok: false,
     error: {
-      _tag: 'AssessmentExportArtifactUnavailable',
-      message: 'QFlowLearn could not access the approved export package.',
+      _tag: "AssessmentExportArtifactUnavailable",
+      message: "QFlowLearn could not access the approved export package.",
       cause,
     },
   };

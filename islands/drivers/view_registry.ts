@@ -1,13 +1,13 @@
-import type { ComponentChild } from 'preact';
-import type { Draft } from '../../lib/types/draft.ts';
+import type { ComponentChild } from "preact";
+import type { Draft } from "../../lib/types/draft.ts";
 import {
   type DriverDraft,
   hydrateDriverDraft,
   type QuestionTypeId,
   serializeDriverDraft,
-} from '../../lib/types/registry.ts';
-import type { DriverEditorShell } from './types.ts';
-import type { RightRailControls } from './right_rail/types.ts';
+} from "../../lib/types/registry.ts";
+import type { DriverEditorShell } from "./types.ts";
+import type { RightRailControls } from "./right_rail/types.ts";
 
 /** Browser-only context supplied to a question editor view. */
 export type DriverUiContext<K extends QuestionTypeId> = {

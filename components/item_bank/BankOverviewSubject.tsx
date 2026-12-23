@@ -1,7 +1,7 @@
-import { useHydrated } from '../../lib/client/use_hydrated.ts';
-import type { ComponentChildren } from 'preact';
-import { useState } from 'preact/hooks';
-import Button from '../ui/Button.tsx';
+import { useHydrated } from "../../lib/client/use_hydrated.ts";
+import type { ComponentChildren } from "preact";
+import { useState } from "preact/hooks";
+import Button from "../ui/Button.tsx";
 
 /** Reveal server-counted topics in the same native table; only disclosure state is client-side. */
 export default function BankOverviewSubject(props: {
@@ -19,29 +19,31 @@ export default function BankOverviewSubject(props: {
     <>
       <tbody>
         <tr>
-          <th scope='row' class='min-w-40 max-w-80 whitespace-normal font-medium'>
+          <th scope="row" class="min-w-40 max-w-80 whitespace-normal font-medium">
             <Button
-              type='button'
+              type="button"
               disabled={!hydrated}
-              variant='ghost'
-              size='sm'
+              variant="ghost"
+              size="sm"
               aria-label={props.label}
               aria-expanded={expanded}
               aria-controls={props.id}
               onClick={() => setExpanded(!expanded)}
-              class='h-auto flex-nowrap justify-start text-left'
+              class="h-auto flex-nowrap justify-start text-left"
             >
-              <span aria-hidden='true'>{expanded ? '▾' : '▸'}</span>
+              <span aria-hidden="true">{expanded ? "▾" : "▸"}</span>
               <span>{props.heading}</span>
             </Button>
           </th>
           {props.cells}
         </tr>
       </tbody>
-      <tbody id={props.id} hidden={!expanded} class='bg-base-200/30'>
+      <tbody id={props.id} hidden={!expanded} class="bg-base-200/30">
         {props.children}
         <tr>
-          <td colSpan={props.columnCount} class='text-xs text-base-content/80'>{props.note}</td>
+          <td colSpan={props.columnCount} class="text-xs text-base-content/80">
+            {props.note}
+          </td>
         </tr>
       </tbody>
     </>

@@ -1,8 +1,8 @@
-import type { PlacementRemovalResult } from '../assessment_placement_removal.ts';
+import type { PlacementRemovalResult } from "../assessment_placement_removal.ts";
 
 /** Translate the recovery service's closed failures without disclosing stored question data. */
 export function placementRemovalResponse<T>(result: PlacementRemovalResult<T>): Response {
-  if (result.ok) return Response.json(result, { headers: { 'cache-control': 'no-store' } });
+  if (result.ok) return Response.json(result, { headers: { "cache-control": "no-store" } });
   const statuses = {
     forbidden: 403,
     not_found: 404,
@@ -14,6 +14,6 @@ export function placementRemovalResponse<T>(result: PlacementRemovalResult<T>): 
   } as const;
   return Response.json(result, {
     status: statuses[result.code],
-    headers: { 'cache-control': 'no-store' },
+    headers: { "cache-control": "no-store" },
   });
 }

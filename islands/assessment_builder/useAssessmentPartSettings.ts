@@ -1,14 +1,14 @@
-import { useEffect, useLayoutEffect, useRef, useState } from 'preact/hooks';
+import { useEffect, useLayoutEffect, useRef, useState } from "preact/hooks";
 import {
   createPartSettingsDraft,
   parsePartSettingsDraft,
   type PartSettingsDraft,
-} from '../../lib/assessment_part_settings_draft.ts';
-import type { AssessmentArrangementSaveCommand } from '../../lib/client/assessment_arrangement_save.ts';
-import type { CapturedAssessmentParts } from '../../components/assessment_builder/useAssessmentParts.ts';
-import type { Part } from './types.ts';
+} from "../../lib/assessment_part_settings_draft.ts";
+import type { AssessmentArrangementSaveCommand } from "../../lib/client/assessment_arrangement_save.ts";
+import type { CapturedAssessmentParts } from "../../components/assessment_builder/useAssessmentParts.ts";
+import type { Part } from "./types.ts";
 
-type SettingsSaveStatus = 'idle' | 'saving' | 'saved' | 'uncertain' | 'conflict' | 'rejected';
+type SettingsSaveStatus = "idle" | "saving" | "saved" | "uncertain" | "conflict" | "rejected";
 
 /** Part edits use the existing arrangement command and confirmed own-mutation capture. */
 export function useAssessmentPartSettings(input: {
@@ -20,17 +20,15 @@ export function useAssessmentPartSettings(input: {
   const latest = useRef(drafts);
   const [fixedDrafts, setFixedDrafts] = useState<ReadonlyMap<string, boolean>>(new Map());
   const latestFixed = useRef(fixedDrafts);
-  const [status, setStatus] = useState<SettingsSaveStatus>('idle');
+  const [status, setStatus] = useState<SettingsSaveStatus>("idle");
   const inFlight = useRef<AbortController | null>(null);
-  const pending = useRef<
-    {
-      readonly capture: CapturedAssessmentParts;
-      readonly parts: Part[];
-      readonly drafts: ReadonlyMap<string, PartSettingsDraft>;
-      readonly fixedDrafts: ReadonlyMap<string, boolean>;
-      command?: AssessmentArrangementSaveCommand;
-    } | null
-  >(null);
+  const pending = useRef<{
+    readonly capture: CapturedAssessmentParts;
+    readonly parts: Part[];
+    readonly drafts: ReadonlyMap<string, PartSettingsDraft>;
+    readonly fixedDrafts: ReadonlyMap<string, boolean>;
+    command?: AssessmentArrangementSaveCommand;
+  } | null>(null);
   const alive = useRef(true);
   const exiting = useRef(false);
   useLayoutEffect(() => {
@@ -49,19 +47,19 @@ export function useAssessmentPartSettings(input: {
   const activePlacementIds = new Set(
     input.parts.flatMap((part) => part.placements.map((placement) => placement.id)),
   );
-  const dirty = activeDrafts.length > 0 ||
-    [...fixedDrafts.keys()].some((id) => activePlacementIds.has(id));
+  const dirty =
+    activeDrafts.length > 0 || [...fixedDrafts.keys()].some((id) => activePlacementIds.has(id));
   const invalid = activeDrafts.find(([, draft]) => !parsePartSettingsDraft(draft).ok)?.[0];
-  const blocked = dirty || status === 'saving' || status === 'uncertain' || status === 'conflict';
+  const blocked = dirty || status === "saving" || status === "uncertain" || status === "conflict";
   useEffect(() => {
     if (!blocked) return;
     const warn = (event: BeforeUnloadEvent) => {
       if (exiting.current) return;
       event.preventDefault();
-      event.returnValue = '';
+      event.returnValue = "";
     };
-    globalThis.addEventListener('beforeunload', warn);
-    return () => globalThis.removeEventListener('beforeunload', warn);
+    globalThis.addEventListener("beforeunload", warn);
+    return () => globalThis.removeEventListener("beforeunload", warn);
   }, [blocked]);
 
   function change(part: Part, draft: PartSettingsDraft) {
@@ -69,7 +67,8 @@ export function useAssessmentPartSettings(input: {
     setDrafts((current) => {
       const next = new Map(current);
       if (
-        !pending.current && parsed.ok &&
+        !pending.current &&
+        parsed.ok &&
         JSON.stringify(parsed.options) === JSON.stringify(part.options ?? {})
       ) {
         next.delete(part.id);
@@ -79,7 +78,7 @@ export function useAssessmentPartSettings(input: {
     });
   }
 
-  function changeFixed(placement: Part['placements'][number], fixed: boolean) {
+  function changeFixed(placement: Part["placements"][number], fixed: boolean) {
     setFixedDrafts((current) => {
       const next = new Map(current);
       if (!pending.current && fixed === (placement.fixed === true)) next.delete(placement.id);
@@ -94,11 +93,11 @@ export function useAssessmentPartSettings(input: {
     if (!write || inFlight.current) return;
     const controller = new AbortController();
     inFlight.current = controller;
-    setStatus('saving');
+    setStatus("saving");
     try {
       const [{ assessmentArrangementVersion }, { saveAssessmentArrangement }] = await Promise.all([
-        import('../../lib/assessment_arrangement_version.ts'),
-        import('../../lib/client/assessment_arrangement_save.ts'),
+        import("../../lib/assessment_arrangement_version.ts"),
+        import("../../lib/client/assessment_arrangement_save.ts"),
       ]);
       if (controller.signal.aborted) return;
       write.command ??= {
@@ -134,28 +133,28 @@ export function useAssessmentPartSettings(input: {
           latestFixed.current = next;
           return next;
         });
-        setStatus('saved');
-      } else if (outcome.kind !== 'cancelled') {
-        if (outcome.kind !== 'uncertain') {
+        setStatus("saved");
+      } else if (outcome.kind !== "cancelled") {
+        if (outcome.kind !== "uncertain") {
           write.capture.release();
           pending.current = null;
         }
         setStatus(
-          outcome.kind === 'uncertain'
-            ? 'uncertain'
-            : outcome.kind === 'conflict'
-            ? 'conflict'
-            : 'rejected',
+          outcome.kind === "uncertain"
+            ? "uncertain"
+            : outcome.kind === "conflict"
+              ? "conflict"
+              : "rejected",
         );
       }
     } catch (_cause: unknown) {
-      if (alive.current && !controller.signal.aborted) setStatus('uncertain');
+      if (alive.current && !controller.signal.aborted) setStatus("uncertain");
     } finally {
       inFlight.current = null;
     }
   }
   async function save() {
-    if (inFlight.current || status === 'conflict') return;
+    if (inFlight.current || status === "conflict") return;
     if (pending.current) return await persist();
     const entries = new Map(latest.current);
     const fixedEntries = new Map(latestFixed.current);
@@ -165,7 +164,7 @@ export function useAssessmentPartSettings(input: {
     for (const part of parts) {
       for (const placement of part.placements) {
         const fixed = fixedEntries.get(placement.id);
-        if (fixed !== undefined && 'itemId' in placement) placement.fixed = fixed;
+        if (fixed !== undefined && "itemId" in placement) placement.fixed = fixed;
       }
       const draft = entries.get(part.id);
       if (!draft) continue;
@@ -187,8 +186,8 @@ export function useAssessmentPartSettings(input: {
     save,
     draftFor: (part: Part) => drafts.get(part.id) ?? createPartSettingsDraft(part.options ?? {}),
     change,
-    fixedFor: (placement: Part['placements'][number]) =>
-      fixedDrafts.get(placement.id) ?? (placement.fixed === true),
+    fixedFor: (placement: Part["placements"][number]) =>
+      fixedDrafts.get(placement.id) ?? placement.fixed === true,
     changeFixed,
     allowExit: () => {
       exiting.current = true;

@@ -1,13 +1,13 @@
-const RETURN_PATH_ORIGIN = 'https://qflow.invalid';
-const AUTH_ENTRY_PATHS = new Set(['/login', '/signup']);
+const RETURN_PATH_ORIGIN = "https://qflow.invalid";
+const AUTH_ENTRY_PATHS = new Set(["/login", "/signup"]);
 
 /**
  * Accepts a same-origin application path for use after authentication.
  */
 export function parseAuthReturnPath(value: unknown): string | null {
-  if (typeof value !== 'string') return null;
+  if (typeof value !== "string") return null;
   const candidate = value.trim();
-  if (!candidate.startsWith('/') || candidate.startsWith('//') || candidate.includes('\\')) {
+  if (!candidate.startsWith("/") || candidate.startsWith("//") || candidate.includes("\\")) {
     return null;
   }
 

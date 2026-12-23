@@ -1,10 +1,10 @@
-import { ENRICHMENT_DIMENSIONS } from './bank_enrichment_contract.ts';
-import { bankEnrichmentValueSql } from './bank_enrichment_query_sql.ts';
-import { eq, ilike, sql } from 'drizzle-orm';
-import type { AnyPgColumn } from 'drizzle-orm/pg-core';
-import { questionReviewRequests, questions } from '../db/question_schema.ts';
-import { type RequestContext, resolveUserId } from '../tenants.ts';
-import type { QuestionBankQuery } from './question_bank_query.ts';
+import { ENRICHMENT_DIMENSIONS } from "./bank_enrichment_contract.ts";
+import { bankEnrichmentValueSql } from "./bank_enrichment_query_sql.ts";
+import { eq, ilike, sql } from "drizzle-orm";
+import type { AnyPgColumn } from "drizzle-orm/pg-core";
+import { questionReviewRequests, questions } from "../db/question_schema.ts";
+import { type RequestContext, resolveUserId } from "../tenants.ts";
+import type { QuestionBankQuery } from "./question_bank_query.ts";
 
 /** Shared SQL predicate for bank pages and complete enrichment scopes. */
 export function questionBankConditions(
@@ -30,24 +30,26 @@ export function questionBankConditions(
       WHERE filing.tenant_id = ${ctx.tenantId}
         AND filing.question_id = ${questions.id}
         ${
-          query.collection._tag === 'Collection'
+          query.collection._tag === "Collection"
             ? sql`AND filing.collection_id = ${query.collection.collectionId}`
             : sql``
         })`;
-    conditions.push(query.collection._tag === 'Unfiled' ? sql`NOT ${filed}` : filed);
+    conditions.push(query.collection._tag === "Unfiled" ? sql`NOT ${filed}` : filed);
   }
   if (query.enrichment) {
     for (const dimension of ENRICHMENT_DIMENSIONS) {
       const filter = query.enrichment[dimension];
       if (filter) {
-        conditions.push(bankEnrichmentValueSql(
-          ctx.tenantId,
-          query.enrichment.schemeId,
-          questions.id,
-          questions.latestRevisionId,
-          dimension,
-          filter,
-        ));
+        conditions.push(
+          bankEnrichmentValueSql(
+            ctx.tenantId,
+            query.enrichment.schemeId,
+            questions.id,
+            questions.latestRevisionId,
+            dimension,
+            filter,
+          ),
+        );
       }
     }
   }
@@ -71,7 +73,7 @@ export function questionBankConditions(
   if (query.ownerUserId) conditions.push(eq(questions.ownerUserId, query.ownerUserId));
   if (query.reviewState) {
     conditions.push(
-      query.reviewState === 'not_requested'
+      query.reviewState === "not_requested"
         ? sql`${questionReviewRequests.id} IS NULL`
         : eq(questionReviewRequests.state, query.reviewState),
     );
@@ -80,18 +82,22 @@ export function questionBankConditions(
     conditions.push(eq(questionReviewRequests.reviewerUserId, resolveUserId(ctx)));
   }
   if (query.compatibilityTarget && query.compatibilityOutcome) {
-    conditions.push(sql`${latest.compatibility} @> ${
-      JSON.stringify([{
-        targetId: query.compatibilityTarget,
-        outcome: query.compatibilityOutcome,
-      }])
-    }::jsonb`);
+    conditions.push(
+      sql`${latest.compatibility} @> ${JSON.stringify([
+        {
+          targetId: query.compatibilityTarget,
+          outcome: query.compatibilityOutcome,
+        },
+      ])}::jsonb`,
+    );
   } else if (query.compatibilityTarget) {
-    conditions.push(sql`${latest.compatibility} @> ${
-      JSON.stringify([{
-        targetId: query.compatibilityTarget,
-      }])
-    }::jsonb`);
+    conditions.push(
+      sql`${latest.compatibility} @> ${JSON.stringify([
+        {
+          targetId: query.compatibilityTarget,
+        },
+      ])}::jsonb`,
+    );
   }
   if (query.duplicatesOnly) {
     conditions.push(sql`${latest.contentHash} IN (

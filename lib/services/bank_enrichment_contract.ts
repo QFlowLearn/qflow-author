@@ -1,9 +1,9 @@
-import { isCanonicalUuid } from '../uuid.ts';
+import { isCanonicalUuid } from "../uuid.ts";
 
 /** The first release has exactly three independently correctable dimensions. */
-export const ENRICHMENT_DIMENSIONS = ['subject', 'topic', 'difficulty'] as const;
+export const ENRICHMENT_DIMENSIONS = ["subject", "topic", "difficulty"] as const;
 /** An instructor-defined classification dimension. */
-export type EnrichmentDimension = typeof ENRICHMENT_DIMENSIONS[number];
+export type EnrichmentDimension = (typeof ENRICHMENT_DIMENSIONS)[number];
 /** Stable vocabulary identity; labels may change in later scheme versions. */
 export type EnrichmentCategory = {
   readonly id: string;
@@ -14,11 +14,11 @@ export type EnrichmentCategory = {
 export type EnrichmentTopic = EnrichmentCategory & { readonly subjectId: string };
 /** Absence is explicit; an empty assigned value is never a classification. */
 export type EnrichmentValue =
-  | { readonly state: 'assigned'; readonly valueIds: readonly string[] }
+  | { readonly state: "assigned"; readonly valueIds: readonly string[] }
   | {
-    readonly state: 'unassigned';
-    readonly reason: 'outside_scheme' | 'insufficient_context' | 'unsupported_content';
-  };
+      readonly state: "unassigned";
+      readonly reason: "outside_scheme" | "insufficient_context" | "unsupported_content";
+    };
 /** One question's classification, independent of its immutable source content. */
 export type EnrichmentClassification = Readonly<Record<EnrichmentDimension, EnrichmentValue>>;
 /** Null means this example does not teach that dimension. */
@@ -63,36 +63,46 @@ export function parseEnrichmentDefinition(input: unknown): EnrichmentDefinition 
   if (
     !record(input) ||
     !exact(input, [
-      'name',
-      'audience',
-      'instructions',
-      'subjects',
-      'topics',
-      'difficulty',
-      'examples',
-      'replacements',
+      "name",
+      "audience",
+      "instructions",
+      "subjects",
+      "topics",
+      "difficulty",
+      "examples",
+      "replacements",
     ]) ||
-    !text(input.name, 160, true) || !text(input.audience, 1000, true) ||
-    !text(input.instructions, 4000) || !Array.isArray(input.subjects) ||
-    !Array.isArray(input.topics) || !Array.isArray(input.difficulty) ||
-    !Array.isArray(input.examples) || input.examples.length > 20 ||
-    !Array.isArray(input.replacements) || input.replacements.length > 310
-  ) return null;
+    !text(input.name, 160, true) ||
+    !text(input.audience, 1000, true) ||
+    !text(input.instructions, 4000) ||
+    !Array.isArray(input.subjects) ||
+    !Array.isArray(input.topics) ||
+    !Array.isArray(input.difficulty) ||
+    !Array.isArray(input.examples) ||
+    input.examples.length > 20 ||
+    !Array.isArray(input.replacements) ||
+    input.replacements.length > 310
+  )
+    return null;
   const subjects = categories(input.subjects, 1, 50);
   const difficulty = categories(input.difficulty, 0, 10);
   if (
-    !subjects || !difficulty || difficulty.length === 1 || input.topics.length < 1 ||
+    !subjects ||
+    !difficulty ||
+    difficulty.length === 1 ||
+    input.topics.length < 1 ||
     input.topics.length > 250
-  ) return null;
+  )
+    return null;
   const topics: EnrichmentTopic[] = [];
   for (const value of input.topics) {
-    if (!record(value) || !exact(value, ['id', 'label', 'definition', 'subjectId'])) return null;
+    if (!record(value) || !exact(value, ["id", "label", "definition", "subjectId"])) return null;
     const category = parseCategory({
       id: value.id,
       label: value.label,
       definition: value.definition,
     });
-    if (!category || typeof value.subjectId !== 'string') return null;
+    if (!category || typeof value.subjectId !== "string") return null;
     if (!subjects.some((subject) => subject.id === value.subjectId)) return null;
     topics.push({ ...category, subjectId: value.subjectId });
   }
@@ -107,33 +117,36 @@ export function parseEnrichmentDefinition(input: unknown): EnrichmentDefinition 
     replacements: [],
     examples: [],
   };
-  const replacements: EnrichmentDefinition['replacements'][number][] = [];
+  const replacements: EnrichmentDefinition["replacements"][number][] = [];
   for (const replacement of input.replacements) {
-    if (!record(replacement) || !exact(replacement, ['dimension', 'fromId', 'toId'])) return null;
+    if (!record(replacement) || !exact(replacement, ["dimension", "fromId", "toId"])) return null;
     const dimension = replacement.dimension;
-    if (dimension !== 'subject' && dimension !== 'topic' && dimension !== 'difficulty') return null;
+    if (dimension !== "subject" && dimension !== "topic" && dimension !== "difficulty") return null;
     if (
-      typeof replacement.fromId !== 'string' || !/^[a-z][a-z0-9_-]{0,63}$/.test(replacement.fromId)
-    ) return null;
+      typeof replacement.fromId !== "string" ||
+      !/^[a-z][a-z0-9_-]{0,63}$/.test(replacement.fromId)
+    )
+      return null;
     const vocabulary = enrichmentVocabulary(definition, dimension);
     if (vocabulary.some((category) => category.id === replacement.fromId)) return null;
     if (
       replacement.toId !== null &&
-      (typeof replacement.toId !== 'string' ||
+      (typeof replacement.toId !== "string" ||
         !vocabulary.some((category) => category.id === replacement.toId))
-    ) return null;
+    )
+      return null;
     replacements.push({ dimension, fromId: replacement.fromId, toId: replacement.toId });
   }
   if (new Set(replacements.map((r) => `${r.dimension}:${r.fromId}`)).size !== replacements.length) {
     return null;
   }
-  const examples: EnrichmentDefinition['examples'][number][] = [];
+  const examples: EnrichmentDefinition["examples"][number][] = [];
   for (const value of input.examples) {
-    if (!record(value) || !exact(value, ['questionId', 'revisionId', 'classification'])) {
+    if (!record(value) || !exact(value, ["questionId", "revisionId", "classification"])) {
       return null;
     }
-    if (typeof value.questionId !== 'string' || !isCanonicalUuid(value.questionId)) return null;
-    if (typeof value.revisionId !== 'string' || !isCanonicalUuid(value.revisionId)) return null;
+    if (typeof value.questionId !== "string" || !isCanonicalUuid(value.questionId)) return null;
+    if (typeof value.revisionId !== "string" || !isCanonicalUuid(value.revisionId)) return null;
     const classification = parseEnrichmentExampleClassification(value.classification, definition);
     if (!classification) return null;
     examples.push({ questionId: value.questionId, revisionId: value.revisionId, classification });
@@ -148,11 +161,11 @@ export function enrichmentVocabulary(
   dimension: EnrichmentDimension,
 ): readonly EnrichmentCategory[] {
   switch (dimension) {
-    case 'subject':
+    case "subject":
       return definition.subjects;
-    case 'topic':
+    case "topic":
       return definition.topics;
-    case 'difficulty':
+    case "difficulty":
       return definition.difficulty;
   }
 }
@@ -165,11 +178,14 @@ export function validEnrichmentReplacementMap(
   if (!previous) return next.replacements.length === 0;
   const removed = ENRICHMENT_DIMENSIONS.flatMap((dimension) => {
     const active = new Set(enrichmentVocabulary(next, dimension).map((category) => category.id));
-    return enrichmentVocabulary(previous, dimension).filter((category) => !active.has(category.id))
+    return enrichmentVocabulary(previous, dimension)
+      .filter((category) => !active.has(category.id))
       .map((category) => `${dimension}:${category.id}`);
   });
-  return removed.length === next.replacements.length &&
-    next.replacements.every((r) => removed.includes(`${r.dimension}:${r.fromId}`));
+  return (
+    removed.length === next.replacements.length &&
+    next.replacements.every((r) => removed.includes(`${r.dimension}:${r.fromId}`))
+  );
 }
 
 /** Parse provider, correction or stored output against the exact producing scheme. */
@@ -178,16 +194,16 @@ export function parseEnrichmentClassification(
   definition: EnrichmentDefinition,
 ): EnrichmentClassification | null {
   if (!record(input) || !exact(input, ENRICHMENT_DIMENSIONS)) return null;
-  const subject = parseEnrichmentValue(input.subject, 'subject', definition);
-  const topic = parseEnrichmentValue(input.topic, 'topic', definition);
-  const difficulty = parseEnrichmentValue(input.difficulty, 'difficulty', definition);
+  const subject = parseEnrichmentValue(input.subject, "subject", definition);
+  const topic = parseEnrichmentValue(input.topic, "topic", definition);
+  const difficulty = parseEnrichmentValue(input.difficulty, "difficulty", definition);
   if (!subject || !topic || !difficulty) return null;
-  if (topic.state === 'assigned') {
-    if (subject.state !== 'assigned') return null;
+  if (topic.state === "assigned") {
+    if (subject.state !== "assigned") return null;
     const subjectId = subject.valueIds[0];
     if (
-      topic.valueIds.some((id) =>
-        !definition.topics.some((t) => t.id === id && t.subjectId === subjectId)
+      topic.valueIds.some(
+        (id) => !definition.topics.some((t) => t.id === id && t.subjectId === subjectId),
       )
     ) {
       return null;
@@ -214,13 +230,16 @@ export function parseEnrichmentExampleClassification(
     parsed[dimension] = value;
   }
   if (ENRICHMENT_DIMENSIONS.every((dimension) => parsed[dimension] === null)) return null;
-  const subject = parsed.subject, topic = parsed.topic;
+  const subject = parsed.subject,
+    topic = parsed.topic;
   if (
-    topic?.state === 'assigned' && (subject?.state !== 'assigned' ||
-      topic.valueIds.some((id) =>
-        !definition.topics.some((t) => t.id === id && t.subjectId === subject.valueIds[0])
+    topic?.state === "assigned" &&
+    (subject?.state !== "assigned" ||
+      topic.valueIds.some(
+        (id) => !definition.topics.some((t) => t.id === id && t.subjectId === subject.valueIds[0]),
       ))
-  ) return null;
+  )
+    return null;
   return parsed;
 }
 
@@ -244,27 +263,27 @@ export function parseEnrichmentVocabularyValue(
   vocabulary: readonly { readonly id: string }[],
 ): EnrichmentValue | null {
   if (!record(input)) return null;
-  if (input.state === 'unassigned') {
-    if (!exact(input, ['state', 'reason'])) return null;
+  if (input.state === "unassigned") {
+    if (!exact(input, ["state", "reason"])) return null;
     switch (input.reason) {
-      case 'outside_scheme':
-      case 'insufficient_context':
-      case 'unsupported_content':
-        return { state: 'unassigned', reason: input.reason };
+      case "outside_scheme":
+      case "insufficient_context":
+      case "unsupported_content":
+        return { state: "unassigned", reason: input.reason };
       default:
         return null;
     }
   }
-  if (input.state !== 'assigned' || !exact(input, ['state', 'valueIds'])) return null;
+  if (input.state !== "assigned" || !exact(input, ["state", "valueIds"])) return null;
   if (!Array.isArray(input.valueIds) || input.valueIds.length < 1) return null;
-  if (input.valueIds.length > (dimension === 'topic' ? 3 : 1)) return null;
+  if (input.valueIds.length > (dimension === "topic" ? 3 : 1)) return null;
   const ids: string[] = [];
   for (const id of input.valueIds) {
-    if (typeof id !== 'string' || !vocabulary.some((category) => category.id === id)) return null;
+    if (typeof id !== "string" || !vocabulary.some((category) => category.id === id)) return null;
     ids.push(id);
   }
   if (new Set(ids).size !== ids.length) return null;
-  return { state: 'assigned', valueIds: ids.sort() };
+  return { state: "assigned", valueIds: ids.sort() };
 }
 
 function categories(
@@ -283,24 +302,27 @@ function categories(
 }
 
 function parseCategory(input: unknown): EnrichmentCategory | null {
-  if (!record(input) || !exact(input, ['id', 'label', 'definition'])) return null;
-  if (typeof input.id !== 'string' || !/^[a-z][a-z0-9_-]{0,63}$/.test(input.id)) return null;
+  if (!record(input) || !exact(input, ["id", "label", "definition"])) return null;
+  if (typeof input.id !== "string" || !/^[a-z][a-z0-9_-]{0,63}$/.test(input.id)) return null;
   if (!text(input.label, 80, true) || !text(input.definition, 1000, true)) return null;
   return { id: input.id, label: input.label.trim(), definition: input.definition.trim() };
 }
 
 function uniqueCategories(values: readonly EnrichmentCategory[]): boolean {
-  return new Set(values.map((value) => value.id)).size === values.length &&
-    new Set(values.map((value) => value.label.toLowerCase())).size === values.length;
+  return (
+    new Set(values.map((value) => value.id)).size === values.length &&
+    new Set(values.map((value) => value.label.toLowerCase())).size === values.length
+  );
 }
 
 function record(value: unknown): value is Record<string, unknown> {
-  return typeof value === 'object' && value !== null && !Array.isArray(value);
+  return typeof value === "object" && value !== null && !Array.isArray(value);
 }
 function exact(value: Record<string, unknown>, keys: readonly string[]): boolean {
-  return Object.keys(value).length === keys.length &&
-    keys.every((key) => Object.hasOwn(value, key));
+  return (
+    Object.keys(value).length === keys.length && keys.every((key) => Object.hasOwn(value, key))
+  );
 }
 function text(value: unknown, max: number, required = false): value is string {
-  return typeof value === 'string' && value.length <= max && (!required || value.trim().length > 0);
+  return typeof value === "string" && value.length <= max && (!required || value.trim().length > 0);
 }

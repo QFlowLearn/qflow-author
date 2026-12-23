@@ -2,7 +2,7 @@
 export type SelectPointCardinalityPolicy = {
   readonly maxChoices: number | undefined;
   readonly pointLimit: number | undefined;
-  readonly responseCardinality: 'single' | 'multiple';
+  readonly responseCardinality: "single" | "multiple";
 };
 
 /**
@@ -10,14 +10,12 @@ export type SelectPointCardinalityPolicy = {
  *
  * An omitted or invalid value uses the single-point default. Zero means unlimited.
  */
-export function selectPointCardinalityPolicy(
-  maxChoices?: number,
-): SelectPointCardinalityPolicy {
+export function selectPointCardinalityPolicy(maxChoices?: number): SelectPointCardinalityPolicy {
   if (maxChoices == null || !Number.isFinite(maxChoices) || maxChoices < 0) {
     return {
       maxChoices: undefined,
       pointLimit: 1,
-      responseCardinality: 'single',
+      responseCardinality: "single",
     };
   }
 
@@ -26,13 +24,13 @@ export function selectPointCardinalityPolicy(
     return {
       maxChoices: 0,
       pointLimit: undefined,
-      responseCardinality: 'multiple',
+      responseCardinality: "multiple",
     };
   }
 
   return {
     maxChoices: normalized,
     pointLimit: normalized,
-    responseCardinality: normalized === 1 ? 'single' : 'multiple',
+    responseCardinality: normalized === 1 ? "single" : "multiple",
   };
 }

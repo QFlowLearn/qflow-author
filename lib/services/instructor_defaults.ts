@@ -1,9 +1,9 @@
-import { and, eq } from 'drizzle-orm';
-import { db, type DbReadConnection, type QflowDatabaseTransaction } from '../db.ts';
-import { instructorDefaultsTable } from '../db/instructor_defaults_schema.ts';
-import { type InstructorDefaults, parseInstructorDefaults } from '../instructor_defaults.ts';
-import type { RequestContext } from '../tenants.ts';
-import { getUserSettings, saveUserSettings } from './user_settings.ts';
+import { and, eq } from "drizzle-orm";
+import { db, type DbReadConnection, type QflowDatabaseTransaction } from "../db.ts";
+import { instructorDefaultsTable } from "../db/instructor_defaults_schema.ts";
+import { type InstructorDefaults, parseInstructorDefaults } from "../instructor_defaults.ts";
+import type { RequestContext } from "../tenants.ts";
+import { getUserSettings, saveUserSettings } from "./user_settings.ts";
 
 /** Commit account editor settings and workspace defaults together through the service boundary. */
 export async function saveEditorPreferences(
@@ -29,11 +29,14 @@ export async function readInstructorDefaults(
   ctx: RequestContext,
   database: DbReadConnection = db,
 ): Promise<InstructorDefaults> {
-  const [row] = await database.select({
-    answerChoiceOrder: instructorDefaultsTable.answerChoiceOrder,
-    maximumScore: instructorDefaultsTable.maximumScore,
-  })
-    .from(instructorDefaultsTable).where(scope(ctx)).limit(1);
+  const [row] = await database
+    .select({
+      answerChoiceOrder: instructorDefaultsTable.answerChoiceOrder,
+      maximumScore: instructorDefaultsTable.maximumScore,
+    })
+    .from(instructorDefaultsTable)
+    .where(scope(ctx))
+    .limit(1);
   return parseInstructorDefaults(row ?? null);
 }
 
@@ -47,15 +50,18 @@ export async function saveInstructorDefaults(
     await tx.delete(instructorDefaultsTable).where(scope(ctx));
     return;
   }
-  await tx.insert(instructorDefaultsTable).values({
-    tenantId: ctx.tenantId,
-    userId: ctx.userId,
-    answerChoiceOrder: defaults.answerChoiceOrder,
-    maximumScore: defaults.maximumScore,
-  }).onConflictDoUpdate({
-    target: [instructorDefaultsTable.tenantId, instructorDefaultsTable.userId],
-    set: { answerChoiceOrder: defaults.answerChoiceOrder, maximumScore: defaults.maximumScore },
-  });
+  await tx
+    .insert(instructorDefaultsTable)
+    .values({
+      tenantId: ctx.tenantId,
+      userId: ctx.userId,
+      answerChoiceOrder: defaults.answerChoiceOrder,
+      maximumScore: defaults.maximumScore,
+    })
+    .onConflictDoUpdate({
+      target: [instructorDefaultsTable.tenantId, instructorDefaultsTable.userId],
+      set: { answerChoiceOrder: defaults.answerChoiceOrder, maximumScore: defaults.maximumScore },
+    });
 }
 
 function scope(ctx: RequestContext) {

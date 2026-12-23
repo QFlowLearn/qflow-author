@@ -1,9 +1,9 @@
-import { Console } from 'node:console';
-import { Writable } from 'node:stream';
+import { Console } from "node:console";
+import { Writable } from "node:stream";
 
 /** Capture the real Console's formatted diagnostic output without patching shared methods. */
 export function diagnosticConsole() {
-  let output = '';
+  let output = "";
   const sink = new Writable({
     write(chunk, _encoding, done) {
       output += String(chunk);

@@ -3,9 +3,9 @@ import {
   projectQuestionBankRevision,
   projectQuestionBankRevisionFromPrecomputedCompatibility,
   type QuestionBankRevisionProjection,
-} from './question_bank.ts';
+} from "./question_bank.ts";
 
-const PREPARED_QUESTION_REVISION = Symbol('prepared-question-revision');
+const PREPARED_QUESTION_REVISION = Symbol("prepared-question-revision");
 const PREPARED_VALUES = new WeakMap<
   object,
   PreparedQuestionRevisionValue<QuestionRevisionProjectionInput>
@@ -83,14 +83,14 @@ export function attachPreparedQuestionRevisionContext<
   },
 ): PreparedQuestionRevision<Input & Context> {
   const value = PREPARED_VALUES.get(prepared);
-  if (!value) throw new Error('Question revision was not prepared before adding context.');
-  for (const forbidden of ['title', 'body', 'qtiXml', 'bankProjection']) {
+  if (!value) throw new Error("Question revision was not prepared before adding context.");
+  for (const forbidden of ["title", "body", "qtiXml", "bankProjection"]) {
     if (forbidden in context) {
-      throw new Error('Prepared question revision content cannot be replaced.');
+      throw new Error("Prepared question revision content cannot be replaced.");
     }
   }
   return createPreparedCapability({
-    input: deepFreeze({ ...value.input as Input, ...structuredClone(context) }),
+    input: deepFreeze({ ...(value.input as Input), ...structuredClone(context) }),
     bankProjection: value.bankProjection,
   });
 }
@@ -101,9 +101,9 @@ export function openPreparedQuestionRevision<Input extends QuestionRevisionProje
 ): Input & { readonly bankProjection: QuestionBankRevisionProjection } {
   const prepared = PREPARED_VALUES.get(input);
   if (!prepared) {
-    throw new Error('Question revision was not prepared before persistence.');
+    throw new Error("Question revision was not prepared before persistence.");
   }
-  return { ...prepared.input as Input, bankProjection: prepared.bankProjection };
+  return { ...(prepared.input as Input), bankProjection: prepared.bankProjection };
 }
 
 function createPreparedCapability<Input extends QuestionRevisionProjectionInput>(
@@ -120,13 +120,13 @@ function snapshotQuestionRevision<Input extends QuestionRevisionProjectionInput>
   input: Input,
 ): Input {
   if (!input.title.trim() || input.body.title !== input.title) {
-    throw new Error('Question title must match its immutable revision body.');
+    throw new Error("Question title must match its immutable revision body.");
   }
   return deepFreeze(structuredClone(input));
 }
 
 function deepFreeze<Value>(value: Value, seen = new WeakSet<object>()): Value {
-  if (typeof value !== 'object' || value === null || seen.has(value)) return value;
+  if (typeof value !== "object" || value === null || seen.has(value)) return value;
   seen.add(value);
   for (const nested of Object.values(value)) deepFreeze(nested, seen);
   return Object.freeze(value);

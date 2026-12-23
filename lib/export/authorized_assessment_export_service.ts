@@ -1,23 +1,23 @@
-import type { AssessmentRecord } from '../services/assessment_records.ts';
-import type { RequestContext } from '../tenants.ts';
-import type { StoredUpload } from '../uploads.ts';
-import type { ObjectWriter } from '../storage_contract.ts';
+import type { AssessmentRecord } from "../services/assessment_records.ts";
+import type { RequestContext } from "../tenants.ts";
+import type { StoredUpload } from "../uploads.ts";
+import type { ObjectWriter } from "../storage_contract.ts";
 import {
   type AssessmentExportArtifactFailure,
   materializeAssessmentExportArtifact,
   type MaterializedAssessmentExport,
-} from './assessment_export_artifact.ts';
-import { authorizeAssessmentExport } from './assessment_export_authorization.ts';
-import { createAssessmentExportReceipt } from './assessment_export_final_receipt.ts';
+} from "./assessment_export_artifact.ts";
+import { authorizeAssessmentExport } from "./assessment_export_authorization.ts";
+import { createAssessmentExportReceipt } from "./assessment_export_final_receipt.ts";
 import type {
   AssessmentExportAcknowledgementToken,
   AssessmentExportPreflightId,
-} from './assessment_export_preflight.ts';
+} from "./assessment_export_preflight.ts";
 import type {
   AssessmentExportRequirements,
   ExportActorId,
-} from './assessment_export_requirements.ts';
-import { buildAssessmentPackage } from './assessment_package.ts';
+} from "./assessment_export_requirements.ts";
+import { buildAssessmentPackage } from "./assessment_package.ts";
 
 type BuildFailure = Extract<
   Awaited<ReturnType<typeof buildAssessmentPackage>>,
@@ -26,23 +26,23 @@ type BuildFailure = Extract<
 
 type AuthorizationFailure = Exclude<
   Awaited<ReturnType<typeof authorizeAssessmentExport>>,
-  { readonly _tag: 'Authorized' }
+  { readonly _tag: "Authorized" }
 >;
 
 /** Typed outcome of the shared package build and authorization service. */
 export type CreateMaterializedAssessmentExportResult =
   | { readonly ok: true; readonly value: MaterializedAssessmentExport }
-  | { readonly ok: false; readonly _tag: 'BuildFailed'; readonly failure: BuildFailure }
+  | { readonly ok: false; readonly _tag: "BuildFailed"; readonly failure: BuildFailure }
   | {
-    readonly ok: false;
-    readonly _tag: 'ArtifactFailed';
-    readonly error: AssessmentExportArtifactFailure;
-  }
+      readonly ok: false;
+      readonly _tag: "ArtifactFailed";
+      readonly error: AssessmentExportArtifactFailure;
+    }
   | {
-    readonly ok: false;
-    readonly _tag: 'AuthorizationFailed';
-    readonly decision: AuthorizationFailure;
-  };
+      readonly ok: false;
+      readonly _tag: "AuthorizationFailed";
+      readonly decision: AuthorizationFailure;
+    };
 
 /** Builds, authorizes, and materializes one exact package through the canonical export gate. */
 export async function createMaterializedAssessmentExport(input: {
@@ -64,7 +64,7 @@ export async function createMaterializedAssessmentExport(input: {
     targetId: input.targetId,
     requirements: input.requirements,
   });
-  if (!built.ok) return { ok: false, _tag: 'BuildFailed', failure: built };
+  if (!built.ok) return { ok: false, _tag: "BuildFailed", failure: built };
 
   const authorization = await authorizeAssessmentExport({
     candidate: {
@@ -76,8 +76,8 @@ export async function createMaterializedAssessmentExport(input: {
     approvedPreflightId: input.approvedPreflightId,
     acknowledgementToken: input.acknowledgementToken,
   });
-  if (authorization._tag !== 'Authorized') {
-    return { ok: false, _tag: 'AuthorizationFailed', decision: authorization };
+  if (authorization._tag !== "Authorized") {
+    return { ok: false, _tag: "AuthorizationFailed", decision: authorization };
   }
   const receipt = await createAssessmentExportReceipt({
     authorizedExport: authorization.value,
@@ -92,7 +92,7 @@ export async function createMaterializedAssessmentExport(input: {
     expectedSha256: receipt.package.sha256,
   });
   if (!materialized.ok) {
-    return { ok: false, _tag: 'ArtifactFailed', error: materialized.error };
+    return { ok: false, _tag: "ArtifactFailed", error: materialized.error };
   }
   return {
     ok: true,

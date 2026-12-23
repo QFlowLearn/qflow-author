@@ -1,19 +1,19 @@
-import { ChoiceListEditor } from './choice_list_editor.tsx';
-import Checkbox from '../../components/ui/Checkbox.tsx';
-import type { DriverUiContext } from './view_registry.ts';
-import { attachStandardDriverViews } from './standard_driver_views.ts';
-import { useChoiceList } from './use_choice_list.ts';
-import { commonContentProps, setDraftListFieldValue } from './editor_shell.tsx';
-import { useI18n } from '../../lib/i18n/context.tsx';
+import { ChoiceListEditor } from "./choice_list_editor.tsx";
+import Checkbox from "../../components/ui/Checkbox.tsx";
+import type { DriverUiContext } from "./view_registry.ts";
+import { attachStandardDriverViews } from "./standard_driver_views.ts";
+import { useChoiceList } from "./use_choice_list.ts";
+import { commonContentProps, setDraftListFieldValue } from "./editor_shell.tsx";
+import { useI18n } from "../../lib/i18n/context.tsx";
 
-function MultiSelectEditor(ctx: DriverUiContext<'multi_select'>) {
+function MultiSelectEditor(ctx: DriverUiContext<"multi_select">) {
   const { editor, draft, update } = ctx;
   const i18n = useI18n();
   const list = useChoiceList({
     draft,
     updateFields: (patch) => update({ ...draft, ...patch }),
-    setChoices: (value) => setDraftListFieldValue(editor, draft, update, 'choices', value),
-    mode: 'multi',
+    setChoices: (value) => setDraftListFieldValue(editor, draft, update, "choices", value),
+    mode: "multi",
     settings: editor.settings,
     historyKey: editor.choiceHistoryKey,
   });
@@ -23,9 +23,9 @@ function MultiSelectEditor(ctx: DriverUiContext<'multi_select'>) {
       points={editor.pointsField}
       {...commonContentProps(editor)}
       list={list}
-      promptPlaceholder={i18n.t('driver.multiPrompt')}
+      promptPlaceholder={i18n.t("driver.multiPrompt")}
       useRteForChoices={Boolean(editor.useRteForChoices)}
-      plainTextValue={editor.plainTextValue ?? ((text) => text ?? '')}
+      plainTextValue={editor.plainTextValue ?? ((text) => text ?? "")}
       isChoiceCorrect={(choiceId) => list.correctIds.includes(choiceId)}
       renderCorrectControl={(choice, _index, isCorrect, issueId) => (
         <Checkbox
@@ -35,14 +35,14 @@ function MultiSelectEditor(ctx: DriverUiContext<'multi_select'>) {
           onChange={(e) => {
             const checked = (e.target as HTMLInputElement).checked;
             list.setCorrectIds((prev) =>
-              checked ? [...prev, choice.id] : prev.filter((id) => id !== choice.id)
+              checked ? [...prev, choice.id] : prev.filter((id) => id !== choice.id),
             );
           }}
-          title={i18n.t('driver.markCorrect')}
+          title={i18n.t("driver.markCorrect")}
         />
       )}
     />
   );
 }
 
-attachStandardDriverViews('multi_select', MultiSelectEditor);
+attachStandardDriverViews("multi_select", MultiSelectEditor);

@@ -1,9 +1,9 @@
 import type {
   QtiAssessmentSectionPackageModel,
   QtiAssessmentTestPackageModel,
-} from '@longsightgroup/qti3-core';
-import { sha256Hex } from '../../../sha256.ts';
-import type { ImportedOrganizationGroup } from '../../organization_groups.ts';
+} from "@longsightgroup/qti3-core";
+import { sha256Hex } from "../../../sha256.ts";
+import type { ImportedOrganizationGroup } from "../../organization_groups.ts";
 
 /** Assign direct references to their deepest named ancestor without changing delivery structure. */
 export async function parseTestOrganization(
@@ -21,12 +21,12 @@ export async function parseTestOrganization(
     const labels = title ? [...titles, title] : titles;
     const key = title ? JSON.stringify([test.href, ...path]) : owner;
     if (title && key !== null) {
-      if (groups.has(key)) throw new Error('QTI source section identity is repeated.');
-      groups.set(key, { title: labels.join(' / '), hrefs: new Set() });
+      if (groups.has(key)) throw new Error("QTI source section identity is repeated.");
+      groups.set(key, { title: labels.join(" / "), hrefs: new Set() });
     }
     if (key !== null) {
       const group = groups.get(key);
-      if (!group) throw new Error('QTI source section owner is missing.');
+      if (!group) throw new Error("QTI source section owner is missing.");
       for (const ref of section.itemRefs) group.hrefs.add(ref.href);
     }
     for (const child of section.sections) visit(child, path, labels, key);

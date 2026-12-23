@@ -1,4 +1,4 @@
-import type { AuthoringState, ItemMeta, Part } from './types.ts';
+import type { AuthoringState, ItemMeta, Part } from "./types.ts";
 
 /** Reuse the unified editor and its draft guard for placement- or section-specific paper repairs. */
 export function createPrintRepairAction(options: {
@@ -28,8 +28,8 @@ export function createPrintRepairAction(options: {
         }
         const placement = part.placements.find((placement) => placement.id === id);
         if (!placement) continue;
-        if ('content' in placement) {
-          options.setAuthoring({ _tag: 'EditingContent', partId: part.id, placement });
+        if ("content" in placement) {
+          options.setAuthoring({ _tag: "EditingContent", partId: part.id, placement });
           return;
         }
         const meta = options.items[id];

@@ -1,13 +1,13 @@
-import { type SQL, sql } from 'drizzle-orm';
-import type { AnyPgColumn } from 'drizzle-orm/pg-core';
-import type { EnrichmentDimension } from './bank_enrichment_contract.ts';
-import type { BankEnrichmentValueFilter } from './bank_enrichment_query.ts';
+import { type SQL, sql } from "drizzle-orm";
+import type { AnyPgColumn } from "drizzle-orm/pg-core";
+import type { EnrichmentDimension } from "./bank_enrichment_contract.ts";
+import type { BankEnrichmentValueFilter } from "./bank_enrichment_query.ts";
 
 /** Fixed JSON keys shared by filter validation and result projections. */
 export const ENRICHMENT_VOCABULARY_KEYS = {
-  subject: 'subjects',
-  topic: 'topics',
-  difficulty: 'difficulty',
+  subject: "subjects",
+  topic: "topics",
+  difficulty: "difficulty",
 } as const;
 
 /** One lateral projection supplies both version and configured position for difficulty ordering. */
@@ -63,22 +63,24 @@ export function bankEnrichmentValueSql(
 ): SQL {
   const identity = sql`ea.tenant_id = ${tenantId} AND ea.scheme_id = ${schemeId}
     AND ea.question_id = ${questionId} AND ea.dimension = ${dimension}`;
-  if (filter.kind === 'pending' || filter.kind === 'outside') {
+  if (filter.kind === "pending" || filter.kind === "outside") {
     const included = bankEnrichmentParticipationSql(tenantId, schemeId, questionId, dimension);
     return sql`NOT EXISTS (SELECT 1 FROM bank_enrichment_assignments ea
         JOIN bank_enrichment_changes ec ON ec.id = ea.change_id
         WHERE ${identity} AND ec.value ->> 'state' <> 'absent')
-      AND ${filter.kind === 'pending' ? included : sql`NOT ${included}`}`;
+      AND ${filter.kind === "pending" ? included : sql`NOT ${included}`}`;
   }
-  const category = filter.kind === 'value'
-    ? sql`ec.version_id = ${filter.versionId} AND ec.value ->> 'state' = 'assigned'
+  const category =
+    filter.kind === "value"
+      ? sql`ec.version_id = ${filter.versionId} AND ec.value ->> 'state' = 'assigned'
         AND ec.value -> 'valueIds' ? ${filter.valueId}`
-    : filter.kind === 'unassigned'
-    ? sql`ec.value ->> 'state' = 'unassigned'`
-    : sql`ec.value ->> 'state' <> 'absent'`;
-  const condition = filter.freshness === 'outdated'
-    ? sql`${category} AND ec.revision_id <> ${latestRevisionId}`
-    : category;
+      : filter.kind === "unassigned"
+        ? sql`ec.value ->> 'state' = 'unassigned'`
+        : sql`ec.value ->> 'state' <> 'absent'`;
+  const condition =
+    filter.freshness === "outdated"
+      ? sql`${category} AND ec.revision_id <> ${latestRevisionId}`
+      : category;
   return sql`EXISTS (
     SELECT 1 FROM bank_enrichment_assignments ea
     JOIN bank_enrichment_changes ec ON ec.id = ea.change_id

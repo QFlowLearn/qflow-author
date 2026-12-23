@@ -1,50 +1,52 @@
-import { expect, test as testCase } from 'vitest';
+import { expect, test as testCase } from "vitest";
 
-import { eq } from 'drizzle-orm';
+import { eq } from "drizzle-orm";
 
-import { db } from '../lib/db.ts';
-import { organizationMemberships, tenants, users } from '../lib/db/schema.ts';
-import { removeMember, updateMemberRole } from '../lib/services/memberships.ts';
+import { db } from "../lib/db.ts";
+import { organizationMemberships, tenants, users } from "../lib/db/schema.ts";
+import { removeMember, updateMemberRole } from "../lib/services/memberships.ts";
 
-testCase('concurrent owner demotions preserve one tenant owner', async () => {
+testCase("concurrent owner demotions preserve one tenant owner", async () => {
   const fixture = await createTwoOwnerTenant();
   try {
     const results = await Promise.all(
       fixture.userIds.map((userId) =>
         updateMemberRole({
-          actor: { tenantId: fixture.tenantId, userId, role: 'owner' },
+          actor: { tenantId: fixture.tenantId, userId, role: "owner" },
           tenantId: fixture.tenantId,
           userId,
-          role: 'instructor',
-        })
+          role: "instructor",
+        }),
       ),
     );
 
     expect(results.filter((result) => result.ok).length).toStrictEqual(1);
-    expect(results.filter((result) => !result.ok && result.code === 'last_owner').length)
-      .toStrictEqual(1);
+    expect(
+      results.filter((result) => !result.ok && result.code === "last_owner").length,
+    ).toStrictEqual(1);
     expect(await ownerCount(fixture.tenantId)).toStrictEqual(1);
   } finally {
     await deleteTenantFixture(fixture);
   }
 });
 
-testCase('concurrent owner removals preserve one tenant owner', async () => {
+testCase("concurrent owner removals preserve one tenant owner", async () => {
   const fixture = await createTwoOwnerTenant();
   try {
     const results = await Promise.all(
       fixture.userIds.map((userId) =>
         removeMember({
-          actor: { tenantId: fixture.tenantId, userId, role: 'owner' },
+          actor: { tenantId: fixture.tenantId, userId, role: "owner" },
           tenantId: fixture.tenantId,
           userId,
-        })
+        }),
       ),
     );
 
     expect(results.filter((result) => result.ok).length).toStrictEqual(1);
-    expect(results.filter((result) => !result.ok && result.code === 'last_owner').length)
-      .toStrictEqual(1);
+    expect(
+      results.filter((result) => !result.ok && result.code === "last_owner").length,
+    ).toStrictEqual(1);
     expect(await ownerCount(fixture.tenantId)).toStrictEqual(1);
   } finally {
     await deleteTenantFixture(fixture);
@@ -62,27 +64,32 @@ async function createTwoOwnerTenant(): Promise<TwoOwnerTenant> {
   await db.insert(tenants).values({
     id: tenantId,
     slug: `membership-${tenantId.slice(0, 8)}`,
-    name: 'Membership concurrency test',
+    name: "Membership concurrency test",
   });
-  await db.insert(users).values(userIds.map((userId, index) => ({
-    id: userId,
-    email: `owner-${index}-${tenantId}@example.com`,
-    emailNormalized: `owner-${index}-${tenantId}@example.com`,
-  })));
-  await db.insert(organizationMemberships).values(userIds.map((userId) => ({
-    id: crypto.randomUUID(),
-    tenantId,
-    userId,
-    role: 'owner',
-  })));
+  await db.insert(users).values(
+    userIds.map((userId, index) => ({
+      id: userId,
+      email: `owner-${index}-${tenantId}@example.com`,
+      emailNormalized: `owner-${index}-${tenantId}@example.com`,
+    })),
+  );
+  await db.insert(organizationMemberships).values(
+    userIds.map((userId) => ({
+      id: crypto.randomUUID(),
+      tenantId,
+      userId,
+      role: "owner",
+    })),
+  );
   return { tenantId, userIds };
 }
 
 async function ownerCount(tenantId: string): Promise<number> {
-  const rows = await db.select({ role: organizationMemberships.role })
+  const rows = await db
+    .select({ role: organizationMemberships.role })
     .from(organizationMemberships)
     .where(eq(organizationMemberships.tenantId, tenantId));
-  return rows.filter((row) => row.role === 'owner').length;
+  return rows.filter((row) => row.role === "owner").length;
 }
 
 async function deleteTenantFixture(fixture: TwoOwnerTenant): Promise<void> {

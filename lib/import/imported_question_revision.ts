@@ -1,25 +1,25 @@
-import type { OrganizationTransfer } from '../organization_transfer.ts';
-import type { ImportedQuestionProvenanceCommand } from '../question_provenance.ts';
-import { assetKey } from '../asset_refs.ts';
-import type { StoredUpload } from '../uploads.ts';
-import { normalizeDraftForDriver, resolveDriver } from '../types/draft_utils.ts';
-import type { Draft } from '../types/draft.ts';
-import { rewriteImportedAssetReferences } from './imported_asset_references.ts';
+import type { OrganizationTransfer } from "../organization_transfer.ts";
+import type { ImportedQuestionProvenanceCommand } from "../question_provenance.ts";
+import { assetKey } from "../asset_refs.ts";
+import type { StoredUpload } from "../uploads.ts";
+import { normalizeDraftForDriver, resolveDriver } from "../types/draft_utils.ts";
+import type { Draft } from "../types/draft.ts";
+import { rewriteImportedAssetReferences } from "./imported_asset_references.ts";
 import {
   type MigrationItemContent,
   type ReviewedMigrationQuestionSnapshot,
   verifyReviewedMigrationQuestionSnapshot,
-} from './migration_item_content.ts';
-import { parseImportedDraft } from './imported_draft.ts';
-import { rewriteImportedDraft } from './package_asset_references.ts';
-import { isQuestionTypeId } from '../types/registry.ts';
-import type { QuestionReviewSuggestion } from '../question_review_types.ts';
+} from "./migration_item_content.ts";
+import { parseImportedDraft } from "./imported_draft.ts";
+import { rewriteImportedDraft } from "./package_asset_references.ts";
+import { isQuestionTypeId } from "../types/registry.ts";
+import type { QuestionReviewSuggestion } from "../question_review_types.ts";
 import {
   type PreparedQuestionRevision,
   prepareQuestionRevision,
-} from '../question_revision_preparation.ts';
+} from "../question_revision_preparation.ts";
 
-const VERIFIED_IMPORTED_QUESTION_REVISION = Symbol('verified-imported-question-revision');
+const VERIFIED_IMPORTED_QUESTION_REVISION = Symbol("verified-imported-question-revision");
 
 /** Staged upload whose exact source bytes remain bound to the accepted review. */
 export type ReviewedAssetUpload = StoredUpload & { readonly sourceSha256: string };
@@ -33,7 +33,7 @@ type ImportedQuestionRevisionInput = {
   readonly reviewSuggestions: readonly QuestionReviewSuggestion[];
   readonly qtiXml: string;
   readonly note: string;
-  readonly draftState: 'published';
+  readonly draftState: "published";
 };
 
 /** Question content and provenance produced only after its complete reviewed identity is verified. */
@@ -47,13 +47,13 @@ export type VerifiedImportedQuestionRevision = {
 /** Open a verified import capability and reject forged structural values at runtime. */
 export function openVerifiedImportedQuestionRevision(
   revision: VerifiedImportedQuestionRevision,
-): Pick<VerifiedImportedQuestionRevision, 'input' | 'provenance'> {
+): Pick<VerifiedImportedQuestionRevision, "input" | "provenance"> {
   if (
     !revision ||
-    typeof revision !== 'object' ||
+    typeof revision !== "object" ||
     revision[VERIFIED_IMPORTED_QUESTION_REVISION] !== true
   ) {
-    throw new Error('Imported question revision was not produced by the review verifier.');
+    throw new Error("Imported question revision was not produced by the review verifier.");
   }
   return { input: revision.input, provenance: revision.provenance };
 }
@@ -79,34 +79,32 @@ export async function prepareVerifiedImportedQuestionRevision(input: {
 
   const rewrittenXml =
     rewriteImportedAssetReferences(content.sourceXml, assetUploads, content.sourceHref) ??
-      content.sourceXml;
-  const hasUnsupportedStub = content.warnings.some((warning) =>
-    warning.code === 'UNSUPPORTED_ITEM_STUBBED'
+    content.sourceXml;
+  const hasUnsupportedStub = content.warnings.some(
+    (warning) => warning.code === "UNSUPPORTED_ITEM_STUBBED",
   );
   const rewrittenDraft = tagImportedDraft(
     rewriteImportedDraft(importedDraft, content.sourceHref, assetUploads),
   );
   const draft = content.warnings.length
     ? {
-      ...rewrittenDraft,
-      importWarnings: [...content.warnings],
-      preserveSourceXml: rewrittenDraft.preserveSourceXml ?? hasUnsupportedStub,
-    }
+        ...rewrittenDraft,
+        importWarnings: [...content.warnings],
+        preserveSourceXml: rewrittenDraft.preserveSourceXml ?? hasUnsupportedStub,
+      }
     : rewrittenDraft;
   const { typeId, driver } = resolveDriver(draft);
   const normalized = normalizeDraftForDriver(typeId, { ...draft, type: typeId }) as Draft;
   const validationErrors = driver.validate(normalized);
   if (validationErrors.length) {
-    throw new Error(
-      `Question "${content.title}" is invalid: ${validationErrors.join(' ')}`,
-    );
+    throw new Error(`Question "${content.title}" is invalid: ${validationErrors.join(" ")}`);
   }
   const serialized = driver.serialize(normalized);
   if (serialized.title !== content.title) {
-    throw new Error('Reviewed question title does not match its serialized draft.');
+    throw new Error("Reviewed question title does not match its serialized draft.");
   }
   const metadata: Record<string, unknown> = {
-    source: 'qti-import',
+    source: "qti-import",
     href: content.sourceHref,
   };
   if (content.warnings.length) metadata.importWarnings = content.warnings;
@@ -114,13 +112,13 @@ export async function prepareVerifiedImportedQuestionRevision(input: {
   const revisionInput = await prepareQuestionRevision({
     questionId: crypto.randomUUID(),
     title: serialized.title,
-    tags: serialized.tags ?? ['imported'],
+    tags: serialized.tags ?? ["imported"],
     body: serialized as Record<string, unknown>,
     reviewSuggestions: content.reviewSuggestions,
     metadata,
     qtiXml: rewrittenXml,
     note: `Imported from ${content.sourceName}`,
-    draftState: 'published' as const,
+    draftState: "published" as const,
   });
 
   return {
@@ -128,7 +126,7 @@ export async function prepareVerifiedImportedQuestionRevision(input: {
     input: revisionInput,
     organization,
     provenance: {
-      _tag: 'Migration',
+      _tag: "Migration",
       origin,
     },
   };
@@ -154,7 +152,7 @@ function assertStagedAssets(
 
 function tagImportedDraft(draft: Draft): Draft {
   const tags = Array.isArray(draft.tags)
-    ? Array.from(new Set([...draft.tags, 'imported']))
-    : ['imported'];
+    ? Array.from(new Set([...draft.tags, "imported"]))
+    : ["imported"];
   return { ...draft, tags };
 }

@@ -1,18 +1,20 @@
-import { defineHttpRoute, type HttpHandler } from '../../route.ts';
-import { adaptiveAssessmentServices } from '../../assessment_adaptive.ts';
-import { requireAuthContext } from '../../../tenants.ts';
-import { isCanonicalUuid } from '../../../uuid.ts';
+import { defineHttpRoute, type HttpHandler } from "../../route.ts";
+import { adaptiveAssessmentServices } from "../../assessment_adaptive.ts";
+import { requireAuthContext } from "../../../tenants.ts";
+import { isCanonicalUuid } from "../../../uuid.ts";
 
 /** Author-only simulation; never creates an attempt or accepts learner scores. */
 const methods = {
   async GET(ctx) {
-    const scenario = new URL(ctx.req.url).searchParams.get('scenario');
+    const scenario = new URL(ctx.req.url).searchParams.get("scenario");
     if (
       !isCanonicalUuid(ctx.params.id) ||
-      (scenario !== 'strong' && scenario !== 'struggling' && scenario !== 'mixed' &&
-        scenario !== 'answer')
+      (scenario !== "strong" &&
+        scenario !== "struggling" &&
+        scenario !== "mixed" &&
+        scenario !== "answer")
     ) {
-      return Response.json({ error: 'invalid_input' }, { status: 400 });
+      return Response.json({ error: "invalid_input" }, { status: 400 });
     }
     const result = await adaptiveAssessmentServices(ctx).read.preview(
       requireAuthContext(ctx.state),
@@ -26,7 +28,7 @@ const methods = {
     return Response.json(result.value);
   },
 } satisfies Readonly<Record<string, HttpHandler>>;
-export const adaptivePreviewApiRoute = defineHttpRoute(
-  '/api/assessments/:id/adaptive-preview',
-  { ...methods, HEAD: methods.GET },
-);
+export const adaptivePreviewApiRoute = defineHttpRoute("/api/assessments/:id/adaptive-preview", {
+  ...methods,
+  HEAD: methods.GET,
+});

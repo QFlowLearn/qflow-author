@@ -1,12 +1,12 @@
-import { expect, test as testCase } from 'vitest';
+import { expect, test as testCase } from "vitest";
 
-import { exportQti3TestItemXml } from './qti3_writer_test_helpers.ts';
+import { exportQti3TestItemXml } from "./qti3_writer_test_helpers.ts";
 
-import { parseItemXml } from '../lib/import/adapters/qti3/parse_item.ts';
+import { parseItemXml } from "../lib/import/adapters/qti3/parse_item.ts";
 
-import { assertQtiXmlWellFormed } from './qti_xml_assert.ts';
+import { assertQtiXmlWellFormed } from "./qti_xml_assert.ts";
 
-testCase('custom_interaction import: xml → draft preserves fields', () => {
+testCase("custom_interaction import: xml → draft preserves fields", () => {
   const xml = `<?xml version="1.0" encoding="UTF-8"?>
 <qti-assessment-item
   xmlns="http://www.imsglobal.org/xsd/imsqtiasi_v3p0"
@@ -27,12 +27,12 @@ testCase('custom_interaction import: xml → draft preserves fields', () => {
 </qti-assessment-item>`;
 
   const parsed = parseItemXml(xml);
-  expect(parsed.draft.type).toStrictEqual('custom_interaction');
-  expect(parsed.draft.responseIdentifier).toStrictEqual('RESPONSE');
-  expect(parsed.draft.customBaseType).toStrictEqual('integer');
-  expect(parsed.draft.customCardinality).toStrictEqual('single');
-  expect(parsed.draft.customClassName).toStrictEqual('customWidget');
-  if (!((parsed.draft.promptHtml ?? '').includes('Answer with the widget.'))) {
+  expect(parsed.draft.type).toStrictEqual("custom_interaction");
+  expect(parsed.draft.responseIdentifier).toStrictEqual("RESPONSE");
+  expect(parsed.draft.customBaseType).toStrictEqual("integer");
+  expect(parsed.draft.customCardinality).toStrictEqual("single");
+  expect(parsed.draft.customClassName).toStrictEqual("customWidget");
+  if (!(parsed.draft.promptHtml ?? "").includes("Answer with the widget.")) {
     expect.unreachable(
       "Expected (parsed.draft.promptHtml ?? '').includes('Answer with the widget.')",
     );
@@ -40,18 +40,18 @@ testCase('custom_interaction import: xml → draft preserves fields', () => {
   // qti3-core does not parse custom-interaction inner HTML yet.
   expect(parsed.draft.customInteractionMarkup).toStrictEqual(undefined);
   if (
-    !(parsed.draft.customAttributes?.some((attr) =>
-      attr.name === 'data-mode' && attr.value === 'alpha'
-    ))
+    !parsed.draft.customAttributes?.some(
+      (attr) => attr.name === "data-mode" && attr.value === "alpha",
+    )
   ) {
     expect.unreachable(
       "Expected parsed.draft.customAttributes?.some((attr) => attr.name === 'data-mode' && attr.value === ",
     );
   }
   if (
-    !((parsed.draft.customResponseProcessingXml ?? '').includes(
-      'https://purl.imsglobal.org/spec/qti/v3p0/rptemplates/match_correct',
-    ))
+    !(parsed.draft.customResponseProcessingXml ?? "").includes(
+      "https://purl.imsglobal.org/spec/qti/v3p0/rptemplates/match_correct",
+    )
   ) {
     expect.unreachable(
       "Expected (parsed.draft.customResponseProcessingXml ?? '').includes( 'https://purl.imsglobal.org/spe",
@@ -59,44 +59,44 @@ testCase('custom_interaction import: xml → draft preserves fields', () => {
   }
 });
 
-testCase('custom_interaction import round-trip: draft → qti3 export → re-import', async () => {
+testCase("custom_interaction import round-trip: draft → qti3 export → re-import", async () => {
   const base = {
-    title: 'Custom Roundtrip',
-    promptHtml: 'Solve using the custom tool.',
-    bodyHtml: '<p>Custom body.</p>',
-    responseIdentifier: 'RESPONSE',
-    customBaseType: 'string',
-    customCardinality: 'single' as const,
-    customClassName: 'customWidget',
-    customDefinition: 'https://example.com/custom',
-    customAttributes: [{ name: 'data-mode', value: 'beta' }],
+    title: "Custom Roundtrip",
+    promptHtml: "Solve using the custom tool.",
+    bodyHtml: "<p>Custom body.</p>",
+    responseIdentifier: "RESPONSE",
+    customBaseType: "string",
+    customCardinality: "single" as const,
+    customClassName: "customWidget",
+    customDefinition: "https://example.com/custom",
+    customAttributes: [{ name: "data-mode", value: "beta" }],
     customInteractionMarkup: '<div class="widget">Roundtrip</div>',
     customResponseProcessingXml:
       '<qti-response-processing template="https://purl.imsglobal.org/spec/qti/v3p0/rptemplates/map_response"/>',
   };
 
-  const rebuilt = exportQti3TestItemXml('custom_interaction', base, {
-    identifier: 'item-custom-roundtrip',
+  const rebuilt = exportQti3TestItemXml("custom_interaction", base, {
+    identifier: "item-custom-roundtrip",
   });
   await assertQtiXmlWellFormed(rebuilt);
 
   const reparsed = parseItemXml(rebuilt);
-  expect(reparsed.draft.type).toStrictEqual('custom_interaction');
-  expect(reparsed.draft.responseIdentifier).toStrictEqual('RESPONSE');
-  expect(reparsed.draft.customClassName).toStrictEqual('customWidget');
+  expect(reparsed.draft.type).toStrictEqual("custom_interaction");
+  expect(reparsed.draft.responseIdentifier).toStrictEqual("RESPONSE");
+  expect(reparsed.draft.customClassName).toStrictEqual("customWidget");
   if (
-    !(reparsed.draft.customAttributes?.some((attr) =>
-      attr.name === 'data-mode' && attr.value === 'beta'
-    ))
+    !reparsed.draft.customAttributes?.some(
+      (attr) => attr.name === "data-mode" && attr.value === "beta",
+    )
   ) {
     expect.unreachable(
       "Expected reparsed.draft.customAttributes?.some((attr) => attr.name === 'data-mode' && attr.value ==",
     );
   }
   if (
-    !((reparsed.draft.customResponseProcessingXml ?? '').includes(
-      'https://purl.imsglobal.org/spec/qti/v3p0/rptemplates/map_response',
-    ))
+    !(reparsed.draft.customResponseProcessingXml ?? "").includes(
+      "https://purl.imsglobal.org/spec/qti/v3p0/rptemplates/map_response",
+    )
   ) {
     expect.unreachable(
       "Expected (reparsed.draft.customResponseProcessingXml ?? '').includes( 'https://purl.imsglobal.org/s",

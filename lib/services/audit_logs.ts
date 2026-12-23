@@ -1,8 +1,8 @@
-import { and, desc, eq, or, sql } from 'drizzle-orm';
-import { getEnv } from '../config.ts';
-import { db } from '../db.ts';
-import { auditLogs, users } from '../db/schema.ts';
-import { alias } from 'drizzle-orm/pg-core';
+import { and, desc, eq, or, sql } from "drizzle-orm";
+import { getEnv } from "../config.ts";
+import { db } from "../db.ts";
+import { auditLogs, users } from "../db/schema.ts";
+import { alias } from "drizzle-orm/pg-core";
 
 const DEFAULT_RETENTION_DAYS = 180;
 const PRUNE_INTERVAL_MS = 6 * 60 * 60 * 1000;
@@ -54,16 +54,19 @@ export async function recordAuditEventInTransaction(
   tx: AuditLogTransaction,
   input: RecordAuditEventInput,
 ): Promise<void> {
-  await tx.insert(auditLogs).values({
-    id: input.eventId ?? crypto.randomUUID(),
-    tenantId: input.tenantId,
-    action: input.action,
-    actorUserId: input.actorUserId ?? null,
-    targetUserId: input.targetUserId ?? null,
-    ipAddress: input.ipAddress ?? null,
-    userAgent: input.userAgent ?? null,
-    metadata: input.metadata ?? {},
-  }).onConflictDoNothing();
+  await tx
+    .insert(auditLogs)
+    .values({
+      id: input.eventId ?? crypto.randomUUID(),
+      tenantId: input.tenantId,
+      action: input.action,
+      actorUserId: input.actorUserId ?? null,
+      targetUserId: input.targetUserId ?? null,
+      ipAddress: input.ipAddress ?? null,
+      userAgent: input.userAgent ?? null,
+      metadata: input.metadata ?? {},
+    })
+    .onConflictDoNothing();
 }
 
 export async function listAuditEvents(filters: AuditLogFilters): Promise<AuditLogRecord[]> {
@@ -77,23 +80,24 @@ export async function listAuditEvents(filters: AuditLogFilters): Promise<AuditLo
     if (userCondition) conditions.push(userCondition);
   }
 
-  const actor = alias(users, 'actor');
-  const target = alias(users, 'target');
+  const actor = alias(users, "actor");
+  const target = alias(users, "target");
 
-  const rows = await db.select({
-    id: auditLogs.id,
-    action: auditLogs.action,
-    actorUserId: auditLogs.actorUserId,
-    actorEmail: actor.email,
-    actorName: actor.displayName,
-    targetUserId: auditLogs.targetUserId,
-    targetEmail: target.email,
-    targetName: target.displayName,
-    ipAddress: auditLogs.ipAddress,
-    userAgent: auditLogs.userAgent,
-    metadata: auditLogs.metadata,
-    createdAt: auditLogs.createdAt,
-  })
+  const rows = await db
+    .select({
+      id: auditLogs.id,
+      action: auditLogs.action,
+      actorUserId: auditLogs.actorUserId,
+      actorEmail: actor.email,
+      actorName: actor.displayName,
+      targetUserId: auditLogs.targetUserId,
+      targetEmail: target.email,
+      targetName: target.displayName,
+      ipAddress: auditLogs.ipAddress,
+      userAgent: auditLogs.userAgent,
+      metadata: auditLogs.metadata,
+      createdAt: auditLogs.createdAt,
+    })
     .from(auditLogs)
     .leftJoin(actor, eq(actor.id, auditLogs.actorUserId))
     .leftJoin(target, eq(target.id, auditLogs.targetUserId))
@@ -112,20 +116,18 @@ export async function listAuditEvents(filters: AuditLogFilters): Promise<AuditLo
     targetName: row.targetName ?? null,
     ipAddress: row.ipAddress ?? null,
     userAgent: row.userAgent ?? null,
-    metadata: typeof row.metadata === 'object' && row.metadata ? row.metadata : {},
+    metadata: typeof row.metadata === "object" && row.metadata ? row.metadata : {},
     createdAt: row.createdAt ? row.createdAt.toISOString() : new Date(0).toISOString(),
   }));
 }
 
 async function pruneAuditLogsIfNeeded() {
-  const retentionDays = Number(
-    getEnv('QFLOW_AUDIT_RETENTION_DAYS') ?? DEFAULT_RETENTION_DAYS,
-  );
+  const retentionDays = Number(getEnv("QFLOW_AUDIT_RETENTION_DAYS") ?? DEFAULT_RETENTION_DAYS);
   if (!Number.isFinite(retentionDays) || retentionDays <= 0) return;
   const now = Date.now();
   if (lastPruneAt && now - lastPruneAt < PRUNE_INTERVAL_MS) return;
   lastPruneAt = now;
-  await db.delete(auditLogs).where(
-    sql`${auditLogs.createdAt} < now() - (${retentionDays} * interval '1 day')`,
-  );
+  await db
+    .delete(auditLogs)
+    .where(sql`${auditLogs.createdAt} < now() - (${retentionDays} * interval '1 day')`);
 }

@@ -1,12 +1,12 @@
-import { projectQuestionPreviewFromDraft, type QuestionPreview } from './question_preview.ts';
-import { labelForTypeId } from './types/registry.ts';
-import type { Draft } from './types/draft.ts';
+import { projectQuestionPreviewFromDraft, type QuestionPreview } from "./question_preview.ts";
+import { labelForTypeId } from "./types/registry.ts";
+import type { Draft } from "./types/draft.ts";
 import {
   parseQuestionReviewSuggestions,
   type QuestionReviewSuggestion,
-} from './question_review_types.ts';
-import type { QuestionTypeId } from './types/registry.ts';
-import { parseValidPersistedDraft } from './persisted_draft.ts';
+} from "./question_review_types.ts";
+import type { QuestionTypeId } from "./types/registry.ts";
+import { parseValidPersistedDraft } from "./persisted_draft.ts";
 
 /** Identifies the revision displayed by one assessment placement. */
 export type PlacementRevisionReference = {
@@ -51,10 +51,8 @@ export type PlacementQuestionView = {
 
 /** Normalizes placement references into deduplicated latest and pinned revision selectors. */
 export function normalizePlacementRevisionSelectors<
-  Reference extends Pick<PlacementRevisionReference, 'itemId' | 'revision'>,
->(
-  references: ReadonlyArray<Reference>,
-): PlacementRevisionSelection {
+  Reference extends Pick<PlacementRevisionReference, "itemId" | "revision">,
+>(references: ReadonlyArray<Reference>): PlacementRevisionSelection {
   const latestItemIds = new Set<string>();
   const pinnedRevisionsByItemId = new Map<string, Set<number>>();
 
@@ -97,9 +95,10 @@ export function projectPlacementQuestionViews(
   const views: Record<string, PlacementQuestionView> = {};
   for (const reference of references) {
     const questionRows = rowsByQuestion.get(reference.itemId) ?? [];
-    const row = reference.revision === null
-      ? questionRows.find((candidate) => candidate.revisionId === candidate.latestRevisionId)
-      : questionRows.find((candidate) => candidate.revision === reference.revision);
+    const row =
+      reference.revision === null
+        ? questionRows.find((candidate) => candidate.revisionId === candidate.latestRevisionId)
+        : questionRows.find((candidate) => candidate.revision === reference.revision);
     if (!row) {
       throw new Error(`Question revision not found for placement ${reference.placementId}`);
     }

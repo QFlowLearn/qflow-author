@@ -1,45 +1,45 @@
-import { getEnv } from '../config.ts';
+import { getEnv } from "../config.ts";
 import {
   decryptCredential,
   encryptCredential,
   validateCredentialCipherRuntime,
-} from '../credential_cipher.ts';
-import { getDb, type QflowDatabase } from '../db.ts';
-import { redact } from '../redacted.ts';
+} from "../credential_cipher.ts";
+import { getDb, type QflowDatabase } from "../db.ts";
+import { redact } from "../redacted.ts";
 import {
   createCloudflarePasswordResetRateLimits,
   createLocalPasswordResetRateLimits,
   type PasswordResetRateLimits,
-} from './auth_rate_limit.ts';
+} from "./auth_rate_limit.ts";
 import {
   createCloudflareTransactionalEmailSender,
   createLocalDisabledTransactionalEmailSender,
   isLocalTransactionalEmailDisabled,
-} from './email.ts';
-import type { EmailAddress } from './email_address.ts';
+} from "./email.ts";
+import type { EmailAddress } from "./email_address.ts";
 import {
   changePassword,
   type ChangePasswordInput,
   type ChangePasswordResult,
   createPostgresPasswordChangeRecords,
-} from './password_change.ts';
+} from "./password_change.ts";
 import {
   createPostgresPasswordResetConfirmationRecords,
   resetPasswordWithToken,
   type ResetPasswordWithTokenInput,
   type ResetPasswordWithTokenResult,
-} from './password_reset_confirmation.ts';
+} from "./password_reset_confirmation.ts";
 import {
   type PasswordResetDeliveryBatchResult,
   PasswordResetEmailDeliveries,
-} from './password_reset_delivery.ts';
+} from "./password_reset_delivery.ts";
 import {
   createPostgresPasswordResetRecords,
   type PasswordResetRecords,
-} from './password_reset_records.ts';
-import { prepareAuthSession } from './auth_session_records.ts';
-import { generateAuthToken, hashAuthToken, hashPassword, verifyPassword } from './auth_crypto.ts';
-import type { RuntimeSource } from '../runtime.ts';
+} from "./password_reset_records.ts";
+import { prepareAuthSession } from "./auth_session_records.ts";
+import { generateAuthToken, hashAuthToken, hashPassword, verifyPassword } from "./auth_crypto.ts";
+import type { RuntimeSource } from "../runtime.ts";
 
 const systemClock = { now: () => new Date() };
 
@@ -47,18 +47,18 @@ const systemClock = { now: () => new Date() };
 export type RequestPasswordResetResult =
   | { readonly ok: true }
   | {
-    readonly ok: false;
-    readonly code:
-      | 'rate_limit_unavailable'
-      | 'email_delivery_failed'
-      | 'encryption_unavailable'
-      | 'persistence_unavailable';
-  };
+      readonly ok: false;
+      readonly code:
+        | "rate_limit_unavailable"
+        | "email_delivery_failed"
+        | "encryption_unavailable"
+        | "persistence_unavailable";
+    };
 
 /** Registration-neutral response copy for every accepted reset request. */
 export const PASSWORD_RESET_REQUEST_MESSAGE =
   "If an account is registered for that email address, we'll send a password reset link. " +
-  'Check your inbox and spam folder. You can request another link after 15 minutes.';
+  "Check your inbox and spam folder. You can request another link after 15 minutes.";
 
 /** Input accepted after the HTTP adapter has parsed the reset request. */
 export type RequestPasswordResetInput = {
@@ -71,9 +71,9 @@ export type RequestPasswordResetInput = {
 /** Explicit capabilities used by the password-reset request workflow. */
 export type PasswordResetRequestDependencies = {
   readonly clock: { readonly now: () => Date };
-  readonly deliveries: Pick<PasswordResetEmailDeliveries, 'deliver'>;
+  readonly deliveries: Pick<PasswordResetEmailDeliveries, "deliver">;
   readonly rateLimits: PasswordResetRateLimits;
-  readonly records: Pick<PasswordResetRecords, 'issue'>;
+  readonly records: Pick<PasswordResetRecords, "issue">;
 };
 
 type PasswordResetCapabilities = {
@@ -92,8 +92,8 @@ export async function requestPasswordReset(
     clientIp: input.clientIp,
   });
   if (!rateLimit.ok) {
-    if (rateLimit.code === 'limited') return { ok: true };
-    return { ok: false, code: 'rate_limit_unavailable' };
+    if (rateLimit.code === "limited") return { ok: true };
+    return { ok: false, code: "rate_limit_unavailable" };
   }
 
   const reset = await dependencies.records.issue({
@@ -104,7 +104,7 @@ export async function requestPasswordReset(
     now: dependencies.clock.now(),
   });
   if (!reset.ok) {
-    if (reset.code === 'account_not_found' || reset.code === 'cooldown_active') {
+    if (reset.code === "account_not_found" || reset.code === "cooldown_active") {
       return { ok: true };
     }
     return { ok: false, code: reset.code };
@@ -112,7 +112,7 @@ export async function requestPasswordReset(
 
   const delivery = await dependencies.deliveries.deliver({
     deliveryId: reset.value.deliveryId,
-    onEmailFailure: 'invalidate',
+    onEmailFailure: "invalidate",
   });
   if (!delivery.ok) return delivery;
 
@@ -121,9 +121,7 @@ export async function requestPasswordReset(
 
 /** Password workflows composed from one request or scheduled-event runtime boundary. */
 export type PasswordServices = {
-  readonly requestReset: (
-    input: RequestPasswordResetInput,
-  ) => Promise<RequestPasswordResetResult>;
+  readonly requestReset: (input: RequestPasswordResetInput) => Promise<RequestPasswordResetResult>;
   readonly confirmReset: (
     input: ResetPasswordWithTokenInput,
   ) => Promise<ResetPasswordWithTokenResult>;
@@ -200,7 +198,7 @@ function createPasswordResetCapabilities(
     hashToken: hashAuthToken,
     encryptToken: async ({ token, resetTokenId, userId }) =>
       await encryptCredential(runtime, redact(token), {
-        purpose: 'password-reset-token',
+        purpose: "password-reset-token",
         resetTokenId,
         userId,
       }),
@@ -213,7 +211,7 @@ function createPasswordResetCapabilities(
     clock: systemClock,
     decryptToken: ({ encryptedToken, resetTokenId, userId }) =>
       decryptCredential(runtime, encryptedToken, {
-        purpose: 'password-reset-token',
+        purpose: "password-reset-token",
         resetTokenId,
         userId,
       }),
@@ -225,20 +223,24 @@ function createPasswordResetCapabilities(
 }
 
 function readAppOrigin(runtime: RuntimeSource): URL {
-  const configured = getEnv('QFLOW_APP_ORIGIN', runtime);
-  if (!configured) throw new Error('Missing required env var QFLOW_APP_ORIGIN');
+  const configured = getEnv("QFLOW_APP_ORIGIN", runtime);
+  if (!configured) throw new Error("Missing required env var QFLOW_APP_ORIGIN");
 
   let url: URL;
   try {
     url = new URL(configured);
   } catch (_cause: unknown) {
-    throw new Error('QFLOW_APP_ORIGIN must be an absolute HTTPS origin');
+    throw new Error("QFLOW_APP_ORIGIN must be an absolute HTTPS origin");
   }
   if (
-    url.protocol !== 'https:' || url.username || url.password || url.pathname !== '/' ||
-    url.search || url.hash
+    url.protocol !== "https:" ||
+    url.username ||
+    url.password ||
+    url.pathname !== "/" ||
+    url.search ||
+    url.hash
   ) {
-    throw new Error('QFLOW_APP_ORIGIN must be an absolute HTTPS origin');
+    throw new Error("QFLOW_APP_ORIGIN must be an absolute HTTPS origin");
   }
   return url;
 }

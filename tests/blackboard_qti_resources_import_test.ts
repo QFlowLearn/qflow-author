@@ -1,22 +1,23 @@
-import { expect, test } from 'vitest';
-import { blackboardAdapter } from '../lib/import/adapters/blackboard.ts';
-import { writeZip } from '../lib/zip.ts';
-import { canvasChoiceXml } from './helpers/canvas_import.ts';
-import { analyzeImport } from './helpers/lms_import.ts';
-test('independent Blackboard QTI resources retain unique identities and build a consistent review', async () => {
+import { expect, test } from "vitest";
+import { blackboardAdapter } from "../lib/import/adapters/blackboard.ts";
+import { writeZip } from "../lib/zip.ts";
+import { canvasChoiceXml } from "./helpers/canvas_import.ts";
+import { analyzeImport } from "./helpers/lms_import.ts";
+test("independent Blackboard QTI resources retain unique identities and build a consistent review", async () => {
   const encode = (value: string) => new TextEncoder().encode(value);
-  const resources = ['one', 'two'];
+  const resources = ["one", "two"];
   const source = {
-    filename: 'blackboard.zip',
+    filename: "blackboard.zip",
     bytes: await writeZip([
       {
-        name: 'imsmanifest.xml',
+        name: "imsmanifest.xml",
         data: encode(
-          `<manifest><resources>${
-            resources.map((id) =>
-              `<resource identifier="${id}" type="assessment/x-bb-qti-pool" file="${id}.dat"/>`
-            ).join('')
-          }</resources></manifest>`,
+          `<manifest><resources>${resources
+            .map(
+              (id) =>
+                `<resource identifier="${id}" type="assessment/x-bb-qti-pool" file="${id}.dat"/>`,
+            )
+            .join("")}</resources></manifest>`,
         ),
       },
       ...resources.map((id) => ({ name: `${id}.dat`, data: encode(canvasChoiceXml()) })),
@@ -29,6 +30,6 @@ test('independent Blackboard QTI resources retain unique identities and build a 
   expect(new Set(imported.parts.map((part) => part.id)).size).toBe(2);
   expect(
     (await analyzeImport(blackboardAdapter, imported, source)).items.map((item) => item.readiness),
-  ).toEqual(['ready', 'ready']);
+  ).toEqual(["ready", "ready"]);
   for (const item of imported.items) expect(item.xml).toContain(`identifier="${item.identifier}"`);
 });

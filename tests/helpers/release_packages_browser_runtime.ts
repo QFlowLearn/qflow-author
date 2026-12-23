@@ -1,12 +1,12 @@
-import { startFetchServer } from './fetch_server.ts';
-import { releasePackagesPageRoute as handlerEndpoint } from '../../lib/http/routes/release_pages/packages.ts';
-import { invokeHttpRoute, makeHttpRequest } from './http_route.ts';
-import { runReleaseBuildWorkflow } from '../../lib/workflows/release_build_workflow.ts';
-import { db } from '../../lib/db.ts';
-import { catalogForLocale } from '../../lib/i18n/catalogs.ts';
-import { createI18n } from '../../lib/i18n/messages.ts';
-import type { RequestContext } from '../../lib/tenants.ts';
-import type { ObjectStorage } from '../../lib/storage_contract.ts';
+import { startFetchServer } from "./fetch_server.ts";
+import { releasePackagesPageRoute as handlerEndpoint } from "../../lib/http/routes/release_pages/packages.ts";
+import { invokeHttpRoute, makeHttpRequest } from "./http_route.ts";
+import { runReleaseBuildWorkflow } from "../../lib/workflows/release_build_workflow.ts";
+import { db } from "../../lib/db.ts";
+import { catalogForLocale } from "../../lib/i18n/catalogs.ts";
+import { createI18n } from "../../lib/i18n/messages.ts";
+import type { RequestContext } from "../../lib/tenants.ts";
+import type { ObjectStorage } from "../../lib/storage_contract.ts";
 
 const handler = handlerEndpoint.handle;
 
@@ -18,8 +18,8 @@ export async function releasePackagesBrowserRuntime(
 ) {
   const completed = new Set<string>();
   const instance = (id: string) => ({
-    status: () => Promise.resolve({ status: completed.has(id) ? 'complete' : 'queued' }),
-    restart: () => Promise.reject(new Error('Unexpected browser workflow restart.')),
+    status: () => Promise.resolve({ status: completed.has(id) ? "complete" : "queued" }),
+    restart: () => Promise.reject(new Error("Unexpected browser workflow restart.")),
   });
   const workflow = {
     async createBatch(inputs: readonly { id: string; params: { jobId: string } }[]) {
@@ -39,12 +39,12 @@ export async function releasePackagesBrowserRuntime(
     },
     get: (id: string) => instance(id),
   };
-  const catalog = catalogForLocale('en-US');
+  const catalog = catalogForLocale("en-US");
   const state = {
     storage,
-    interfaceLocale: 'en-US' as const,
+    interfaceLocale: "en-US" as const,
     catalog,
-    i18n: createI18n('en-US', catalog),
+    i18n: createI18n("en-US", catalog),
     runtime: {
       bindings: {
         QFLOW_SOURCE_MIGRATION_WORKFLOW: workflow,
@@ -58,27 +58,28 @@ export async function releasePackagesBrowserRuntime(
     },
   };
   return await startFetchServer(async (request) => {
-    const url = new URL(request.url), match = /^\/releases\/([^/]+)\/packages$/.exec(url.pathname);
-    if (match && request.method === 'POST') {
+    const url = new URL(request.url),
+      match = /^\/releases\/([^/]+)\/packages$/.exec(url.pathname);
+    if (match && request.method === "POST") {
       return await invokeHttpRoute(
         handler,
         makeHttpRequest(request, { auth, state, params: { id: match[1] } }),
       );
     }
     const forwarded = new Request(new URL(url.pathname + url.search, appUrl), request);
-    forwarded.headers.delete('host');
-    if (forwarded.headers.get('origin') === url.origin) forwarded.headers.set('origin', appUrl);
-    const referer = forwarded.headers.get('referer');
-    if (referer?.startsWith(url.origin + '/')) {
-      forwarded.headers.set('referer', appUrl + referer.slice(url.origin.length));
+    forwarded.headers.delete("host");
+    if (forwarded.headers.get("origin") === url.origin) forwarded.headers.set("origin", appUrl);
+    const referer = forwarded.headers.get("referer");
+    if (referer?.startsWith(url.origin + "/")) {
+      forwarded.headers.set("referer", appUrl + referer.slice(url.origin.length));
     }
-    const response = await fetch(forwarded, { redirect: 'manual' }),
+    const response = await fetch(forwarded, { redirect: "manual" }),
       headers = new Headers(response.headers);
-    headers.delete('content-encoding');
-    headers.delete('content-length');
-    const location = headers.get('location');
+    headers.delete("content-encoding");
+    headers.delete("content-length");
+    const location = headers.get("location");
     if (location?.startsWith(appUrl)) {
-      headers.set('location', url.origin + location.slice(appUrl.length));
+      headers.set("location", url.origin + location.slice(appUrl.length));
     }
     return new Response(response.body, { status: response.status, headers });
   });

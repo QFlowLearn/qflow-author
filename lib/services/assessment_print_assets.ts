@@ -1,15 +1,15 @@
-import type { RequestContext } from '../tenants.ts';
-import { getUpload } from '../uploads.ts';
-import { isCanonicalUuid } from '../uuid.ts';
-import type { ObjectStorage } from '../storage_contract.ts';
+import type { RequestContext } from "../tenants.ts";
+import { getUpload } from "../uploads.ts";
+import { isCanonicalUuid } from "../uuid.ts";
+import type { ObjectStorage } from "../storage_contract.ts";
 import {
   preparePrintImage,
   PRINT_IMAGE_MAX_BYTES,
   PRINT_IMAGE_MAX_PIXELS,
   type PrintImage,
-} from '../print/print_image.ts';
-import { sha256Hex } from '../sha256.ts';
-import type { PrintAsset } from '../print/print_snapshot.ts';
+} from "../print/print_image.ts";
+import { sha256Hex } from "../sha256.ts";
+import type { PrintAsset } from "../print/print_snapshot.ts";
 
 /** Authorized source bytes and one explicit metadata-free derivative, before retention. */
 export type PreparedPrintAsset = {
@@ -29,36 +29,39 @@ export async function preparePrintAssets(
   readonly assets: readonly PreparedPrintAsset[];
   readonly problems: ReadonlyMap<string, string>;
 }> {
-  const assets: PreparedPrintAsset[] = [], problems = new Map<string, string>();
-  let pixels = 0, bytes = 0;
+  const assets: PreparedPrintAsset[] = [],
+    problems = new Map<string, string>();
+  let pixels = 0,
+    bytes = 0;
   for (const reference of references) {
     let original: Uint8Array;
     try {
       const embedded = /^data:image\/(?:png|jpeg);base64,([A-Za-z0-9+/=]+)$/.exec(reference);
       if (embedded) {
-        if (embedded[1].length > Math.ceil(PRINT_IMAGE_MAX_BYTES * 4 / 3) + 4) {
-          problems.set(reference, 'image_limit');
+        if (embedded[1].length > Math.ceil((PRINT_IMAGE_MAX_BYTES * 4) / 3) + 4) {
+          problems.set(reference, "image_limit");
           continue;
         }
         original = Uint8Array.from(atob(embedded[1]), (character) => character.charCodeAt(0));
       } else {
         const match = /\/uploads\/([0-9a-f-]{36})$/i.exec(reference);
         if (!match || !isCanonicalUuid(match[1])) {
-          problems.set(reference, 'image_unavailable');
+          problems.set(reference, "image_unavailable");
           continue;
         }
         const upload = await getUpload(ctx, match[1]);
         if (
-          upload.status !== 'ok' || upload.upload.url !== reference ||
+          upload.status !== "ok" ||
+          upload.upload.url !== reference ||
           upload.upload.size > PRINT_IMAGE_MAX_BYTES
         ) {
-          problems.set(reference, 'image_unavailable');
+          problems.set(reference, "image_unavailable");
           continue;
         }
         original = await readPrintAssetBytes(storage, upload.upload.path, PRINT_IMAGE_MAX_BYTES);
       }
     } catch {
-      problems.set(reference, 'image_unavailable');
+      problems.set(reference, "image_unavailable");
       continue;
     }
     const image = preparePrintImage(original);
@@ -69,7 +72,7 @@ export async function preparePrintAssets(
     pixels += image.value.width * image.value.height;
     bytes += image.value.bytes.length;
     if (assets.length >= 8 || pixels > PRINT_IMAGE_MAX_PIXELS || bytes > PRINT_IMAGE_MAX_BYTES) {
-      problems.set(reference, 'image_limit');
+      problems.set(reference, "image_limit");
       continue;
     }
     assets.push({
@@ -99,7 +102,7 @@ export async function retainPrintAssets(
       await storage.putObject({
         key: sourceKey,
         data: asset.original,
-        contentType: 'application/octet-stream',
+        contentType: "application/octet-stream",
         immutableIdentity: { sha256: asset.sourceSha256 },
       });
       await storage.putObject({
@@ -135,9 +138,10 @@ export async function readPrintAssetBytes(
   const object = await storage.readObjectStream(key);
   if (object.contentLength > maximum) {
     await object.body.cancel();
-    throw Error('Print image exceeds the supported limit.');
+    throw Error("Print image exceeds the supported limit.");
   }
-  const reader = object.body.getReader(), chunks: Uint8Array[] = [];
+  const reader = object.body.getReader(),
+    chunks: Uint8Array[] = [];
   let size = 0;
   try {
     while (true) {
@@ -146,14 +150,14 @@ export async function readPrintAssetBytes(
       size += chunk.value.length;
       if (size > maximum) {
         await reader.cancel();
-        throw Error('Print image exceeds the supported limit.');
+        throw Error("Print image exceeds the supported limit.");
       }
       chunks.push(chunk.value);
     }
   } finally {
     reader.releaseLock();
   }
-  if (size !== object.contentLength) throw Error('Print image stream length does not match.');
+  if (size !== object.contentLength) throw Error("Print image stream length does not match.");
   const bytes = new Uint8Array(size);
   let offset = 0;
   for (const chunk of chunks) {
@@ -173,7 +177,7 @@ export async function cleanupPrintAssets(
   const prefix = `print/${ctx.tenantId}/${id}/assets/`;
   for (const asset of assets) {
     for (const key of [asset.sourceKey, asset.key]) {
-      if (!key.startsWith(prefix)) throw Error('Print cleanup ownership mismatch.');
+      if (!key.startsWith(prefix)) throw Error("Print cleanup ownership mismatch.");
       await storage.deleteObject(key);
     }
   }

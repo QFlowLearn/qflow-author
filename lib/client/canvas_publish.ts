@@ -1,9 +1,9 @@
-import type { AssessmentExportRequirementSelection } from '../export/assessment_export_http.ts';
+import type { AssessmentExportRequirementSelection } from "../export/assessment_export_http.ts";
 import type {
   AssessmentExportAcknowledgementToken,
   AssessmentExportPreflightId,
-} from '../export/assessment_export_preflight.ts';
-import type { CanvasPublishTargetId } from '../lms/canvas_connection_types.ts';
+} from "../export/assessment_export_preflight.ts";
+import type { CanvasPublishTargetId } from "../lms/canvas_connection_types.ts";
 import {
   type CanvasConnectionView,
   type CanvasPublishDestinationInput,
@@ -12,16 +12,16 @@ import {
   parseCanvasConnectionView,
   parseCanvasPublishPageView,
   parseCanvasPublishView,
-} from '../lms/canvas_publish_wire.ts';
-import type { CanvasPublishTerminalCursorToken } from '../lms/canvas_publish_contract.ts';
+} from "../lms/canvas_publish_wire.ts";
+import type { CanvasPublishTerminalCursorToken } from "../lms/canvas_publish_contract.ts";
 
 export type {
   CanvasConnectionView,
   CanvasPublishDestinationInput,
   CanvasPublishPageView,
   CanvasPublishView,
-} from '../lms/canvas_publish_wire.ts';
-export type { CanvasPublishTerminalCursorToken } from '../lms/canvas_publish_contract.ts';
+} from "../lms/canvas_publish_wire.ts";
+export type { CanvasPublishTerminalCursorToken } from "../lms/canvas_publish_contract.ts";
 
 /** Stable diagnostic code supplied by a local fallback or validated server envelope. */
 export type CanvasPublishClientErrorCode = string;
@@ -35,13 +35,13 @@ export async function loadCanvasConnections(
   options: { readonly fetchImpl?: typeof fetch; readonly signal?: AbortSignal } = {},
 ): Promise<CanvasPublishClientResult<readonly CanvasConnectionView[]>> {
   const response = await requestJson(
-    '/api/canvas/connections',
-    { method: 'GET', signal: options.signal },
+    "/api/canvas/connections",
+    { method: "GET", signal: options.signal },
     options.fetchImpl,
   );
   if (!response.ok) return response;
   const connections = parseArray(asRecord(response.value)?.connections, parseCanvasConnectionView);
-  return connections ? { ok: true, value: connections } : invalidResponse('Canvas connection list');
+  return connections ? { ok: true, value: connections } : invalidResponse("Canvas connection list");
 }
 
 /** Loads lossless recovery work and one terminal-history page for one assessment. */
@@ -55,15 +55,15 @@ export async function loadCanvasPublishes(
   } = {},
 ): Promise<CanvasPublishClientResult<CanvasPublishPageView>> {
   const query = new URLSearchParams({ target: targetId });
-  if (options.terminalCursor) query.set('terminalCursor', options.terminalCursor);
+  if (options.terminalCursor) query.set("terminalCursor", options.terminalCursor);
   const response = await requestJson(
     `/api/assessments/${encodeURIComponent(assessmentId)}/canvas-publishes?${query}`,
-    { method: 'GET', signal: options.signal },
+    { method: "GET", signal: options.signal },
     options.fetchImpl,
   );
   if (!response.ok) return response;
   const page = parseCanvasPublishPageView(response.value);
-  return page ? { ok: true, value: page } : invalidResponse('Canvas publish list');
+  return page ? { ok: true, value: page } : invalidResponse("Canvas publish list");
 }
 
 /** Creates or safely replays one Canvas publish using a caller-retained idempotency UUID. */
@@ -83,10 +83,10 @@ export async function createCanvasPublish(
   return await publishRequest(
     `/api/assessments/${encodeURIComponent(input.assessmentId)}/publish/canvas`,
     {
-      method: 'POST',
+      method: "POST",
       headers: {
-        'content-type': 'application/json',
-        'idempotency-key': input.publishId,
+        "content-type": "application/json",
+        "idempotency-key": input.publishId,
       },
       body: JSON.stringify({
         connectionId: input.connectionId,
@@ -111,7 +111,7 @@ export async function resumeCanvasPublish(
 ): Promise<CanvasPublishClientResult<CanvasPublishView>> {
   return await publishRequest(
     `/api/assessments/${encodeURIComponent(assessmentId)}/canvas-publishes/${publishId}/resume`,
-    { method: 'POST', signal: options.signal },
+    { method: "POST", signal: options.signal },
     options.fetchImpl,
   );
 }
@@ -120,16 +120,16 @@ export async function resumeCanvasPublish(
 export async function resolveCanvasRemoteIdentity(
   assessmentId: string,
   publishId: string,
-  outcome: 'import-found' | 'import-not-found',
+  outcome: "import-found" | "import-not-found",
   options: { readonly fetchImpl?: typeof fetch; readonly signal?: AbortSignal } = {},
 ): Promise<CanvasPublishClientResult<CanvasPublishView>> {
   return await publishRequest(
-    `/api/assessments/${
-      encodeURIComponent(assessmentId)
-    }/canvas-publishes/${publishId}/resolve-remote-identity`,
+    `/api/assessments/${encodeURIComponent(
+      assessmentId,
+    )}/canvas-publishes/${publishId}/resolve-remote-identity`,
     {
-      method: 'POST',
-      headers: { 'content-type': 'application/json' },
+      method: "POST",
+      headers: { "content-type": "application/json" },
       body: JSON.stringify({ outcome }),
       signal: options.signal,
     },
@@ -145,7 +145,7 @@ async function publishRequest(
   const response = await requestJson(url, init, fetchImpl);
   if (!response.ok) return response;
   const publish = parseCanvasPublishView(asRecord(response.value)?.publish);
-  return publish ? { ok: true, value: publish } : invalidResponse('Canvas publish');
+  return publish ? { ok: true, value: publish } : invalidResponse("Canvas publish");
 }
 
 async function requestJson(
@@ -157,11 +157,11 @@ async function requestJson(
   try {
     response = await fetchImpl(url, init);
   } catch (cause: unknown) {
-    if (cause instanceof DOMException && cause.name === 'AbortError') throw cause;
+    if (cause instanceof DOMException && cause.name === "AbortError") throw cause;
     return {
       ok: false,
       error: {
-        code: 'CanvasPublishRequestFailed',
+        code: "CanvasPublishRequestFailed",
       },
     };
   }
@@ -173,7 +173,7 @@ async function requestJson(
     return {
       ok: false,
       error: {
-        code: isStableCode(record?.error) ? record.error : 'CanvasPublishRequestFailed',
+        code: isStableCode(record?.error) ? record.error : "CanvasPublishRequestFailed",
       },
     };
   }
@@ -195,7 +195,7 @@ function parseArray<T>(
 }
 
 function asRecord(input: unknown): Record<string, unknown> | null {
-  if (typeof input !== 'object' || input === null || Array.isArray(input)) return null;
+  if (typeof input !== "object" || input === null || Array.isArray(input)) return null;
   // SAFETY: The value is known to be a non-null, non-array object with unknown properties.
   return input as Record<string, unknown>;
 }
@@ -204,11 +204,11 @@ function invalidResponse(_subject: string): CanvasPublishClientResult<never> {
   return {
     ok: false,
     error: {
-      code: 'CanvasPublishResponseInvalid',
+      code: "CanvasPublishResponseInvalid",
     },
   };
 }
 
 function isStableCode(input: unknown): input is string {
-  return typeof input === 'string' && input.length > 0;
+  return typeof input === "string" && input.length > 0;
 }

@@ -1,17 +1,17 @@
-import { assessmentQuestionPlacements } from '../../lib/assessment_content.ts';
-import type { RefObject } from 'preact';
-import { useState } from 'preact/hooks';
-import Button from '../../components/ui/Button.tsx';
-import Modal from '../../components/ui/Modal.tsx';
-import PartSettingsFields from '../../components/ui/PartSettingsFields.tsx';
-import QuestionProtectionFields from '../../components/ui/QuestionProtectionFields.tsx';
+import { assessmentQuestionPlacements } from "../../lib/assessment_content.ts";
+import type { RefObject } from "preact";
+import { useState } from "preact/hooks";
+import Button from "../../components/ui/Button.tsx";
+import Modal from "../../components/ui/Modal.tsx";
+import PartSettingsFields from "../../components/ui/PartSettingsFields.tsx";
+import QuestionProtectionFields from "../../components/ui/QuestionProtectionFields.tsx";
 import {
   createPartSettingsDraft,
   parsePartSettingsDraft,
   type PartSettingsDraft,
-} from '../../lib/assessment_part_settings_draft.ts';
-import type { Part } from './types.ts';
-import { useI18n } from '../../lib/i18n/context.tsx';
+} from "../../lib/assessment_part_settings_draft.ts";
+import type { Part } from "./types.ts";
+import { useI18n } from "../../lib/i18n/context.tsx";
 
 export default function PartSettingsModal({
   open,
@@ -45,7 +45,7 @@ export default function PartSettingsModal({
     onValidityChange(partId, parsed.ok);
     if (parsed.ok) {
       setParts((parts) =>
-        parts.map((part) => part.id === partId ? { ...part, options: parsed.options } : part)
+        parts.map((part) => (part.id === partId ? { ...part, options: parsed.options } : part)),
       );
     }
   }
@@ -53,20 +53,20 @@ export default function PartSettingsModal({
     <Modal
       open={open}
       onClose={onClose}
-      ariaLabel={i18n.t('assessments.arrange.modal.title', { part: activePartIndex + 1 })}
-      boxClass='w-full max-w-3xl space-y-4 p-4 sm:p-6'
+      ariaLabel={i18n.t("assessments.arrange.modal.title", { part: activePartIndex + 1 })}
+      boxClass="w-full max-w-3xl space-y-4 p-4 sm:p-6"
       initialFocusSelector='[data-modal-initial-focus="part-settings"]'
       returnFocusRef={returnFocusRef}
     >
-      <div class='flex items-center justify-between gap-3'>
-        <div class='text-base font-medium'>
-          {i18n.t('assessments.arrange.modal.title', { part: activePartIndex + 1 })}
+      <div class="flex items-center justify-between gap-3">
+        <div class="text-base font-medium">
+          {i18n.t("assessments.arrange.modal.title", { part: activePartIndex + 1 })}
         </div>
         <Button
-          type='button'
-          variant='ghost'
-          size='sm'
-          aria-label={i18n.t('assessments.arrange.modal.close')}
+          type="button"
+          variant="ghost"
+          size="sm"
+          aria-label={i18n.t("assessments.arrange.modal.close")}
           onClick={onClose}
         >
           ✕
@@ -76,7 +76,7 @@ export default function PartSettingsModal({
       <QuestionProtectionFields
         questions={assessmentQuestionPlacements(activePart.placements).map((placement, index) => {
           const item = items[placement.id];
-          if (!item) throw new Error('Protected question metadata is missing.');
+          if (!item) throw new Error("Protected question metadata is missing.");
           return {
             id: placement.id,
             number: `${activePartIndex + 1}.${index + 1}`,
@@ -90,15 +90,15 @@ export default function PartSettingsModal({
             parts.map((part) =>
               part.id === partId
                 ? {
-                  ...part,
-                  placements: part.placements.map((placement) =>
-                    'itemId' in placement && placement.id === id
-                      ? { ...placement, fixed }
-                      : placement
-                  ),
-                }
-                : part
-            )
+                    ...part,
+                    placements: part.placements.map((placement) =>
+                      "itemId" in placement && placement.id === id
+                        ? { ...placement, fixed }
+                        : placement,
+                    ),
+                  }
+                : part,
+            ),
           );
         }}
       />

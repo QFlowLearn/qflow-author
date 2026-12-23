@@ -10,11 +10,18 @@ export function parseDeliveryAssessmentStatus(
   expectedVersion: string,
 ): DeliveryAssessmentStatus | null {
   if (
-    !value || typeof value !== 'object' || !('assessmentVersionId' in value) ||
+    !value ||
+    typeof value !== "object" ||
+    !("assessmentVersionId" in value) ||
     value.assessmentVersionId !== expectedVersion ||
-    !('draft' in value) || !count(value.draft) || !('active' in value) || !count(value.active) ||
-    !('closed' in value) || !count(value.closed)
-  ) return null;
+    !("draft" in value) ||
+    !count(value.draft) ||
+    !("active" in value) ||
+    !count(value.active) ||
+    !("closed" in value) ||
+    !count(value.closed)
+  )
+    return null;
   return {
     assessmentVersionId: expectedVersion,
     draft: value.draft,
@@ -23,5 +30,5 @@ export function parseDeliveryAssessmentStatus(
   };
 }
 function count(value: unknown): value is number {
-  return typeof value === 'number' && Number.isSafeInteger(value) && value >= 0;
+  return typeof value === "number" && Number.isSafeInteger(value) && value >= 0;
 }

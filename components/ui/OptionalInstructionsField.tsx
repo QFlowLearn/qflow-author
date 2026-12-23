@@ -1,7 +1,7 @@
-import { useLayoutEffect, useRef, useState } from 'preact/hooks';
-import Button from './Button.tsx';
-import Textarea from './Textarea.tsx';
-import { FieldIssueMessage } from './Input.tsx';
+import { useLayoutEffect, useRef, useState } from "preact/hooks";
+import Button from "./Button.tsx";
+import Textarea from "./Textarea.tsx";
+import { FieldIssueMessage } from "./Input.tsx";
 
 /** Reveal empty instructions on request while keeping authored content and errors visible. */
 export default function OptionalInstructionsField(props: {
@@ -21,9 +21,9 @@ export default function OptionalInstructionsField(props: {
   if (!editing && !props.value.trim() && !props.issue) {
     return (
       <Button
-        type='button'
-        variant='text'
-        data-editor-field='prompt'
+        type="button"
+        variant="text"
+        data-editor-field="prompt"
         onClick={() => setEditing(true)}
       >
         {props.addLabel}
@@ -31,15 +31,17 @@ export default function OptionalInstructionsField(props: {
     );
   }
   return (
-    <div class='space-y-1'>
-      <label for={props.id} class='block text-sm text-base-content/80'>{props.label}</label>
+    <div class="space-y-1">
+      <label for={props.id} class="block text-sm text-base-content/80">
+        {props.label}
+      </label>
       <Textarea
         id={props.id}
         textareaRef={field}
-        data-editor-field='prompt'
+        data-editor-field="prompt"
         rows={1}
         autoSize
-        appearance='quiet'
+        appearance="quiet"
         value={props.value}
         placeholder={props.placeholder}
         aria-invalid={props.issue ? true : undefined}
