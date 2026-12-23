@@ -23,6 +23,7 @@ export default function BankQuestionPreview(
     readonly itemId: string;
     readonly revision: number;
     readonly onReady?: (ready: boolean) => void;
+    readonly hideAnswer?: boolean;
     readonly scoreLabel?: string;
     readonly onScored?: (state: QtiAttemptStateV1) => void;
   },
@@ -81,7 +82,7 @@ export default function BankQuestionPreview(
         payload={props.payload}
         playerCatalog={props.playerCatalog}
       />
-      {!props.onScored && (
+      {!props.onScored && !props.hideAnswer && (
         <div class="text-sm">
           <p class="font-medium">{i18n.t("assessments.builder.library.answer")}</p>
           {state.preview.answers.length ? (

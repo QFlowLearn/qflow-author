@@ -665,5 +665,7 @@
   "list.actions.publish.reviewWarnings": "Granska och godkänn de aktuella exportvarningarna innan du publicerar igen.",
   "list.actions.publish.packageUnavailable": "Leveranstjänsten kunde inte hämta bedömningspaketet. Be en administratör kontrollera anslutningen.",
   "list.actions.publish.notFound": "Bedömningen är inte längre tillgänglig. Gå tillbaka till Bedömningar och välj en befintlig bedömning.",
-  "list.actions.publish.connectionFailed": "QFlow kunde inte ansluta för att publicera bedömningen. Kontrollera anslutningen och försök igen."
+  "list.actions.publish.connectionFailed": "QFlow kunde inte ansluta för att publicera bedömningen. Kontrollera anslutningen och försök igen.",
+  "assessments.faculty.signed": "Godkänt av lärarna",
+  "assessments.faculty.required": "Lärargodkännande krävs före publicering"
 }

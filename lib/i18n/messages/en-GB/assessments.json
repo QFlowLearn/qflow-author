@@ -665,5 +665,7 @@
   "list.actions.publish.reviewWarnings": "Review and accept the current export warnings before publishing again.",
   "list.actions.publish.packageUnavailable": "The delivery service could not retrieve the assessment package. Ask a workspace administrator to check the connection.",
   "list.actions.publish.notFound": "This assessment is no longer available. Return to Assessments and choose an existing assessment.",
-  "list.actions.publish.connectionFailed": "QFlow could not connect to publish this assessment. Check your connection and try again."
+  "list.actions.publish.connectionFailed": "QFlow could not connect to publish this assessment. Check your connection and try again.",
+  "assessments.faculty.signed": "Faculty sign-off complete",
+  "assessments.faculty.required": "Faculty sign-off required before publication"
 }

@@ -1,3 +1,4 @@
+import { publicationReview } from "../../../services/exam_review_publication.ts";
 import AssessmentBuilderView from "../../../../islands/AssessmentBuilder.tsx";
 import { mountIsland } from "../../../rendering/mount_island.ts";
 import { assessmentQuestionPlacements } from "../../../assessment_content.ts";
@@ -116,6 +117,10 @@ async function get(ctx: HttpRequest) {
   });
   const assessment: AssessmentView = {
     id: record.id,
+    facultyStatus:
+      parsedTool.tool === ASSESSMENT_TOOL_IDS.export
+        ? (await publicationReview(auth, record)).status
+        : undefined,
     adaptivePlan: record.adaptivePlan,
     title: record.title,
     brief: record.brief ?? undefined,

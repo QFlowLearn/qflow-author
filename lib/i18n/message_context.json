@@ -18098,5 +18098,385 @@
     "screen": "Makeup exam comparison",
     "meaning": "Apply replacements ({count, number})",
     "interpolation": "count"
+  },
+  "assessments.faculty.signed": {
+    "screen": "Faculty exam review",
+    "meaning": "Faculty sign-off complete",
+    "interpolation": "none"
+  },
+  "assessments.faculty.required": {
+    "screen": "Faculty exam review",
+    "meaning": "Faculty sign-off required before publication",
+    "interpolation": "none"
+  },
+  "items.reviews.exams": {
+    "screen": "Faculty exam review",
+    "meaning": "Exam reviews",
+    "interpolation": "none"
+  },
+  "imports.faculty.open": {
+    "screen": "Faculty exam review",
+    "meaning": "Faculty review",
+    "interpolation": "none"
+  },
+  "imports.faculty.close": {
+    "screen": "Faculty exam review",
+    "meaning": "Close",
+    "interpolation": "none"
+  },
+  "imports.faculty.error": {
+    "screen": "Faculty exam review",
+    "meaning": "Review unavailable. Check your assignment and the saved exam, then reload.",
+    "interpolation": "none"
+  },
+  "imports.faculty.submit": {
+    "screen": "Faculty exam review",
+    "meaning": "Start required review",
+    "interpolation": "none"
+  },
+  "imports.faculty.warning": {
+    "screen": "Faculty exam review",
+    "meaning": "Publication will require approval of the exact saved form. Each new round requires whole-exam review and final approval.",
+    "interpolation": "none"
+  },
+  "imports.faculty.new": {
+    "screen": "Faculty exam review",
+    "meaning": "Prepare next round",
+    "interpolation": "none"
+  },
+  "imports.faculty.send": {
+    "screen": "Faculty exam review",
+    "meaning": "Submit next round",
+    "interpolation": "none"
+  },
+  "imports.faculty.due": {
+    "screen": "Faculty exam review",
+    "meaning": "Due date",
+    "interpolation": "none"
+  },
+  "imports.faculty.whole": {
+    "screen": "Faculty exam review",
+    "meaning": "Whole exam",
+    "interpolation": "none"
+  },
+  "imports.faculty.approver": {
+    "screen": "Faculty exam review",
+    "meaning": "Final approver",
+    "interpolation": "none"
+  },
+  "imports.faculty.reviewer": {
+    "screen": "Faculty exam review",
+    "meaning": "Content reviewer",
+    "interpolation": "none"
+  },
+  "imports.faculty.scope": {
+    "screen": "Faculty exam review",
+    "meaning": "Scope",
+    "interpolation": "none"
+  },
+  "imports.faculty.all": {
+    "screen": "Faculty exam review",
+    "meaning": "All questions",
+    "interpolation": "none"
+  },
+  "imports.faculty.range": {
+    "screen": "Faculty exam review",
+    "meaning": "Question numbers (1–5, 12)",
+    "interpolation": "none"
+  },
+  "imports.faculty.add": {
+    "screen": "Faculty exam review",
+    "meaning": "Add reviewer",
+    "interpolation": "none"
+  },
+  "imports.faculty.replace": {
+    "screen": "Faculty exam review",
+    "meaning": "Replace reviewers",
+    "interpolation": "none"
+  },
+  "imports.faculty.gaps": {
+    "screen": "Faculty exam review",
+    "meaning": "Missing assignments",
+    "interpolation": "none"
+  },
+  "imports.faculty.overlap": {
+    "screen": "Faculty exam review",
+    "meaning": "Multiple reviewers",
+    "interpolation": "none"
+  },
+  "imports.faculty.conflicts": {
+    "screen": "Faculty exam review",
+    "meaning": "Author conflicts",
+    "interpolation": "none"
+  },
+  "imports.faculty.removed": {
+    "screen": "Faculty exam review",
+    "meaning": "Removed",
+    "interpolation": "none"
+  },
+  "imports.faculty.carried": {
+    "screen": "Faculty exam review",
+    "meaning": "Approvals retained",
+    "interpolation": "none"
+  },
+  "imports.faculty.needs": {
+    "screen": "Faculty exam review",
+    "meaning": "Questions to review",
+    "interpolation": "none"
+  },
+  "imports.faculty.revision": {
+    "screen": "Faculty exam review",
+    "meaning": "New revision",
+    "interpolation": "none"
+  },
+  "imports.faculty.replacement": {
+    "screen": "Faculty exam review",
+    "meaning": "Replacement",
+    "interpolation": "none"
+  },
+  "imports.faculty.added": {
+    "screen": "Faculty exam review",
+    "meaning": "Added",
+    "interpolation": "none"
+  },
+  "imports.faculty.points": {
+    "screen": "Faculty exam review",
+    "meaning": "Scoring",
+    "interpolation": "none"
+  },
+  "imports.faculty.alignment": {
+    "screen": "Faculty exam review",
+    "meaning": "Alignment",
+    "interpolation": "none"
+  },
+  "imports.faculty.material": {
+    "screen": "Faculty exam review",
+    "meaning": "Shared material changed. Check the entire section because dependencies are unknown.",
+    "interpolation": "none"
+  },
+  "imports.faculty.order": {
+    "screen": "Faculty exam review",
+    "meaning": "Order or placement changed",
+    "interpolation": "none"
+  },
+  "imports.faculty.settings": {
+    "screen": "Faculty exam review",
+    "meaning": "Section settings or material changed",
+    "interpolation": "none"
+  },
+  "imports.faculty.timing": {
+    "screen": "Faculty exam review",
+    "meaning": "Timing changed",
+    "interpolation": "none"
+  },
+  "imports.faculty.dirty": {
+    "screen": "Faculty exam review",
+    "meaning": "The saved draft differs from this copy. Submit a new round for approval.",
+    "interpolation": "none"
+  },
+  "imports.faculty.round": {
+    "screen": "Faculty exam review",
+    "meaning": "Round",
+    "interpolation": "none"
+  },
+  "imports.faculty.form": {
+    "screen": "Faculty exam review",
+    "meaning": "Form ID",
+    "interpolation": "none"
+  },
+  "imports.faculty.accepted": {
+    "screen": "Faculty exam review",
+    "meaning": "Accepted",
+    "interpolation": "none"
+  },
+  "imports.faculty.changes": {
+    "screen": "Faculty exam review",
+    "meaning": "Changes requested",
+    "interpolation": "none"
+  },
+  "imports.faculty.pending": {
+    "screen": "Faculty exam review",
+    "meaning": "Unreviewed",
+    "interpolation": "none"
+  },
+  "imports.faculty.concerns": {
+    "screen": "Faculty exam review",
+    "meaning": "Open exam concerns",
+    "interpolation": "none"
+  },
+  "imports.faculty.comments": {
+    "screen": "Faculty exam review",
+    "meaning": "Comments",
+    "interpolation": "none"
+  },
+  "imports.faculty.previous": {
+    "screen": "Faculty exam review",
+    "meaning": "Previous",
+    "interpolation": "none"
+  },
+  "imports.faculty.current": {
+    "screen": "Faculty exam review",
+    "meaning": "Current",
+    "interpolation": "none"
+  },
+  "imports.faculty.next": {
+    "screen": "Faculty exam review",
+    "meaning": "Next assignment",
+    "interpolation": "none"
+  },
+  "imports.faculty.edit": {
+    "screen": "Faculty exam review",
+    "meaning": "Open in editor",
+    "interpolation": "none"
+  },
+  "imports.faculty.reveal": {
+    "screen": "Faculty exam review",
+    "meaning": "Show key and scoring",
+    "interpolation": "none"
+  },
+  "imports.faculty.independent": {
+    "screen": "Faculty exam review",
+    "meaning": "Independent bank approval",
+    "interpolation": "none"
+  },
+  "imports.faculty.self": {
+    "screen": "Faculty exam review",
+    "meaning": "Bank self-review",
+    "interpolation": "none"
+  },
+  "imports.faculty.none": {
+    "screen": "Faculty exam review",
+    "meaning": "No bank approval",
+    "interpolation": "none"
+  },
+  "imports.faculty.evidence": {
+    "screen": "Faculty exam review",
+    "meaning": "Prior performance unavailable for this revision",
+    "interpolation": "none"
+  },
+  "imports.faculty.shuffle": {
+    "screen": "Faculty exam review",
+    "meaning": "Shuffled section. Check clues and order-dependent instructions.",
+    "interpolation": "none"
+  },
+  "imports.faculty.fixed": {
+    "screen": "Faculty exam review",
+    "meaning": "Fixed position",
+    "interpolation": "none"
+  },
+  "imports.faculty.accept": {
+    "screen": "Faculty exam review",
+    "meaning": "Accept",
+    "interpolation": "none"
+  },
+  "imports.faculty.reason": {
+    "screen": "Faculty exam review",
+    "meaning": "Comment or reason for changes",
+    "interpolation": "none"
+  },
+  "imports.faculty.links": {
+    "screen": "Faculty exam review",
+    "meaning": "Related questions (88, 90)",
+    "interpolation": "none"
+  },
+  "imports.faculty.request": {
+    "screen": "Faculty exam review",
+    "meaning": "Request changes",
+    "interpolation": "none"
+  },
+  "imports.faculty.comment": {
+    "screen": "Faculty exam review",
+    "meaning": "Add comment",
+    "interpolation": "none"
+  },
+  "imports.faculty.resolve": {
+    "screen": "Faculty exam review",
+    "meaning": "Accept resolution",
+    "interpolation": "none"
+  },
+  "imports.faculty.resolved": {
+    "screen": "Faculty exam review",
+    "meaning": "Resolved",
+    "interpolation": "none"
+  },
+  "imports.faculty.reply": {
+    "screen": "Faculty exam review",
+    "meaning": "Reply",
+    "interpolation": "none"
+  },
+  "imports.faculty.sign": {
+    "screen": "Faculty exam review",
+    "meaning": "Sign off this form",
+    "interpolation": "none"
+  },
+  "imports.faculty.signed": {
+    "screen": "Faculty exam review",
+    "meaning": "Signed",
+    "interpolation": "none"
+  },
+  "imports.faculty.print": {
+    "screen": "Faculty exam review",
+    "meaning": "Print faculty record",
+    "interpolation": "none"
+  },
+  "imports.faculty.published": {
+    "screen": "Faculty exam review",
+    "meaning": "Last publication",
+    "interpolation": "none"
+  },
+  "imports.faculty.unknown": {
+    "screen": "Faculty exam review",
+    "meaning": "Comparison unavailable",
+    "interpolation": "none"
+  },
+  "imports.faculty.same": {
+    "screen": "Faculty exam review",
+    "meaning": "No differences",
+    "interpolation": "none"
+  },
+  "imports.faculty.section": {
+    "screen": "Faculty exam review",
+    "meaning": "Section",
+    "interpolation": "none"
+  },
+  "imports.faculty.overview": {
+    "screen": "Faculty exam review",
+    "meaning": "Section overview",
+    "interpolation": "none"
+  },
+  "imports.faculty.inactive": {
+    "screen": "Faculty exam review",
+    "meaning": "Reviewer no longer eligible. Reassign before approval.",
+    "interpolation": "none"
+  },
+  "imports.faculty.seconds": {
+    "screen": "Faculty exam review",
+    "meaning": "seconds",
+    "interpolation": "none"
+  },
+  "imports.faculty.editor": {
+    "screen": "Faculty exam review",
+    "meaning": "Saved draft",
+    "interpolation": "none"
+  },
+  "imports.faculty.default": {
+    "screen": "Faculty exam review",
+    "meaning": "Use the question preview to verify scoring",
+    "interpolation": "none"
+  },
+  "imports.faculty.custom": {
+    "screen": "Faculty exam review",
+    "meaning": "Custom scoring · check responses in the preview",
+    "interpolation": "none"
+  },
+  "imports.faculty.partial": {
+    "screen": "Faculty exam review",
+    "meaning": "Partial credit",
+    "interpolation": "none"
+  },
+  "imports.faculty.all_or_nothing": {
+    "screen": "Faculty exam review",
+    "meaning": "Exact match required for credit",
+    "interpolation": "none"
   }
 }

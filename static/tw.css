@@ -2671,6 +2671,9 @@
   .max-h-56 {
     max-height: calc(var(--spacing) * 56);
   }
+  .max-h-60 {
+    max-height: calc(var(--spacing) * 60);
+  }
   .max-h-72 {
     max-height: calc(var(--spacing) * 72);
   }
@@ -2823,6 +2826,9 @@
   }
   .w-\[min\(96vw\,66rem\)\] {
     width: min(96vw, 66rem);
+  }
+  .w-\[min\(96vw\,70rem\)\] {
+    width: min(96vw, 70rem);
   }
   .w-auto {
     width: auto;
@@ -3519,6 +3525,9 @@
   }
   .border-transparent {
     border-color: transparent;
+  }
+  .border-warning {
+    border-color: var(--color-warning);
   }
   .border-warning\/30 {
     border-color: var(--color-warning);
@@ -4972,6 +4981,9 @@
     }
     .md\:grid-cols-\[9rem_minmax\(0\,1fr\)_auto\] {
       grid-template-columns: 9rem minmax(0,1fr) auto;
+    }
+    .md\:grid-cols-\[15rem_minmax\(0\,1fr\)\] {
+      grid-template-columns: 15rem minmax(0,1fr);
     }
     .md\:grid-cols-\[minmax\(0\,0\.95fr\)_minmax\(0\,0\.95fr\)_minmax\(0\,1\.15fr\)\] {
       grid-template-columns: minmax(0,0.95fr) minmax(0,0.95fr) minmax(0,1.15fr);

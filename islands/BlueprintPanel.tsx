@@ -58,8 +58,10 @@ function BlueprintPanelInner({
   const [selected, setSelected] = useState<string | null>(null);
   const active = coverage?.targets.find((t) => t.id === selected);
   const returnRow = useRef<HTMLLIElement | null>(null);
+  const [faculty, setFaculty] = useState(false);
   const [makeup, setMakeup] = useState(false);
   useEffect(() => {
+    if (location.hash === "#faculty-review") setFaculty(true);
     if (location.hash === "#makeup") setMakeup(true);
   }, []);
   const hydrated = useHydrated();
@@ -133,6 +135,33 @@ function BlueprintPanelInner({
             {i18n.t("imports.blueprint.description")}
           </p>
         </div>
+        {bank && !adaptive && !readOnly && (
+          <>
+            <Button
+              type="button"
+              size="sm"
+              disabled={
+                !hydrated ||
+                bank.disabled ||
+                !bank.parts.some((p) => p.placements.some((x) => "itemId" in x))
+              }
+              onClick={() => setFaculty(true)}
+            >
+              {i18n.t("imports.faculty.open")}
+            </Button>
+            {faculty && (
+              <DeferredFaculty
+                bank={bank}
+                assessmentId={resourceId}
+                onClose={() => {
+                  setFaculty(false);
+                  if (location.hash === "#faculty-review")
+                    history.replaceState(null, "", location.pathname + location.search);
+                }}
+              />
+            )}
+          </>
+        )}
         {bank && !adaptive && !readOnly && !editing && savedBlueprint._tag === "Defined" && (
           <>
             <Button
@@ -402,6 +431,26 @@ function DeferredMakeup(props: {
   const i18n = useI18n();
   const { state, retry } = useRetryableModule(props.assessmentId, loadMakeup);
   if (state._tag === "Loading") return <progress aria-label={i18n.t("imports.makeup.open")} />;
+  if (state._tag === "Failed")
+    return (
+      <Button type="button" onClick={retry}>
+        {i18n.t("imports.retry")}
+      </Button>
+    );
+  const Panel = state.value;
+  return <Panel {...props} />;
+}
+async function loadFaculty() {
+  return (await import("./assessment_builder/FacultyReview.tsx")).default;
+}
+function DeferredFaculty(props: {
+  bank: BlueprintBankContext;
+  assessmentId: string;
+  onClose: () => void;
+}) {
+  const i18n = useI18n();
+  const { state, retry } = useRetryableModule(props.assessmentId, loadFaculty);
+  if (state._tag === "Loading") return <progress aria-label={i18n.t("imports.faculty.open")} />;
   if (state._tag === "Failed")
     return (
       <Button type="button" onClick={retry}>

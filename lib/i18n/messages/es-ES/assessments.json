@@ -665,5 +665,7 @@
   "list.actions.publish.reviewWarnings": "Revisa y acepta las advertencias de la exportación actual antes de volver a publicar.",
   "list.actions.publish.packageUnavailable": "El servicio de entrega no pudo obtener el paquete de la evaluación. Pide a un administrador del espacio que revise la conexión.",
   "list.actions.publish.notFound": "Esta evaluación ya no está disponible. Vuelve a Evaluaciones y elige una evaluación existente.",
-  "list.actions.publish.connectionFailed": "QFlow no pudo conectarse para publicar esta evaluación. Comprueba tu conexión y vuelve a intentarlo."
+  "list.actions.publish.connectionFailed": "QFlow no pudo conectarse para publicar esta evaluación. Comprueba tu conexión y vuelve a intentarlo.",
+  "assessments.faculty.signed": "Aprobación del profesorado completada",
+  "assessments.faculty.required": "Se requiere aprobación del profesorado para publicar"
 }

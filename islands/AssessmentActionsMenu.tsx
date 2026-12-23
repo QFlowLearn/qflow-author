@@ -1,3 +1,4 @@
+import { reviewHref } from "../lib/exam_review.ts";
 import { reportUiError } from "../lib/client/ui_event.ts";
 import { useEffect, useRef, useState } from "preact/hooks";
 import Button from "../components/ui/Button.tsx";
@@ -171,6 +172,10 @@ function AssessmentActionsMenuInner({
       });
       if (result._tag === "Cancelled") return;
       if (result._tag === "Failed") {
+        if (result.payload.error === "ExamReviewRequired") {
+          location.assign(reviewHref(assessmentId));
+          return;
+        }
         alert(formatDeliveryPublishError(i18n, result.payload, result.reason));
         return;
       }

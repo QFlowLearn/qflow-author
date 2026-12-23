@@ -1,3 +1,4 @@
+import { reviewHref } from "../../lib/exam_review.ts";
 import { useEffect, useRef, useState } from "preact/hooks";
 
 import type { AssessmentExportSelection } from "../../lib/client/assessment_export_workflow.ts";
@@ -177,6 +178,10 @@ export function useCanvasPublish(input: Input) {
         { signal: lease.signal },
       );
       if (lease.signal.aborted) return;
+      if (!result.ok && result.error.code === "ExamReviewRequired") {
+        location.assign(reviewHref(input.assessmentId));
+        return;
+      }
       if (result.ok) recordPublish(setPublishesState, result.value);
       setPublishState(
         result.ok
@@ -205,6 +210,10 @@ export function useCanvasPublish(input: Input) {
         signal: lease.signal,
       });
       if (lease.signal.aborted) return;
+      if (!result.ok && result.error.code === "ExamReviewRequired") {
+        location.assign(reviewHref(input.assessmentId));
+        return;
+      }
       if (result.ok) recordPublish(setPublishesState, result.value);
       setPublishState(
         result.ok

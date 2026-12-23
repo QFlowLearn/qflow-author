@@ -618,5 +618,6 @@
   "items.organization.report.source": "Según correspondencias de origen",
   "items.organization.report.automatic": "Asignados automáticamente",
   "items.organization.report.preserved": "Temas existentes conservados",
-  "items.organization.report.noTopics": "Esta ejecución no tiene resultados de temas aplicados."
+  "items.organization.report.noTopics": "Esta ejecución no tiene resultados de temas aplicados.",
+  "items.reviews.exams": "Revisiones de exámenes"
 }

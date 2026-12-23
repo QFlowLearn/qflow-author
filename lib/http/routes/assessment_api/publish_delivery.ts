@@ -1,3 +1,8 @@
+import {
+  publicationReview,
+  bindSignedExport,
+  reviewRequired,
+} from "../../../services/exam_review_publication.ts";
 import { defineHttpRoute } from "../../route.ts";
 import { safeErrorSummary } from "../../../error_summary.ts";
 import {
@@ -55,6 +60,8 @@ export const publishDeliveryApiRoute = defineHttpRoute("/api/assessments/:id/pub
     if (!parsedApproval.ok) return json(parsedApproval.body, 400);
     const assessment = await getAssessment(auth, ctx.params.id);
     if (!assessment) return json({ error: "not_found", message: "Assessment not found." }, 404);
+    const gate = await publicationReview(auth, assessment);
+    if (gate.status === "required") return reviewRequired(assessment.id);
     const capability = await getDeliveryPublishCapability(auth.tenantId);
     if (!capability.enabled) {
       return json(
@@ -152,6 +159,8 @@ export const publishDeliveryApiRoute = defineHttpRoute("/api/assessments/:id/pub
         request: proposedRequest,
         now,
       });
+      if (!(await bindSignedExport(auth, gate, attempt.exportReceiptId)))
+        return reviewRequired(assessment.id);
       const claim = await claimDeliveryPublishAttempt(auth, assessment.id, attempt.id);
       if (claim._tag === "Published") return deliveryPublishSuccess(claim.attempt);
       if (claim._tag === "Busy") {

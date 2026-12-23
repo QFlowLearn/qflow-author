@@ -1,3 +1,10 @@
+import { getAssessment } from "../../../services/assessment_records.ts";
+import { findCanvasPublishAttempt } from "../../../lms/canvas_publish_store.ts";
+import {
+  publicationReview,
+  bindSignedExport,
+  reviewRequired,
+} from "../../../services/exam_review_publication.ts";
 import { defineHttpRoute } from "../../route.ts";
 
 import { parseCanvasPublishId } from "../../../lms/canvas_publish_contract.ts";
@@ -17,6 +24,16 @@ export const canvasPublishResumeApiRoute = defineHttpRoute(
           { error: "CanvasPublishIdInvalid", message: "The Canvas publish ID is invalid." },
           { status: 400 },
         );
+      }
+      const auth = requireAuthContext(ctx.state);
+      const assessment = await getAssessment(auth, ctx.params.id);
+      if (!assessment) return new Response(null, { status: 404 });
+      const gate = await publicationReview(auth, assessment);
+      if (gate.status === "required") return reviewRequired(assessment.id);
+      if (gate.status === "signed") {
+        const found = await findCanvasPublishAttempt(auth, assessment.id, publishId, ctx);
+        if (!found.ok || !(await bindSignedExport(auth, gate, found.attempt.exportReceiptId)))
+          return reviewRequired(assessment.id);
       }
       const result = await advanceCanvasPublish(
         requireAuthContext(ctx.state),

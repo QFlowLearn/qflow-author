@@ -1,3 +1,4 @@
+import { reviewHref } from "../lib/exam_review.ts";
 import { uiEvent } from "../lib/client/ui_event.ts";
 import { createPrintRepairAction } from "./assessment_builder/print_repair.ts";
 import { useRecentAssessments } from "../lib/client/use_recent_assessments.ts";
@@ -586,6 +587,15 @@ function AssessmentBuilderInner(props: AssessmentBuilderProps) {
       }
     >
       <AssessmentContentFindings findings={contentFindings} />
+      {!a.adaptivePlan && a.facultyStatus && a.facultyStatus !== "optional" && (
+        <aside class="mb-4 border-b border-base-300 py-3" role="status">
+          <a class="font-medium underline" href={reviewHref(a.id)}>
+            {a.facultyStatus === "signed"
+              ? i18n.t("assessments.faculty.signed")
+              : i18n.t("assessments.faculty.required")}
+          </a>
+        </aside>
+      )}
       {props.activeTool === ASSESSMENT_TOOL_IDS.plan && (
         <AssessmentToolPanel
           activeTool={props.activeTool}

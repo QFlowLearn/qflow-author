@@ -478,3 +478,28 @@ export const assessmentMakeups = pgTable("assessment_makeups", {
     .notNull()
     .default([]),
 });
+
+export const examReviews = pgTable(
+  "exam_reviews",
+  {
+    assessmentId: uuid("assessment_id")
+      .primaryKey()
+      .references(() => assessments.id, { onDelete: "cascade" }),
+    tenantId: uuid("tenant_id")
+      .notNull()
+      .references(() => tenants.id, { onDelete: "cascade" }),
+    participants: uuid("participants").array().notNull(),
+    document: jsonb("document").$type<import("../exam_review.ts").ReviewHistory>().notNull(),
+  },
+  (t) => [index("exam_reviews_tenant").on(t.tenantId)],
+);
+export const examReviewExports = pgTable("exam_review_exports", {
+  receiptId: text("receipt_id")
+    .primaryKey()
+    .references(() => assessmentExportReceipts.id, { onDelete: "cascade" }),
+  assessmentId: uuid("assessment_id")
+    .notNull()
+    .references(() => examReviews.assessmentId, { onDelete: "cascade" }),
+  roundNumber: integer("round_number").notNull(),
+  formId: text("form_id").notNull(),
+});

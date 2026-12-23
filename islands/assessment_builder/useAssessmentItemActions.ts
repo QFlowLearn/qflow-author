@@ -1,3 +1,4 @@
+import { reviewHref } from "../../lib/exam_review.ts";
 import { labelForTypeId } from "../../lib/types/registry.ts";
 import { useAssessmentPlacementRecovery } from "../../components/assessment_builder/useAssessmentPlacementRecovery.ts";
 import type {
@@ -446,6 +447,10 @@ export function useAssessmentItemActions(options: Options) {
       });
       if (result._tag === "Cancelled") return;
       if (result._tag === "Failed") {
+        if (result.payload.error === "ExamReviewRequired") {
+          location.assign(reviewHref(assessmentId));
+          return;
+        }
         alert(formatDeliveryPublishError(i18n, result.payload, result.reason));
         return;
       }

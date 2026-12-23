@@ -618,5 +618,6 @@
   "items.organization.report.source": "Från källmappningar",
   "items.organization.report.automatic": "Automatiskt tilldelade",
   "items.organization.report.preserved": "Befintliga ämnesområden behållna",
-  "items.organization.report.noTopics": "Körningen har inga tillämpade ämnesområden."
+  "items.organization.report.noTopics": "Körningen har inga tillämpade ämnesområden.",
+  "items.reviews.exams": "Provgranskningar"
 }

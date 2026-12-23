@@ -618,5 +618,6 @@
   "items.organization.report.source": "From source mappings",
   "items.organization.report.automatic": "Automatically assigned",
   "items.organization.report.preserved": "Existing topics kept",
-  "items.organization.report.noTopics": "This run has no applied topic results."
+  "items.organization.report.noTopics": "This run has no applied topic results.",
+  "items.reviews.exams": "Exam reviews"
 }

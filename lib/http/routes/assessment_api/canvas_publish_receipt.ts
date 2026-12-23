@@ -1,3 +1,4 @@
+import { reviewReceiptHeaders } from "../../../services/exam_review_publication.ts";
 import { defineHttpRoute } from "../../route.ts";
 
 import { attachmentContentDisposition } from "../../attachment_content_disposition.ts";
@@ -28,6 +29,7 @@ export const canvasPublishReceiptApiRoute = defineHttpRoute(
           "content-type": "application/json; charset=utf-8",
           "content-disposition": attachmentContentDisposition(`canvas-publish-${publishId}.json`),
           "cache-control": "private, immutable",
+          ...(await reviewReceiptHeaders(ctx.params.id, found.attempt.exportReceiptId)),
         },
       });
     },

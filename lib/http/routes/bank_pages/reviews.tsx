@@ -1,3 +1,5 @@
+import { queueReviews } from "../../../services/exam_review.ts";
+import { reviewHref } from "../../../exam_review.ts";
 import { defineHttpRoute, type HttpHandler } from "../../route.ts";
 import { requireAuthContext } from "../../../tenants.ts";
 import {
@@ -24,6 +26,10 @@ const methods = {
     }
     if (!queue) return new Response(ctx.state.i18n.t("items.reviews.forbidden"), { status: 403 });
     const i18n = ctx.state.i18n;
+    const exams =
+      query.view === "assigned" && !query.before
+        ? await queueReviews(requireAuthContext(ctx.state))
+        : [];
     return ctx.render(
       <section class="space-y-5">
         <h1 class="text-2xl font-semibold">{i18n.t("items.reviews.title")}</h1>
@@ -45,7 +51,21 @@ const methods = {
             </Button>
           ))}
         </nav>
-        {queue.rows.length === 0 && <p>{i18n.t("items.reviews.empty")}</p>}
+        {exams.length > 0 && (
+          <section>
+            <h2 class="font-semibold">{i18n.t("items.reviews.exams")}</h2>
+            <ul>
+              {exams.map((exam) => (
+                <li key={exam.id}>
+                  <Button variant="text" href={reviewHref(exam.id)}>
+                    {exam.title} · {exam.due}
+                  </Button>
+                </li>
+              ))}
+            </ul>
+          </section>
+        )}
+        {exams.length === 0 && queue.rows.length === 0 && <p>{i18n.t("items.reviews.empty")}</p>}
         <ul class="divide-y divide-base-300">
           {queue.rows.map((row) => (
             <li class="py-4" key={row.id}>

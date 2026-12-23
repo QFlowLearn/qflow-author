@@ -1,3 +1,4 @@
+import { reviewReceiptHeaders } from "../../../services/exam_review_publication.ts";
 import { defineHttpRoute } from "../../route.ts";
 
 import { attachmentContentDisposition } from "../../attachment_content_disposition.ts";
@@ -38,6 +39,7 @@ export const receiptApiRoute = defineHttpRoute("/api/assessments/:id/receipts/:r
           `assessment-${ctx.params.id}-export-receipt.json`,
         ),
         "cache-control": "private, immutable",
+        ...(await reviewReceiptHeaders(ctx.params.id, parsedReceiptId.receiptId)),
       },
     });
   },
