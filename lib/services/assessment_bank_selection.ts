@@ -1,10 +1,11 @@
 import { reserveAssessmentPositions } from "./assessment_insertion.ts";
 import { and, eq, inArray, sql } from "drizzle-orm";
-import { db } from "../db.ts";
+import { db, type QflowDatabaseTransaction } from "../db.ts";
 import { assessmentParts, assessmentPlacements, assessments, questions } from "../db/schema.ts";
 import type { RequestContext } from "../tenants.ts";
 import type {
   BankSelectionResult,
+  BankSelectedQuestion,
   ParsedBankSelectionCommand,
 } from "../assessment_bank_selection.ts";
 import { parseValidPersistedDraft } from "../persisted_draft.ts";
@@ -132,29 +133,16 @@ export async function appendBankSelection(
         if (failure) return { ok: false, code: failure } as const;
       }
       if (pending.length) {
-        const position = await reserveAssessmentPositions(
-          tx,
-          command.partId,
-          pending.length,
-          command.beforePlacementId,
-        );
-        if (position === null) return { ok: false, code: "conflict" } as const;
-        await tx.insert(assessmentPlacements).values(
-          pending.map((item, index) => ({
-            id: item.placementId,
-            assessmentPartId: command.partId,
-            questionId: item.itemId,
-            pinnedRevision: item.revision,
-            position: position + index,
-          })),
-        );
-        await tx
-          .update(assessments)
-          .set({
-            targetCount: sql`coalesce(${assessments.targetCount}, 0) + ${pending.length}`,
-            updatedAt: sql`now()`,
-          })
-          .where(eq(assessments.id, assessmentId));
+        if (
+          !(await insertBankRevisions(
+            tx,
+            assessmentId,
+            command.partId,
+            pending,
+            command.beforePlacementId,
+          ))
+        )
+          return { ok: false, code: "conflict" } as const;
       }
       return { ok: true, value: { partId: command.partId, items } } as const;
     });
@@ -162,4 +150,35 @@ export async function appendBankSelection(
     console.error("Bank selection append failed", safeErrorSummary(cause));
     return { ok: false, code: "storage_failed" };
   }
+}
+
+/** Caller validates membership, permissions and exact revisions in this transaction. */
+export async function insertBankRevisions(
+  tx: QflowDatabaseTransaction,
+  assessmentId: string,
+  partId: string,
+  pending: readonly BankSelectedQuestion[],
+  beforePlacementId?: string,
+  blueprintTargetId?: string,
+) {
+  const position = await reserveAssessmentPositions(tx, partId, pending.length, beforePlacementId);
+  if (position === null) return false;
+  await tx.insert(assessmentPlacements).values(
+    pending.map((item, index) => ({
+      id: item.placementId,
+      assessmentPartId: partId,
+      questionId: item.itemId,
+      pinnedRevision: item.revision,
+      blueprintTargetId,
+      position: position + index,
+    })),
+  );
+  await tx
+    .update(assessments)
+    .set({
+      targetCount: sql`coalesce(${assessments.targetCount}, 0) + ${pending.length}`,
+      updatedAt: sql`now()`,
+    })
+    .where(eq(assessments.id, assessmentId));
+  return true;
 }

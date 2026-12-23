@@ -17773,5 +17773,145 @@
     "screen": "assessment publication and hosted delivery",
     "meaning": "The publication request could not connect; check the connection before retrying.",
     "interpolation": "none"
+  },
+  "imports.blueprint.find": {
+    "screen": "Assessment blueprint bank selection",
+    "meaning": "Find bank questions",
+    "interpolation": "none"
+  },
+  "imports.blueprint.pool": {
+    "screen": "Assessment blueprint bank selection",
+    "meaning": "Adaptive pools do not guarantee target counts on each exam.",
+    "interpolation": "none"
+  },
+  "imports.blueprint.exceptions": {
+    "screen": "Assessment blueprint bank selection",
+    "meaning": "Unassigned {unassigned, number} · Invalid target {invalid, number} · Wrong type {wrong, number}",
+    "interpolation": "unassigned,invalid,wrong"
+  },
+  "imports.blueprint.remaining": {
+    "screen": "Assessment blueprint bank selection",
+    "meaning": "Still needed · {count, number}",
+    "interpolation": "count"
+  },
+  "imports.blueprint.surplus": {
+    "screen": "Assessment blueprint bank selection",
+    "meaning": "Surplus · {count, number}",
+    "interpolation": "count"
+  },
+  "imports.blueprint.placements": {
+    "screen": "Assessment blueprint bank selection",
+    "meaning": "Matching questions ({count, number})",
+    "interpolation": "count"
+  },
+  "imports.blueprint.replace": {
+    "screen": "Assessment blueprint bank selection",
+    "meaning": "Replace question",
+    "interpolation": "none"
+  },
+  "imports.blueprint.before": {
+    "screen": "Assessment blueprint bank selection",
+    "meaning": "Insert before",
+    "interpolation": "none"
+  },
+  "imports.blueprint.content": {
+    "screen": "Assessment blueprint bank selection",
+    "meaning": "Content",
+    "interpolation": "none"
+  },
+  "imports.blueprint.end": {
+    "screen": "Assessment blueprint bank selection",
+    "meaning": "Add at end",
+    "interpolation": "none"
+  },
+  "imports.blueprint.verified": {
+    "screen": "Assessment blueprint bank selection",
+    "meaning": "Previously confirmed for this target",
+    "interpolation": "none"
+  },
+  "imports.blueprint.review": {
+    "screen": "Assessment blueprint bank selection",
+    "meaning": "Review required · Outcome, cognitive demand and difficulty unverified",
+    "interpolation": "none"
+  },
+  "imports.blueprint.duplicate": {
+    "screen": "Assessment blueprint bank selection",
+    "meaning": "Already on this exam",
+    "interpolation": "none"
+  },
+  "imports.blueprint.incompatible": {
+    "screen": "Assessment blueprint bank selection",
+    "meaning": "Incompatible question type",
+    "interpolation": "none"
+  },
+  "imports.blueprint.unknownPoints": {
+    "screen": "Assessment blueprint bank selection",
+    "meaning": "Unknown",
+    "interpolation": "none"
+  },
+  "imports.blueprint.cancelBank": {
+    "screen": "Assessment blueprint bank selection",
+    "meaning": "Cancel",
+    "interpolation": "none"
+  },
+  "imports.blueprint.bankFailed": {
+    "screen": "Assessment blueprint bank selection",
+    "meaning": "Could not complete the request. Check the plan and bank access.",
+    "interpolation": "none"
+  },
+  "imports.blueprint.search": {
+    "screen": "Assessment blueprint bank selection",
+    "meaning": "Search",
+    "interpolation": "none"
+  },
+  "imports.blueprint.empty": {
+    "screen": "Assessment blueprint bank selection",
+    "meaning": "No revisions found. Try another search.",
+    "interpolation": "none"
+  },
+  "imports.blueprint.preview": {
+    "screen": "Assessment blueprint bank selection",
+    "meaning": "Preview",
+    "interpolation": "none"
+  },
+  "imports.blueprint.previous": {
+    "screen": "Assessment blueprint bank selection",
+    "meaning": "Previous",
+    "interpolation": "none"
+  },
+  "imports.blueprint.next": {
+    "screen": "Assessment blueprint bank selection",
+    "meaning": "Next",
+    "interpolation": "none"
+  },
+  "imports.blueprint.backBank": {
+    "screen": "Assessment blueprint bank selection",
+    "meaning": "Back to results",
+    "interpolation": "none"
+  },
+  "imports.blueprint.destination": {
+    "screen": "Assessment blueprint bank selection",
+    "meaning": "Choose where to place this question",
+    "interpolation": "none"
+  },
+  "imports.blueprint.points": {
+    "screen": "Assessment blueprint bank selection",
+    "meaning": "Total points",
+    "interpolation": "none"
+  },
+  "imports.blueprint.pin": {
+    "screen": "Assessment blueprint bank selection",
+    "meaning": "This placement will use the selected revision and stop following updates.",
+    "interpolation": "none"
+  },
+  "imports.blueprint.confirm": {
+    "screen": "Assessment blueprint bank selection",
+    "meaning": "I confirm this revision meets the target {target}.",
+    "interpolation": "target"
+  },
+  "imports.blueprint.addBank": {
+    "screen": "Assessment blueprint bank selection",
+    "meaning": "Add question",
+    "interpolation": "none"
   }
 }

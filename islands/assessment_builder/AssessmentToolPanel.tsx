@@ -1,3 +1,4 @@
+import type { BlueprintBankContext } from "./BankQuestionChooser.tsx";
 import Button from "../../components/ui/Button.tsx";
 import type {
   AssessmentBlueprint,
@@ -14,6 +15,8 @@ type PlanToolProps = {
   readonly activeTool: typeof ASSESSMENT_TOOL_IDS.plan;
   readonly assessmentId: string;
   readonly blueprint: AssessmentBlueprint;
+  readonly bank: BlueprintBankContext;
+  readonly adaptive: boolean;
   readonly coverage?: AssessmentBlueprintCoverage;
   readonly onBlueprintSaved: (blueprint: AssessmentBlueprint) => void;
   readonly payload: I18nPayload;
@@ -82,6 +85,8 @@ function DeferredAssessmentPlan(props: PlanToolProps) {
         resourceId={props.assessmentId}
         initialBlueprint={props.blueprint}
         coverage={props.coverage}
+        bank={props.bank}
+        adaptive={props.adaptive}
         onSaved={props.onBlueprintSaved}
         payload={props.payload}
       />

@@ -1,3 +1,5 @@
+import { blueprintBank } from "../lib/services/blueprint_bank.ts";
+import { testAssessmentBlueprint } from "./assessment_blueprint_fixture.ts";
 import { expect, test as testCase } from "vitest";
 
 import * as _fs from "node:fs/promises";
@@ -40,7 +42,11 @@ testCase(
           definition: enrichmentDefinitionFixture(),
         });
         if (!created.ok) expect.unreachable("Expected created.ok");
-        const assessment = await createAssessmentDraft(ctx);
+        const assessment = await createAssessmentDraft(ctx, {
+          blueprint: testAssessmentBlueprint([
+            { id: "target", count: 100, questionType: "single_select" },
+          ]),
+        });
         try {
           const ids = await addEnrichmentQuestions(ctx, 285);
           for (const [level, start, end] of [
@@ -92,6 +98,25 @@ testCase(
           assertQuestionOnlyAssessmentFixture(saved);
           if (!saved.adaptivePlan) expect.unreachable("Expected saved.adaptivePlan");
           expect(saved.targetCount).toStrictEqual(100);
+          // Membership in a pool cannot be counted as a guaranteed delivered question.
+          expect(
+            await blueprintBank(ctx, assessment.id, {
+              action: "search",
+              targetId: "target",
+              page: 0,
+              query: "",
+            }),
+          ).toEqual({ status: 409 });
+          expect(
+            await blueprintBank(ctx, assessment.id, {
+              action: "place",
+              targetId: "target",
+              confirmed: true,
+              revision: 1,
+              itemId: ids[0],
+              destination: { partId: saved.parts[0].id },
+            }),
+          ).toEqual({ status: 409 });
           const resolved = await loadAssessmentItemExports(
             db,
             ctx,

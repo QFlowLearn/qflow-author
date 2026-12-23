@@ -2346,6 +2346,9 @@
   .m-0 {
     margin: 0px;
   }
+  .m-auto {
+    margin: auto;
+  }
   .-mx-4 {
     margin-inline: calc(var(--spacing) * -4);
   }
@@ -2677,6 +2680,9 @@
   .max-h-\[68vh\] {
     max-height: 68vh;
   }
+  .max-h-\[90dvh\] {
+    max-height: 90dvh;
+  }
   .max-h-\[calc\(100dvh-1\.5rem\)\] {
     max-height: calc(100dvh - 1.5rem);
   }
@@ -2805,6 +2811,9 @@
   }
   .w-\[min\(90vw\,34rem\)\] {
     width: min(90vw, 34rem);
+  }
+  .w-\[min\(95vw\,48rem\)\] {
+    width: min(95vw, 48rem);
   }
   .w-auto {
     width: auto;
@@ -3088,9 +3097,6 @@
   }
   .place-items-center {
     place-items: center;
-  }
-  .content-center {
-    align-content: center;
   }
   .items-baseline {
     align-items: baseline;
@@ -4517,6 +4523,12 @@
     color: var(--color-base-content);
     @supports (color: color-mix(in lab, red, red)) {
       color: color-mix(in oklab, var(--color-base-content) 70%, transparent);
+    }
+  }
+  .backdrop\:bg-black\/40::backdrop {
+    background-color: color-mix(in srgb, #000 40%, transparent);
+    @supports (color: color-mix(in lab, red, red)) {
+      background-color: color-mix(in oklab, var(--color-black) 40%, transparent);
     }
   }
   .after\:absolute::after {

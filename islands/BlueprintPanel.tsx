@@ -1,3 +1,8 @@
+import {
+  BlueprintBankChooser,
+  type BlueprintBankContext,
+  targetLabel,
+} from "./assessment_builder/BankQuestionChooser.tsx";
 import { uiEvent } from "../lib/client/ui_event.ts";
 import { useHydrated } from "../lib/client/use_hydrated.ts";
 import { useEffect, useRef, useState } from "preact/hooks";
@@ -20,6 +25,8 @@ type Props = {
   readonly resource: "assessment" | "conversion";
   readonly resourceId: string;
   readonly initialBlueprint: AssessmentBlueprint;
+  readonly bank?: BlueprintBankContext;
+  readonly adaptive?: boolean;
   readonly coverage?: AssessmentBlueprintCoverage;
   readonly allowedQuestionTypes?: readonly QuestionTypeId[];
   readonly readOnly?: boolean;
@@ -41,10 +48,15 @@ function BlueprintPanelInner({
   resourceId,
   initialBlueprint,
   coverage,
+  bank,
+  adaptive,
   allowedQuestionTypes = QUESTION_TYPE_IDS,
   readOnly = false,
   onSaved,
 }: Omit<Props, "payload">) {
+  const [selected, setSelected] = useState<string | null>(null);
+  const active = coverage?.targets.find((t) => t.id === selected);
+  const returnRow = useRef<HTMLLIElement | null>(null);
   const hydrated = useHydrated();
   const i18n = useI18n();
   const [savedBlueprint, setSavedBlueprint] = useState(initialBlueprint);
@@ -164,6 +176,30 @@ function BlueprintPanelInner({
               {i18n.t("imports.blueprint.complete")}
             </div>
           )}
+          {adaptive && <p role="status">{i18n.t("imports.blueprint.pool")}</p>}
+          {coverage &&
+            coverage.unassigned + coverage.unknownTarget + coverage.incompatibleQuestionType >
+              0 && (
+              <p>
+                {i18n.t("imports.blueprint.exceptions", {
+                  unassigned: coverage.unassigned,
+                  invalid: coverage.unknownTarget,
+                  wrong: coverage.incompatibleQuestionType,
+                })}
+              </p>
+            )}
+          {active && bank && (
+            <BlueprintBankChooser
+              assessmentId={resourceId}
+              blueprint={savedBlueprint}
+              target={active}
+              bank={bank}
+              onClose={(saved) => {
+                setSelected(null);
+                if (saved) returnRow.current?.focus();
+              }}
+            />
+          )}
           <ul class="divide-y divide-base-200 rounded-lg border border-base-300 text-sm">
             {savedBlueprint.targets.map((target) => {
               const targetCoverage = coverage?.targets.find((entry) => entry.id === target.id);
@@ -171,7 +207,11 @@ function BlueprintPanelInner({
                 (entry) => entry.id === target.outcomeId,
               );
               return (
-                <li key={target.id} class="flex flex-wrap items-center justify-between gap-2 p-3">
+                <li
+                  key={target.id}
+                  tabIndex={-1}
+                  class="flex flex-wrap items-center justify-between gap-2 p-3"
+                >
                   <span>
                     <span class="font-medium">
                       {outcome?.title ?? i18n.t("imports.blueprint.unknownOutcome")}
@@ -197,6 +237,56 @@ function BlueprintPanelInner({
                         })
                       : i18n.formatNumber(target.count)}
                   </span>
+                  {targetCoverage && bank && (
+                    <div class="flex w-full flex-wrap items-center justify-between gap-2">
+                      <details>
+                        <summary class="cursor-pointer">
+                          {i18n.t("imports.blueprint.placements", { count: targetCoverage.actual })}
+                        </summary>
+                        <ul>
+                          {bank.parts.flatMap((part) =>
+                            part.placements.map((p, index) => {
+                              const meta = bank.itemMeta[p.id];
+                              return meta?.blueprintTargetId === target.id &&
+                                meta.questionTypeId === target.questionType ? (
+                                <li key={p.id}>
+                                  {part.title} · {index + 1}. {meta.title}
+                                </li>
+                              ) : null;
+                            }),
+                          )}
+                        </ul>
+                      </details>
+                      {targetCoverage.excess > 0 && (
+                        <span>
+                          {i18n.t("imports.blueprint.surplus", { count: targetCoverage.excess })}
+                        </span>
+                      )}
+                      {targetCoverage.remaining > 0 && !readOnly && (
+                        <div class="flex flex-wrap items-center gap-3">
+                          {i18n.t("imports.blueprint.remaining", {
+                            count: targetCoverage.remaining,
+                          })}
+                          <Button
+                            size="sm"
+                            type="button"
+                            disabled={bank.disabled}
+                            aria-label={
+                              i18n.t("imports.blueprint.find") +
+                              " · " +
+                              targetLabel(i18n, targetCoverage)
+                            }
+                            onClick={(event) => {
+                              returnRow.current = event.currentTarget.closest("li");
+                              setSelected(target.id);
+                            }}
+                          >
+                            {i18n.t("imports.blueprint.find")}
+                          </Button>
+                        </div>
+                      )}
+                    </div>
+                  )}
                 </li>
               );
             })}

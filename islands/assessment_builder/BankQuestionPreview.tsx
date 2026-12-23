@@ -22,6 +22,7 @@ export default function BankQuestionPreview(
   props: BankPreviewContext & {
     readonly itemId: string;
     readonly revision: number;
+    readonly onReady?: (ready: boolean) => void;
     readonly scoreLabel?: string;
     readonly onScored?: (state: QtiAttemptStateV1) => void;
   },
@@ -53,6 +54,8 @@ export default function BankQuestionPreview(
     load().catch(reportUiError);
     return () => controller.abort();
   }, [props.itemId, props.revision, attempt]);
+  const { onReady } = props;
+  useEffect(() => onReady?.(state.kind === "ready"), [onReady, state.kind]);
   if (state.kind === "loading") {
     return <p role="status">{i18n.t("assessments.builder.library.previewLoading")}</p>;
   }

@@ -163,10 +163,10 @@ function AssessmentBuilderInner(props: AssessmentBuilderProps) {
   const [blueprint, setBlueprint] = useState(a.blueprint);
   const blueprintCoverage = useMemo(
     () =>
-      blueprint._tag === "Defined"
+      !a.adaptivePlan && blueprint._tag === "Defined"
         ? assessBlueprintCoverage(blueprint, assessmentBlueprintAlignments(parts, itemMeta))
         : undefined,
-    [blueprint, itemMeta, parts],
+    [a.adaptivePlan, blueprint, itemMeta, parts],
   );
   const deliveryPublishAvailable =
     props.activeTool === ASSESSMENT_TOOL_IDS.export && props.deliveryCapability.enabled;
@@ -592,6 +592,53 @@ function AssessmentBuilderInner(props: AssessmentBuilderProps) {
           assessmentId={a.id}
           blueprint={blueprint}
           coverage={blueprintCoverage}
+          adaptive={Boolean(a.adaptivePlan)}
+          bank={{
+            parts,
+            itemMeta,
+            payload: props.payload,
+            playerCatalog: props.playerCatalog,
+            disabled: authoringState._tag !== "Idle" || actionBusy !== null || adaptiveSetupOpen,
+            onSaved: ({ selection, targetId, destination }) => {
+              const [item] = selection.items;
+              const placement = {
+                id: item.placementId,
+                itemId: item.itemId,
+                snapshotRev: item.revision,
+                blueprintTargetId: targetId,
+              };
+              setItemMeta((current) => ({
+                ...current,
+                [placement.id]: itemMetaFromDraft(
+                  placement.id,
+                  item.itemId,
+                  item.revision,
+                  item.draft,
+                  { blueprint, blueprintTargetId: targetId },
+                ),
+              }));
+              setParts((current) =>
+                current.map((part) =>
+                  part.id !== selection.partId
+                    ? part
+                    : {
+                        ...part,
+                        placements: destination.replaceId
+                          ? part.placements.map((p) =>
+                              p.id === destination.replaceId && "itemId" in p
+                                ? { ...p, ...placement }
+                                : p,
+                            )
+                          : insertAssessmentPlacements(
+                              part.placements,
+                              [placement],
+                              destination.beforePlacementId,
+                            ),
+                      },
+                ),
+              );
+            },
+          }}
           payload={props.payload}
           onBlueprintSaved={(savedBlueprint) => {
             setBlueprint(savedBlueprint);

@@ -430,3 +430,64 @@ function parseBlueprintPositiveInteger(value: unknown, message: string): number 
 function blueprintParseFailure(message: string): never {
   throw new AssessmentBlueprintParseError(message);
 }
+
+/** Only a placement counted toward a surplus can be exchanged. */
+export function isBlueprintSurplus(
+  coverage: AssessmentBlueprintCoverage,
+  question: BlueprintQuestionAlignment,
+) {
+  return coverage.targets.some(
+    (target) =>
+      target.id === question.blueprintTargetId &&
+      target.questionType === question.questionType &&
+      target.excess > 0,
+  );
+}
+
+export type BlueprintPlacement = BlueprintQuestionAlignment & {
+  readonly id: string;
+  readonly itemId: string;
+  readonly points: number | null;
+};
+
+/** Unknown maxima stay unknown. Dropping the only unknown can make the new total measurable. */
+function placementTotals(
+  blueprint: DefinedAssessmentBlueprint,
+  placements: readonly BlueprintPlacement[],
+) {
+  return {
+    coverage: assessBlueprintCoverage(blueprint, placements),
+    count: placements.length,
+    points: placements.reduce<number | null>(
+      (sum, p) => (sum === null || p.points === null ? null : sum + p.points),
+      0,
+    ),
+  };
+}
+
+/** Shared by the interactive preview and the transaction that applies the change. */
+export function previewBlueprintPlacement(
+  blueprint: DefinedAssessmentBlueprint,
+  placements: readonly BlueprintPlacement[],
+  candidate: BlueprintPlacement,
+  replaceId?: string,
+) {
+  const before = placementTotals(blueprint, placements);
+  const target = before.coverage.targets.find((t) => t.id === candidate.blueprintTargetId);
+  if (
+    !target?.remaining ||
+    target.questionType !== candidate.questionType ||
+    placements.some((p) => p.itemId === candidate.itemId)
+  )
+    return null;
+  if (
+    replaceId !== undefined &&
+    !placements.some((p) => p.id === replaceId && isBlueprintSurplus(before.coverage, p))
+  )
+    return null;
+  const next =
+    replaceId === undefined
+      ? [...placements, candidate]
+      : placements.map((p) => (p.id === replaceId ? candidate : p));
+  return { before, after: placementTotals(blueprint, next) };
+}

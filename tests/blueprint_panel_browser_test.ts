@@ -103,6 +103,7 @@ async function runLocale(
         "--bundle",
         "--format=esm",
         "--splitting",
+        "--chunk-names=chunks/[name]-[hash]",
         "--jsx=automatic",
         "--jsx-import-source=preact",
         `--metafile=${metafile}`,

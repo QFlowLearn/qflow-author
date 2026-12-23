@@ -1,3 +1,11 @@
+import { useRetryableModule } from "../useRetryableModule.ts";
+import type { ItemMeta, Part } from "./types.ts";
+import type { BankPreviewContext } from "./BankQuestionPreview.tsx";
+import type {
+  DefinedAssessmentBlueprint,
+  AssessmentBlueprintCoverageTarget,
+} from "../../lib/assessment_blueprint.ts";
+import type { BlueprintSaved } from "../../lib/blueprint_bank.ts";
 import { reportUiError } from "../../lib/client/ui_event.ts";
 import { useDomId } from "../../lib/rendering/island_context.tsx";
 import { useState } from "preact/hooks";
@@ -249,4 +257,56 @@ export default function BankQuestionChooser(props: {
       )}
     </section>
   );
+}
+
+export type BlueprintBankContext = BankPreviewContext & {
+  parts: readonly Part[];
+  itemMeta: Readonly<Record<string, ItemMeta>>;
+  disabled: boolean;
+  onSaved: (saved: BlueprintSaved) => void;
+};
+
+export function targetLabel(
+  i18n: ReturnType<typeof useI18n>,
+  target: AssessmentBlueprintCoverageTarget,
+) {
+  return [
+    target.outcomeTitle,
+    i18n.t("imports.blueprint.demandLabel", { value: target.cognitiveDemand }),
+    i18n.t("imports.blueprint.difficultyLabel", { value: target.difficulty }),
+    i18n.t("imports.blueprint.typeLabel", { type: target.questionType }),
+  ].join(" · ");
+}
+
+export type BlueprintChooserProps = {
+  assessmentId: string;
+  blueprint: DefinedAssessmentBlueprint;
+  target: AssessmentBlueprintCoverageTarget;
+  bank: BlueprintBankContext;
+  onClose: (saved: boolean) => void;
+};
+
+/** Keep the player and target workflow out of the conversion editor's initial bundle. */
+async function loadBlueprintChooser() {
+  return (await import("./BlueprintBankChooser.tsx")).default;
+}
+
+export function BlueprintBankChooser(props: BlueprintChooserProps) {
+  const i18n = useI18n();
+  const { state, retry } = useRetryableModule(props.target.id, loadBlueprintChooser);
+  if (state._tag === "Loading") return <progress aria-label={i18n.t("imports.blueprint.find")} />;
+  if (state._tag === "Failed")
+    return (
+      <div role="alert">
+        {i18n.t("imports.blueprint.bankFailed")}{" "}
+        <Button type="button" onClick={retry}>
+          {i18n.t("imports.retry")}
+        </Button>
+        <Button type="button" onClick={() => props.onClose(false)}>
+          {i18n.t("imports.blueprint.cancelBank")}
+        </Button>
+      </div>
+    );
+  const Chooser = state.value;
+  return <Chooser {...props} />;
 }
