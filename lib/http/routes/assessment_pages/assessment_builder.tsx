@@ -1,6 +1,5 @@
-import { blockedPlacements } from "../../../services/post_exam_identity.ts";
-import { bindings } from "../../../services/group_bindings.ts";
-import { db as evidenceDb } from "../../../db.ts";
+import { assessmentGroups } from "../../../services/group_bindings.ts";
+import { hasBlockedPlacements } from "../../../services/post_exam_identity.ts";
 import { publicationReview } from "../../../services/exam_review_publication.ts";
 import AssessmentBuilderView from "../../../../islands/AssessmentBuilder.tsx";
 import { mountIsland } from "../../../rendering/mount_island.ts";
@@ -75,7 +74,7 @@ async function get(ctx: HttpRequest) {
   const placements = new Map(
     record.parts.flatMap((part) => part.placements).map((placement) => [placement.id, placement]),
   );
-  const groups = await bindings(evidenceDb, auth.tenantId, id);
+  const groups = await assessmentGroups(auth.tenantId, id);
   const items: Record<string, ItemMeta> = {};
   for (const view of Object.values(placementViews)) {
     const placement = placements.get(view.placementId);
@@ -144,7 +143,7 @@ async function get(ctx: HttpRequest) {
     facultyStatus:
       parsedTool.tool === ASSESSMENT_TOOL_IDS.export
         ? (await publicationReview(auth, record)).status
-        : (await blockedPlacements(evidenceDb, auth, record)).length
+        : (await hasBlockedPlacements(auth, record))
           ? "held"
           : undefined,
     adaptivePlan: record.adaptivePlan,

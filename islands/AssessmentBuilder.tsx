@@ -1,3 +1,4 @@
+import { useBankUpdates } from "./assessment_builder/useBankUpdates.ts";
 import { followUpHref } from "../lib/post_exam.ts";
 import { reviewHref } from "../lib/exam_review.ts";
 import { uiEvent } from "../lib/client/ui_event.ts";
@@ -5,10 +6,8 @@ import { createPrintRepairAction } from "./assessment_builder/print_repair.ts";
 import { useRecentAssessments } from "../lib/client/use_recent_assessments.ts";
 import { emptyAssessmentContentDraft } from "../lib/assessment_standalone_content.ts";
 import { assessmentRevisionFingerprint } from "../lib/assessment_content.ts";
-import { assessmentQuestionPlacements } from "../lib/assessment_content.ts";
 import type { AssessmentQuestionPointDefault } from "../lib/assessment_question_defaults.ts";
 import { type QuestionStructure, questionStructure } from "../lib/authoring/question_text.ts";
-import { insertAssessmentPlacements } from "../lib/assessment_insertion.ts";
 import {
   applyAuthoringPreferences,
   type AuthoringPreference,
@@ -35,11 +34,9 @@ import AssessmentSidebar from "./assessment_builder/AssessmentSidebar.tsx";
 import AssessmentToolPanel, {
   DeferredAssessmentSettings,
 } from "./assessment_builder/AssessmentToolPanel.tsx";
-import type { BankSelectionResult } from "../lib/assessment_bank_selection.ts";
 import {
   assessmentBlueprintAlignments,
   assessmentQuestionContentFindings,
-  itemMetaFromDraft,
 } from "./assessment_builder/assessment_questions.ts";
 import {
   createCreatingQuestionPresentation,
@@ -64,14 +61,12 @@ import { applySettingsChange, settingsFromRailDraft } from "./drivers/right_rail
 import { createRailDraft, type RailDraft } from "./drivers/right_rail/rail_draft.ts";
 import ItemEditorProvider from "./item_editor/ItemEditorProvider.tsx";
 import { assessBlueprintCoverage } from "../lib/assessment_blueprint.ts";
-import { collectBlueprintAlignmentSuggestions } from "../lib/question_review.ts";
 import { ASSESSMENT_TOOL_IDS } from "../lib/assessment_authoring_tool.ts";
 import type { DeliveryPublishCapability } from "../lib/delivery_publish.ts";
 import type { I18nPayload } from "../lib/i18n/payload.ts";
 import type { QflowPlayerMessageCatalog } from "../lib/i18n/player_messages/types.ts";
 import { I18nProvider, useI18n } from "../lib/i18n/context.tsx";
 import type { I18n } from "../lib/i18n/messages.ts";
-import { newAuthoringItemLanguage } from "../lib/types/item_language.ts";
 import type { InstructorDefaults } from "../lib/instructor_defaults.ts";
 import { formatAssessmentPlanLabel } from "./assessment_builder/assessment_delivery.ts";
 
@@ -214,61 +209,14 @@ function AssessmentBuilderInner(props: AssessmentBuilderProps) {
     placementRemovalHistory: props.placementRemovalHistory,
   });
 
-  const existingBankItemIds = useMemo(
-    () =>
-      new Set(
-        parts.flatMap((part) =>
-          assessmentQuestionPlacements(part.placements).map((placement) => placement.itemId),
-        ),
-      ),
-    [parts],
-  );
-  const bankQuestionsAdded = useCallback(
-    (result: BankSelectionResult) => {
-      setItemMeta((current) => {
-        const next = { ...current };
-        for (const item of result.items) {
-          if (!next[item.placementId]) {
-            next[item.placementId] = itemMetaFromDraft(
-              item.placementId,
-              item.itemId,
-              item.revision,
-              item.draft,
-              { blueprint },
-            );
-          }
-        }
-        return next;
-      });
-      setParts((current) =>
-        current.map((part) =>
-          part.id === result.partId
-            ? {
-                ...part,
-                placements: insertAssessmentPlacements(
-                  part.placements,
-                  [
-                    ...result.items
-                      .filter(
-                        (item) =>
-                          !part.placements.some((placement) => placement.id === item.placementId),
-                      )
-                      .map((item) => ({
-                        id: item.placementId,
-                        itemId: item.itemId,
-                        snapshotRev: item.revision,
-                      })),
-                  ],
-                  insertionTarget?.beforePlacementId,
-                ),
-              }
-            : part,
-        ),
-      );
-    },
-    [blueprint, setParts, setItemMeta, insertionTarget],
-  );
-
+  const { existingBankItemIds, bankQuestionsAdded, onSaved, onBlueprintSaved } = useBankUpdates({
+    parts,
+    setParts,
+    setItemMeta,
+    blueprint,
+    setBlueprint,
+    before: insertionTarget?.beforePlacementId,
+  });
   const activeType: QuestionTypeId | null =
     authoringState._tag === "Creating"
       ? authoringState.type
@@ -621,75 +569,10 @@ function AssessmentBuilderInner(props: AssessmentBuilderProps) {
             payload: props.payload,
             playerCatalog: props.playerCatalog,
             disabled: authoringState._tag !== "Idle" || actionBusy !== null || adaptiveSetupOpen,
-            onSaved: ({ selection, targetId, destination }) => {
-              const [item] = selection.items;
-              const placement = {
-                id: item.placementId,
-                itemId: item.itemId,
-                snapshotRev: item.revision,
-                blueprintTargetId: targetId,
-              };
-              setItemMeta((current) => ({
-                ...current,
-                [placement.id]: itemMetaFromDraft(
-                  placement.id,
-                  item.itemId,
-                  item.revision,
-                  item.draft,
-                  { blueprint, blueprintTargetId: targetId },
-                ),
-              }));
-              setParts((current) =>
-                current.map((part) =>
-                  part.id !== selection.partId
-                    ? part
-                    : {
-                        ...part,
-                        placements: destination.replaceId
-                          ? part.placements.map((p) =>
-                              p.id === destination.replaceId && "itemId" in p
-                                ? { ...p, ...placement }
-                                : p,
-                            )
-                          : insertAssessmentPlacements(
-                              part.placements,
-                              [placement],
-                              destination.beforePlacementId,
-                            ),
-                      },
-                ),
-              );
-            },
+            onSaved,
           }}
           payload={props.payload}
-          onBlueprintSaved={(savedBlueprint) => {
-            setBlueprint(savedBlueprint);
-            setItemMeta((current) =>
-              Object.fromEntries(
-                Object.entries(current).map(([placementId, meta]) => [
-                  placementId,
-                  {
-                    ...meta,
-                    reviewSuggestions: [
-                      ...meta.reviewSuggestions.filter(
-                        (suggestion) => suggestion.category !== "alignment",
-                      ),
-                      ...collectBlueprintAlignmentSuggestions(
-                        {
-                          type: meta.questionTypeId,
-                          itemLanguage: newAuthoringItemLanguage(),
-                        },
-                        {
-                          blueprint: savedBlueprint,
-                          blueprintTargetId: meta.blueprintTargetId,
-                        },
-                      ),
-                    ],
-                  },
-                ]),
-              ),
-            );
-          }}
+          onBlueprintSaved={onBlueprintSaved}
         />
       )}
       {!a.adaptivePlan && props.activeTool === ASSESSMENT_TOOL_IDS.export && (

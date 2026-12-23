@@ -1,6 +1,4 @@
-import { eq, and, sql } from "drizzle-orm";
-import { db } from "../../../db.ts";
-import { questionGroups } from "../../../db/schema.ts";
+import { previewGroup } from "../../../services/group_bindings.ts";
 import { parseQtiXml, type QtiValue } from "@longsightgroup/qti3-core";
 import { defineHttpRoute, type HttpRequest } from "../../route.ts";
 import { requireAuthContext } from "../../../tenants.ts";
@@ -49,16 +47,7 @@ async function handleGET(ctx: HttpRequest) {
     };
     return [label(response.correctResponse)];
   });
-  const [related] = await db
-    .select({ id: questionGroups.id })
-    .from(questionGroups)
-    .where(
-      and(
-        eq(questionGroups.tenantId, auth.tenantId),
-        sql`${questionGroups.document}->'versions' @> ${JSON.stringify([{ members: [{ itemId: ctx.params.id, revision }] }])}::jsonb`,
-      ),
-    )
-    .limit(1);
+  const related = await previewGroup(auth.tenantId, ctx.params.id, revision);
   return Response.json({
     ...(related ? { groupId: related.id } : {}),
     itemId: ctx.params.id,

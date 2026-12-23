@@ -296,3 +296,7 @@ export async function examCanonical(
 ) {
   return (await examIdentity(database, ctx, exam)).canonical;
 }
+
+export async function hasBlockedPlacements(ctx: RequestContext, exam: AssessmentRecord) {
+  return (await blockedPlacements(db, ctx, exam)).length > 0;
+}

@@ -1,4 +1,5 @@
-import { and, eq } from "drizzle-orm";
+import { db as database } from "../db.ts";
+import { and, eq, sql } from "drizzle-orm";
 import { assessmentGroups as pins, questionGroups as groups } from "../db/schema.ts";
 import type { DbReadConnection, QflowDatabaseTransaction } from "../db.ts";
 import type { Bound } from "../question_groups.ts";
@@ -102,4 +103,21 @@ export async function replaceMembers(
     await tx.update(pins).set({ revision: number }).where(eq(pins.instance, g.instance));
   }
   return true;
+}
+
+export async function previewGroup(tenantId: string, itemId: string, revision: number) {
+  const [related] = await database
+    .select({ id: groups.id })
+    .from(groups)
+    .where(
+      and(
+        eq(groups.tenantId, tenantId),
+        sql`${groups.document}->'versions' @> ${JSON.stringify([{ members: [{ itemId, revision }] }])}::jsonb`,
+      ),
+    )
+    .limit(1);
+  return related;
+}
+export function assessmentGroups(tenantId: string, id: string) {
+  return bindings(database, tenantId, id);
 }

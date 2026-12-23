@@ -1,9 +1,5 @@
-import { programsForExam } from "../../../services/program_bindings.ts";
-import { db } from "../../../db.ts";
+import { programCompanionCsv } from "../../../services/program_companion.ts";
 import { isCanonicalUuid } from "../../../uuid.ts";
-import { csv } from "../../../program_map.ts";
-import { getAssessment } from "../../../services/assessment_records.ts";
-import { examIdentity } from "../../../services/post_exam_identity.ts";
 import { mountIsland } from "../../../rendering/mount_island.ts";
 import View from "../../../../islands/ProgramMap.tsx";
 import { defineHttpRoute, type HttpHandler } from "../../route.ts";
@@ -49,37 +45,14 @@ export const programCompanion = defineHttpRoute("/api/items/programs/companion",
     const id = ctx.url.searchParams.get("exam");
     if (!isCanonicalUuid(id) || !(await hasWorkspaceCapability(auth, "manage_content")))
       return new Response(null, { status: 403 });
-    const exam = await getAssessment(auth, id);
-    if (!exam || exam.adaptivePlan) return new Response(null, { status: 404 });
-    if (!(await hasWorkspaceCapability(auth, "manage_members"))) {
-      const plans = await programsForExam(db, auth.tenantId, id);
-      if (plans.some((p) => !p.courses.some((c) => c.exam === id && c.instructor === auth.userId)))
-        return new Response(null, { status: 403 });
-    }
-    const { canonical, standards } = await examIdentity(db, auth, exam);
-    if (canonical !== ctx.url.searchParams.get("revision"))
-      return new Response(null, { status: 409 });
-    const rows = Object.entries(standards).flatMap(([resource, items]) =>
-      items.map((s) => [
-        canonical,
-        resource,
-        s.providerId ?? "",
-        s.standardId,
-        s.standardVersion ?? "",
-        s.uri ?? "",
-        s.code ?? "",
-        s.label ?? "",
-      ]),
-    );
-    return new Response(
-      csv([["revision", "resource", "provider", "id", "edition", "uri", "code", "label"], ...rows]),
-      {
-        headers: {
-          "content-type": "text/csv;charset=utf-8",
-          "content-disposition": 'attachment; filename="mappings.csv"',
-          "cache-control": "private, no-store",
-        },
+    const result = await programCompanionCsv(auth, id, ctx.url.searchParams.get("revision"));
+    if (typeof result === "number") return new Response(null, { status: result });
+    return new Response(result, {
+      headers: {
+        "content-type": "text/csv;charset=utf-8",
+        "content-disposition": 'attachment; filename="mappings.csv"',
+        "cache-control": "private, no-store",
       },
-    );
+    });
   },
 });
