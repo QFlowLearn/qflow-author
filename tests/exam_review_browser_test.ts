@@ -204,6 +204,7 @@ test(
             await person.queue();
             for (const n of questions) {
               if (n) await person.choose(n);
+              await person.d.locator("h3:focus").waitFor();
               if ([0, 12, 38, 72].includes(n)) {
                 await person.press("Accept resolution");
                 await person.d.locator("h3:focus").waitFor();
