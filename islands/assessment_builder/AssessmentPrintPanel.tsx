@@ -1,5 +1,5 @@
 import { reportUiError, uiEvent } from "../../lib/client/ui_event.ts";
-import { useEffect, useRef, useState } from "preact/hooks";
+import { useCallback, useEffect, useRef, useState } from "preact/hooks";
 import Button from "../../components/ui/Button.tsx";
 import Input from "../../components/ui/Input.tsx";
 import Select from "../../components/ui/Select.tsx";
@@ -60,6 +60,9 @@ export default function AssessmentPrintPanel({
     operation.current = null;
     setError("");
   };
+  const markReviewed = useCallback(() => {
+    setReviewed((previous) => (previous.includes(kind) ? previous : [...previous, kind]));
+  }, [kind]);
   useEffect(() => {
     if (version.current === revisionFingerprint) return;
     version.current = revisionFingerprint;
@@ -84,14 +87,15 @@ export default function AssessmentPrintPanel({
       });
     return () => controller.abort();
   }, [base]);
+  const packId = pack?.id;
   useEffect(() => {
-    if (!pack || !pending) return;
+    if (!packId || !pending) return;
     const controller = new AbortController();
     let timer: ReturnType<typeof setTimeout>;
     const poll = async () => {
       try {
         const next = parsePrintPackView(
-          await printRequest(`${base}/${pack.id}`, undefined, controller.signal),
+          await printRequest(`${base}/${packId}`, undefined, controller.signal),
         );
         if (!next) throw Error("invalid_response");
         if (controller.signal.aborted) return;
@@ -108,7 +112,7 @@ export default function AssessmentPrintPanel({
       controller.abort();
       clearTimeout(timer);
     };
-  }, [pack?.id, pending]);
+  }, [base, packId, pending]);
   const run = async (action: "inspect" | "preview" | "confirm") => {
     setBusy(true);
     setError("");
@@ -311,11 +315,7 @@ export default function AssessmentPrintPanel({
               <PrintPdfPreview
                 key={`${pack.id}-${kind}`}
                 url={`${base}/${pack.id}/preview/${kind}`}
-                onReviewed={() =>
-                  setReviewed((previous) =>
-                    previous.includes(kind) ? previous : [...previous, kind],
-                  )
-                }
+                onReviewed={markReviewed}
               />
               {pack.state === "preview-ready" && (
                 <div class="space-y-3">

@@ -70,7 +70,7 @@ function PositionObjectEditor(ctx: DriverUiContext<"position_object">) {
       minChoices: defaults.minChoices ?? undefined,
       maxChoices: defaults.maxChoices ?? undefined,
     });
-  }, [draft.positionStageSrc, draft.positionObjectSrc, targets.length]);
+  }, [draft, update, targets.length]);
 
   const setResponseIdentifier = (value: string) => setDraftField("responseIdentifier", value);
   const setStageImage = (image: ImageAsset) =>

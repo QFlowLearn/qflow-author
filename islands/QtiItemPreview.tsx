@@ -166,7 +166,7 @@ function LocalizedPreview({
       playerRef.current = null;
       mount.replaceChildren();
     };
-  }, [xml, payload.locale, i18n]);
+  }, [xml, payload.locale, i18n, playerCatalog]);
 
   const visibleDiagnostics = diagnostics.filter(
     (diagnostic) => diagnostic.severity === "error" || diagnostic.severity === "warning",

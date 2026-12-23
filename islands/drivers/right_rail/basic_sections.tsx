@@ -42,7 +42,7 @@ export const ItemLanguageSection: FunctionalComponent<SectionProps> = ({ control
       setError(undefined);
     }
     previousValue.current = control?.value;
-  }, [control?.value]);
+  }, [control]);
   if (!control) return null;
   const inputId = `item-language-input-${instanceId}`;
   const errorId = `item-language-error-${instanceId}`;

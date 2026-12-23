@@ -44,17 +44,12 @@ export default function Button({
           .filter(Boolean)
           .join(" ");
   if (href) {
-    const { target, rel, download, ...anchorRest } = rest as AnchorExtras &
+    const { target, rel, download, children, ...anchorRest } = rest as AnchorExtras &
       Partial<JSX.AnchorHTMLAttributes<HTMLAnchorElement>>;
     return (
-      <a
-        class={classes}
-        href={href}
-        target={target}
-        rel={rel}
-        download={download}
-        {...anchorRest}
-      />
+      <a class={classes} href={href} target={target} rel={rel} download={download} {...anchorRest}>
+        {children}
+      </a>
     );
   }
   // oxlint-disable-next-line react/button-has-type -- This primitive forwards the caller's typed attributes, preserving native submit behavior when type is absent.

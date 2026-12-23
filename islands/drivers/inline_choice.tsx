@@ -4,7 +4,7 @@ import { useDomId } from "../../lib/rendering/island_context.tsx";
 import { h } from "preact";
 import StandaloneDropdown from "./standalone_dropdown.tsx";
 import { standaloneInlineChoice } from "../../lib/types/inline_choice.ts";
-import { useEffect, useMemo } from "preact/hooks";
+import { useCallback, useEffect, useMemo } from "preact/hooks";
 import Button from "../../components/ui/Button.tsx";
 import Checkbox from "../../components/ui/Checkbox.tsx";
 import Input, { FieldIssueMessage } from "../../components/ui/Input.tsx";
@@ -336,15 +336,17 @@ function InlineChoiceEditorWithI18n({ ctx }: { ctx: DriverUiContext<"inline_choi
   const inlineChoices = draft.inlineChoices;
   const responseMode = draft.responseMode ?? "all_or_nothing";
 
-  const setBodyHtml = (value: string | ((prev: string) => string)) =>
-    setDraftFieldValue(
-      editor,
-      draft,
-      update,
-      "bodyHtml",
-      typeof value === "function" ? (prev) => value(prev ?? "") : value,
-    );
-
+  const setBodyHtml = useCallback(
+    (value: string | ((prev: string) => string)) =>
+      setDraftFieldValue(
+        editor,
+        draft,
+        update,
+        "bodyHtml",
+        typeof value === "function" ? (prev) => value(prev ?? "") : value,
+      ),
+    [editor, draft, update],
+  );
   const setInlineChoices = (
     value: InlineChoiceSlot[] | ((prev: InlineChoiceSlot[]) => InlineChoiceSlot[]),
   ) => setDraftListFieldValue(editor, draft, update, "inlineChoices", value);
@@ -382,7 +384,7 @@ function InlineChoiceEditorWithI18n({ ctx }: { ctx: DriverUiContext<"inline_choi
         ? `${prev}${prev.trim().endsWith("</p>") ? "" : " "}<p>${markers}</p>`
         : `<p>${markers}</p>`,
     );
-  }, [bodyHtml, draft, inlineChoices]);
+  }, [bodyHtml, draft, inlineChoices, setBodyHtml, update, i18n]);
 
   const nextInlineChoiceSlotId = () => {
     const existing = new Set(inlineChoices.map((slot) => (slot.id ?? "").toUpperCase()));

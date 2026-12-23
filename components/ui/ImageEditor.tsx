@@ -137,7 +137,7 @@ function LoadedImageEditor({
     };
     globalThis.addEventListener("keydown", handleShortcut);
     return () => globalThis.removeEventListener("keydown", handleShortcut);
-  }, [history]);
+  }, [history, i18n]);
 
   const apply = useCallback(async () => {
     setApplying(true);

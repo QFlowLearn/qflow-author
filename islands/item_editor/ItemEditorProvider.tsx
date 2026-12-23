@@ -407,8 +407,7 @@ function useItemEditorModel(props: ItemEditorProps): ItemEditorState {
   }
 
   useEffect(() => {
-    if (serverIssues.length === 0) return;
-    setServerIssues([]);
+    setServerIssues((issues) => (issues.length ? [] : issues));
   }, [draft]);
 
   const fieldIssues = useMemo(
@@ -456,6 +455,7 @@ function useItemEditorModel(props: ItemEditorProps): ItemEditorState {
   const bodyEditorApi = useRef<RichTextEditorApi | null>(null);
   useEffect(() => {
     props.onDraftChange?.({ ...draft, type: qtype });
+    // oxlint-disable-next-line react/exhaustive-deps -- Notify the parent on draft changes only. The parent recreates its callback while handling this notification.
   }, [draft, qtype]);
 
   useEffect(() => {

@@ -59,7 +59,7 @@ export function ChoiceListEditor(props: ChoiceListEditorProps) {
       root.current?.querySelector<HTMLElement>("[data-undo-choice-removal]");
     target?.focus({ preventScroll: true });
     if (target && target !== row) focusedHistorySequence.current = list.historyFocus.sequence;
-  }, [list.historyFocus.sequence]);
+  }, [list.historyFocus.sequence, list.historyFocus.choiceId]);
   const focusRestoredRichText = (choiceId: string, api: RichTextEditorApi | null) => {
     if (
       !api ||

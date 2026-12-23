@@ -1,5 +1,5 @@
 import { uiEvent } from "../lib/client/ui_event.ts";
-import { useEffect, useRef, useState } from "preact/hooks";
+import { useMemo, useEffect, useRef, useState } from "preact/hooks";
 import Button from "../components/ui/Button.tsx";
 import { BankAlert } from "../components/item_bank/ui.tsx";
 import { createI18n } from "../lib/i18n/messages.ts";
@@ -16,7 +16,10 @@ export default function BankEnrichmentJobControls(props: {
   readonly undoable: boolean;
   readonly payload: I18nPayload;
 }) {
-  const i18n = createI18n(props.payload.locale, props.payload.namespaces);
+  const i18n = useMemo(
+    () => createI18n(props.payload.locale, props.payload.namespaces),
+    [props.payload.locale, props.payload.namespaces],
+  );
   const [busy, setBusy] = useState(false),
     [error, setError] = useState<string | null>(null);
   const pending = useRef(false),
@@ -61,7 +64,7 @@ export default function BankEnrichmentJobControls(props: {
       request.abort();
       clearTimeout(timer);
     };
-  }, [props.id, props.updatedAt, props.running]);
+  }, [props.id, props.updatedAt, props.running, i18n]);
   async function act(action: "cancel" | "resume" | "undo") {
     if (pending.current) return;
     pending.current = true;

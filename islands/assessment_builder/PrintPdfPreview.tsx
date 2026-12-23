@@ -106,7 +106,7 @@ export default function PrintPdfPreview({
       rendering?.cancel();
       textLayer?.cancel();
     };
-  }, [document, page]);
+  }, [document, page, onReviewed]);
   return (
     <div class="space-y-3">
       <nav

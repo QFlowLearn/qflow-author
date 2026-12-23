@@ -139,7 +139,7 @@ export default function OidcSettingsCard() {
     return () => {
       active = false;
     };
-  }, []);
+  }, [i18n]);
 
   const redirectUrl = useMemo(() => {
     if (typeof globalThis.location === "undefined") return "/auth/oidc/callback";

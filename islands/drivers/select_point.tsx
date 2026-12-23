@@ -60,7 +60,7 @@ function SelectPointEditor(ctx: DriverUiContext<"select_point">) {
       minChoices: defaults.minChoices ?? undefined,
       maxChoices: defaults.maxChoices ?? undefined,
     });
-  }, [draft.selectPointImageSrc, targets.length]);
+  }, [draft, update, targets.length]);
 
   const setResponseIdentifier = (value: string) => setDraftField("responseIdentifier", value);
   const setImage = (image: ImageAsset) =>

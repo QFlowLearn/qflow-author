@@ -1,6 +1,6 @@
 import { useDomId } from "../../lib/rendering/island_context.tsx";
 import { h } from "preact";
-import { useEffect, useMemo } from "preact/hooks";
+import { useCallback, useEffect, useMemo } from "preact/hooks";
 import Button from "../../components/ui/Button.tsx";
 import Checkbox from "../../components/ui/Checkbox.tsx";
 import Input, { FieldIssueMessage } from "../../components/ui/Input.tsx";
@@ -295,14 +295,17 @@ function GapMatchEditorWithI18n({ ctx }: { ctx: DriverUiContext<"gap_match"> }) 
       ? allowPinsSetting
       : gapChoices.some((choice) => choice.fixed);
 
-  const setBodyHtml = (value: string | ((prev: string) => string)) =>
-    setDraftFieldValue(
-      editor,
-      draft,
-      update,
-      "bodyHtml",
-      typeof value === "function" ? (prev) => value(prev ?? "") : value,
-    );
+  const setBodyHtml = useCallback(
+    (value: string | ((prev: string) => string)) =>
+      setDraftFieldValue(
+        editor,
+        draft,
+        update,
+        "bodyHtml",
+        typeof value === "function" ? (prev) => value(prev ?? "") : value,
+      ),
+    [editor, draft, update],
+  );
   const setResponseIdentifier = (value: string) =>
     setDraftFieldValue(editor, draft, update, "responseIdentifier", value);
   const setGapChoices = (
@@ -347,7 +350,7 @@ function GapMatchEditorWithI18n({ ctx }: { ctx: DriverUiContext<"gap_match"> }) 
         ? `${prev}${prev.trim().endsWith("</p>") ? "" : " "}<p>${markers}</p>`
         : `<p>${markers}</p>`,
     );
-  }, [bodyHtml, draft, gapChoices.length, gaps]);
+  }, [bodyHtml, draft, gapChoices.length, gaps, setBodyHtml, update]);
 
   const nextGapId = () => {
     const existing = new Set(gaps.map((gap) => (gap.id ?? "").toUpperCase()));

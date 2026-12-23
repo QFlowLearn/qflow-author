@@ -1,5 +1,5 @@
 import { useDomId } from "../../lib/rendering/island_context.tsx";
-import { useEffect, useMemo } from "preact/hooks";
+import { useCallback, useEffect, useMemo } from "preact/hooks";
 import Button from "../../components/ui/Button.tsx";
 import Checkbox from "../../components/ui/Checkbox.tsx";
 import Input, { FieldIssueMessage } from "../../components/ui/Input.tsx";
@@ -167,16 +167,18 @@ function HottextEditor(ctx: DriverUiContext<"hottext">) {
   const hottexts = draft.hottexts;
   const correctIds = draft.correctIds ?? [];
 
-  const setBodyHtml = (value: string | ((prev: string) => string)) => {
-    setDraftFieldValue(
-      editor,
-      draft,
-      update,
-      "bodyHtml",
-      typeof value === "function" ? (prev) => value(prev ?? "") : value,
-    );
-  };
-
+  const setBodyHtml = useCallback(
+    (value: string | ((prev: string) => string)) => {
+      setDraftFieldValue(
+        editor,
+        draft,
+        update,
+        "bodyHtml",
+        typeof value === "function" ? (prev) => value(prev ?? "") : value,
+      );
+    },
+    [editor, draft, update],
+  );
   const setHottexts = (value: HottextSpan[] | ((prev: HottextSpan[]) => HottextSpan[])) => {
     setDraftListFieldValue(editor, draft, update, "hottexts", value);
   };
@@ -224,7 +226,7 @@ function HottextEditor(ctx: DriverUiContext<"hottext">) {
         ? `${prev}${prev.trim().endsWith("</p>") ? "" : " "}<p>${markers.join(" ")}</p>`
         : `<p>${markers.join(" ")}</p>`,
     );
-  }, [bodyHtml, draft, hottexts]);
+  }, [bodyHtml, draft, hottexts, setBodyHtml, update]);
 
   const nextHottextId = () => {
     const existing = new Set(hottexts.map((entry) => (entry.id ?? "").toUpperCase()));

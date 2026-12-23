@@ -33,7 +33,7 @@ function UploadEditor(ctx: DriverUiContext<"upload">) {
       ...draft,
       responseIdentifier: draft.responseIdentifier ?? defaults.responseIdentifier ?? "RESPONSE",
     });
-  }, [draft.responseIdentifier]);
+  }, [draft, update]);
 
   return (
     <UploadContent

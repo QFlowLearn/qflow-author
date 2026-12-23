@@ -124,7 +124,7 @@ export default function QuestionTextAssistance({
       controller.current?.abort();
       completionSession.cancel();
     },
-    [],
+    [completionSession],
   );
   useLayoutEffect(() => {
     if (contentKey(state.content.draft) === lastApplied.current) return;
@@ -133,7 +133,7 @@ export default function QuestionTextAssistance({
     controller.current?.abort();
     completionSession.cancel();
     setStatus("edited");
-  }, [state.content.draft]);
+  }, [state.content.draft, completionSession]);
 
   function apply(
     result: ReturnType<typeof prepareQuestionText>,
@@ -284,6 +284,7 @@ export default function QuestionTextAssistance({
       prepare(text, true).catch(reportUiError);
     }, 800);
     return () => clearTimeout(timer);
+    // oxlint-disable-next-line react/exhaustive-deps -- Only edits and composition changes restart the debounce. Preparation also updates this component.
   }, [text, composing]);
 
   function changeText(value: string) {

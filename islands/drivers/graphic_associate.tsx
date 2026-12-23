@@ -85,7 +85,7 @@ function GraphicAssociateEditor(ctx: DriverUiContext<"graphic_associate">) {
       maxAssociations:
         typeof defaults.maxAssociations === "number" ? defaults.maxAssociations : undefined,
     });
-  }, [graphicAssociateHotspots.length]);
+  }, [draft, update, graphicAssociateHotspots.length]);
 
   const setBackground = (image: ImageAsset) =>
     update({

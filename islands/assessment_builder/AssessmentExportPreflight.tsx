@@ -13,7 +13,6 @@ import {
   saveAssessmentExportPackage,
 } from "../../lib/client/assessment_export_package.ts";
 import {
-  assessmentExportSelectionKey,
   createAssessmentExportWorkflow,
   reduceAssessmentExportWorkflow,
 } from "../../lib/client/assessment_export_workflow.ts";
@@ -63,9 +62,9 @@ export default function AssessmentExportPreflight({
     }
   }, [stateRevision, revisionFingerprint]);
 
+  const selection = state._tag === "Loading" ? state.selection : null;
   useEffect(() => {
-    if (state._tag !== "Loading") return;
-    const selection = state.selection;
+    if (!selection) return;
     const controller = new AbortController();
     loadAssessmentExportPreflight(assessmentId, selection.targetId, selection.requirements, {
       signal: controller.signal,
@@ -91,10 +90,7 @@ export default function AssessmentExportPreflight({
         });
       });
     return () => controller.abort();
-  }, [
-    assessmentId,
-    state._tag === "Loading" ? assessmentExportSelectionKey(state.selection) : null,
-  ]);
+  }, [assessmentId, selection]);
 
   const selectTarget = (value: string) => {
     setPaperSelected(value === "printable-pack");

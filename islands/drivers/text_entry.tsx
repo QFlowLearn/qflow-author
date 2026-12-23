@@ -117,8 +117,8 @@ function TextEntryEditor(ctx: DriverUiContext<"text_entry">) {
   useEffect(() => {
     if (typeof settings?.requirePattern !== "boolean") return;
     if (settings.requirePattern === requirePatterns) return;
-    syncRequirePatterns(settings.requirePattern);
-  }, [settings?.requirePattern, requirePatterns, draft]);
+    setDraftFieldValue(editor, draft, update, "requirePattern", settings.requirePattern);
+  }, [settings?.requirePattern, requirePatterns, editor, draft, update]);
 
   const setRequirePatterns = (value: boolean) => {
     syncRequirePatterns(value);
@@ -162,6 +162,7 @@ function TextEntryEditor(ctx: DriverUiContext<"text_entry">) {
 
   useEffect(() => {
     ensureTextEntryDefaults();
+    // oxlint-disable-next-line react/exhaustive-deps -- Initialize placeholders when the slot count or body changes. Running on each editor render would restore deleted content.
   }, [textEntries.length, bodyHtml]);
 
   const setPatternSelection = (slotId: string, value: string) => {

@@ -59,7 +59,7 @@ function SliderEditor(ctx: DriverUiContext<"slider">) {
       sliderCorrectValue: defaults.sliderCorrectValue,
       sliderMappings: defaults.sliderMappings ?? [],
     });
-  }, [draft.sliderLowerBound, draft.sliderUpperBound, mappings.length]);
+  }, [draft, update, mappings.length]);
 
   const setResponseIdentifier = (value: string) => setDraftField("responseIdentifier", value);
   const setLowerBound = (value?: number) => setDraftField("sliderLowerBound", value);

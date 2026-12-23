@@ -172,12 +172,8 @@ function AssessmentBuilderInner(props: AssessmentBuilderProps) {
     props.activeTool === ASSESSMENT_TOOL_IDS.export && props.deliveryCapability.enabled;
   const assessmentPlanLabel = formatAssessmentPlanLabel(i18n, blueprintCoverage);
 
-  const loadItem = useCallback(
-    createEditItemHandler({
-      setSettingsDraft,
-      setAuthoringState,
-      setTags,
-    }),
+  const loadItem = useMemo(
+    () => createEditItemHandler({ setSettingsDraft, setAuthoringState, setTags }),
     [],
   );
 
@@ -352,7 +348,7 @@ function AssessmentBuilderInner(props: AssessmentBuilderProps) {
       });
       insertion.finish();
     },
-    [i18n, insertionTarget, preferences.preferences],
+    [i18n, insertionTarget, preferences, insertion],
   );
 
   function startTextAuthoring() {
@@ -428,7 +424,7 @@ function AssessmentBuilderInner(props: AssessmentBuilderProps) {
       }
       preferences.observeDropdownDraft(next);
     },
-    [authoringState, preferences.preferences],
+    [authoringState, preferences],
   );
 
   const canvas = (

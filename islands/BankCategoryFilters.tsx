@@ -53,6 +53,7 @@ export default function BankCategoryFilters(props: {
       }
     }
     setHydrated(true);
+    // oxlint-disable-next-line react/exhaustive-deps -- Adopt native input only during hydration, before the component owns the controls.
   }, []);
   useEffect(() => () => activeRequest.current?.abort(), []);
 

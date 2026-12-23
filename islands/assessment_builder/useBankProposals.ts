@@ -84,6 +84,7 @@ export function useBankProposals(input: {
     setAction({ kind: "idle" });
     inspect().catch(reportUiError);
     return () => controller.abort();
+    // oxlint-disable-next-line react/exhaustive-deps -- The serialized key covers mode, scope and sorted questions. Array identity would restart the request on every render.
   }, [input.assessmentId, key, open, attempt, input.searchLoading]);
   useEffect(() => () => active.current?.abort(), []);
 

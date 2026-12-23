@@ -61,7 +61,8 @@ export function AssessmentDraftSwitchGuard(props: {
     setOpen(false);
   }
   useEffect(() => {
-    props.guard.current = () => {
+    const guard = props.guard;
+    guard.current = () => {
       if (current.current.blocked || pending.current) return Promise.resolve(false);
       if (!current.current.dirty) return Promise.resolve(true);
       setOpen(true);
@@ -70,7 +71,7 @@ export function AssessmentDraftSwitchGuard(props: {
       });
     };
     return () => {
-      props.guard.current = null;
+      guard.current = null;
       if (!continuingSave.current) pending.current?.(false);
     };
   }, [props.guard]);

@@ -51,9 +51,10 @@ export default function AssessmentSettingsPanel(props: AssessmentSettingsPanelPr
     initial: props.questionPointDefault,
     onConfirmed: props.onQuestionPointDefaultConfirmed,
   });
+  const { onBlockedChange } = props;
   useLayoutEffect(() => {
-    props.onBlockedChange(edit.blocked || pointEdit.blocked);
-  }, [edit.blocked, pointEdit.blocked, props.onBlockedChange]);
+    onBlockedChange(edit.blocked || pointEdit.blocked);
+  }, [edit.blocked, pointEdit.blocked, onBlockedChange]);
   async function navigate(url: string) {
     if (edit.status === "saving" || pointEdit.busy) return;
     if (

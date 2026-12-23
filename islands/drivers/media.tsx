@@ -67,7 +67,7 @@ function MediaEditor(ctx: DriverUiContext<"media">) {
       mediaMinPlays: draft.mediaMinPlays ?? defaults.mediaMinPlays ?? 0,
       mediaMaxPlays: draft.mediaMaxPlays ?? defaults.mediaMaxPlays ?? 0,
     });
-  }, [draft.mediaSources]);
+  }, [draft, update]);
 
   const setResponseIdentifier = (value: string) => setDraftField("responseIdentifier", value);
   const setMediaKind = (value: MediaKind) => {

@@ -26,7 +26,7 @@ export default function SettingsRail(props: {
     } else if (rail.current?.contains(document.activeElement)) {
       props.returnFocusRef.current?.focus({ preventScroll: true });
     }
-  }, [props.open]);
+  }, [props.open, props.returnFocusRef]);
   return (
     <aside
       ref={rail}

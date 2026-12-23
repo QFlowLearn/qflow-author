@@ -73,6 +73,7 @@ export function useQuestionPoints(
       return questionPointsInputText(inputMaximumScore, i18n.locale);
     });
     previousLocale.current = i18n.locale;
+    // oxlint-disable-next-line react/exhaustive-deps -- The edit version guards a queued score or locale sync. Typing must not trigger that sync.
   }, [inputMaximumScore, i18n.locale]);
 
   function change(next: string) {

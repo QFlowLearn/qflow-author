@@ -94,11 +94,11 @@ function BringFilesIntakeContent({
     setHydrated(true);
     const restored = readStoredSubmissionKey(storageKey);
     if (restored) setSubmissionKey(restored);
-  }, []);
+  }, [storageKey]);
 
   useEffect(() => {
     storeSubmissionKey(storageKey, submissionKey);
-  }, [submissionKey]);
+  }, [submissionKey, storageKey]);
 
   const canInspect = method === "files" ? files.length > 0 : text.trim().length > 0;
   const canContinue =

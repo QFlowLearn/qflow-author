@@ -80,15 +80,16 @@ function GraphicOrderEditor(ctx: DriverUiContext<"graphic_order">) {
       minChoices: typeof defaults.minChoices === "number" ? defaults.minChoices : undefined,
       maxChoices: typeof defaults.maxChoices === "number" ? defaults.maxChoices : undefined,
     });
-  }, [graphicOrderHotspots.length]);
+  }, [draft, update, graphicOrderHotspots.length]);
 
   useEffect(() => {
     const ids = graphicOrderHotspots.map((h) => h.id);
-    const normalized = normalizeOrder(graphicOrderOrder, ids);
-    if (!arraysEqual(normalized, graphicOrderOrder)) {
-      setDraftField("graphicOrderCorrectOrder", normalized);
+    const order = draft.graphicOrderCorrectOrder ?? [];
+    const normalized = normalizeOrder(order, ids);
+    if (!arraysEqual(normalized, order)) {
+      setDraftFieldValue(editor, draft, update, "graphicOrderCorrectOrder", normalized);
     }
-  }, [graphicOrderHotspots, graphicOrderOrder]);
+  }, [graphicOrderHotspots, draft, editor, update]);
 
   const setBackground = (image: ImageAsset) =>
     update({

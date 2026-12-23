@@ -59,7 +59,7 @@ function PortableCustomEditor(ctx: DriverUiContext<"portable_custom">) {
       portableModulesPrimaryConfiguration: defaults.portableModulesPrimaryConfiguration ?? "",
       portableModulesSecondaryConfiguration: defaults.portableModulesSecondaryConfiguration ?? "",
     });
-  }, [draft.portableCustomTypeIdentifier, draft.portableInteractionMarkup, dataAttrs.length]);
+  }, [draft, update, dataAttrs.length]);
 
   const setResponseIdentifier = (value: string) => setDraftField("responseIdentifier", value);
   const setPortableCustomTypeIdentifier = (value: string) =>
