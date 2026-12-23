@@ -93,6 +93,7 @@ export type Detail = Omit<Plan, "slots"> & {
   coordinator: string;
   current?: Target;
 };
+export type Alignment = { program: string; objective: string; revision: string; reason: string };
 export type Workspace = {
   actor: string;
   members: Record<string, string>;
@@ -106,6 +107,7 @@ export type Workspace = {
     parts: { id: string; title: string }[];
     replace: { id: string; title: string; points: number | null; part: string }[];
     reviewed: boolean;
+    programs?: import("./program_map.ts").Packet[];
   };
   candidates?: Candidate[];
 };
@@ -134,6 +136,7 @@ export type Command =
       part: string;
       slots: string[];
       replace?: string;
+      alignments?: Alignment[];
       confirmed: true;
     };
 function record(v: unknown): v is Record<string, unknown> {
@@ -235,8 +238,38 @@ export function parseRequest(v: unknown): Command | null {
     slots.every(uuid) &&
     new Set(slots).size === slots.length &&
     (replace === undefined || (uuid(replace) && slots.length === 1))
-  )
-    return { action, id, part, slots, replace, confirmed: true };
+  ) {
+    const alignments: Alignment[] = [];
+    if (v.alignments !== undefined) {
+      if (!Array.isArray(v.alignments) || v.alignments.length > 1000) return null;
+      for (const a of v.alignments) {
+        if (
+          !record(a) ||
+          !uuid(a.program) ||
+          !uuid(a.revision) ||
+          !text(a.objective) ||
+          !text(a.reason) ||
+          a.reason.length > 2000
+        )
+          return null;
+        alignments.push({
+          program: a.program,
+          revision: a.revision,
+          objective: a.objective,
+          reason: a.reason.trim(),
+        });
+      }
+    }
+    return {
+      action,
+      id,
+      part,
+      slots,
+      replace,
+      confirmed: true,
+      ...(alignments.length ? { alignments } : {}),
+    };
+  }
   if (!uuid(slot)) return null;
   if (action === "revise") {
     const b = brief(v.brief);

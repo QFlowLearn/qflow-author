@@ -528,5 +528,6 @@
   "imports.follow.revise": "Omarbeta",
   "imports.follow.reteach": "Repetera",
   "imports.follow.retain": "Behåll",
-  "imports.request.open": "Beställ frågor"
+  "imports.request.open": "Beställ frågor",
+  "imports.program.open": "Programkarta"
 }

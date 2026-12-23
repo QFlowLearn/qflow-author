@@ -966,5 +966,9 @@
   "editor.addInstructions": "Add instructions",
   "editor.format": "Format",
   "editor.more": "More",
-  "editor.moreFormatting": "More formatting"
+  "editor.moreFormatting": "More formatting",
+  "authoring.program.open": "Choose program objective",
+  "authoring.program.search": "Search objectives",
+  "authoring.program.empty": "No objectives available",
+  "authoring.program.version": "Edition"
 }

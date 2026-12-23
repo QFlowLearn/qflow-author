@@ -1,3 +1,4 @@
+import { programsForExam } from "./program_bindings.ts";
 import { restrictions, examCanonical, blockedPlacements } from "./post_exam_identity.ts";
 import { followUpHref } from "../post_exam.ts";
 export function reuseBlocked(id: string) {
@@ -37,7 +38,11 @@ export async function publicationReview(ctx: RequestContext, exam: AssessmentRec
   if ((await blockedPlacements(db, ctx, exam, rules)).length) return { status: "held" } as const;
   const saved = await reviewRecord(db, ctx, exam.id);
   // A resumed upload may carry a different form than today's draft.
-  if (!saved && rules.length && !exam.adaptivePlan)
+  if (
+    !saved &&
+    !exam.adaptivePlan &&
+    (rules.length || (await programsForExam(db, ctx.tenantId, exam.id)).length)
+  )
     return {
       status: "optional",
       assessmentId: exam.id,

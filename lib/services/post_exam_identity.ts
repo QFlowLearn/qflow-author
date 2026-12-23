@@ -83,6 +83,7 @@ export async function examUses(
         revisionId: r.revisionId,
         placement: pl.id,
         position: uses.length + 1,
+        section: p.title,
         outcome: outcome ?? null,
       });
     }
@@ -132,13 +133,12 @@ export async function preserveUses(ctx: RequestContext, exam: AssessmentRecord, 
       ),
     );
   if (!row) throw Error("Missing export receipt");
-  if (
-    publishedCanonicalRevision(JSON.parse(row.receipt), exam.id, receiptId) !==
-    (await examCanonical(db, ctx, exam))
-  )
+  const { canonical, programMaps } = await examIdentity(db, ctx, exam);
+  if (publishedCanonicalRevision(JSON.parse(row.receipt), exam.id, receiptId) !== canonical)
     throw Error("Delivery package differs from saved assessment");
   const uses = await examUses(db, ctx, exam);
-  await db.insert(postExamPublications).values({ receiptId, uses });
+
+  await db.insert(postExamPublications).values({ receiptId, uses, programMaps });
 }
 
 const path = (use: Use) => "items/" + assessmentItemResourceId(use.question, use.revision) + ".xml";
@@ -252,7 +252,7 @@ export async function publishedUses(ctx: RequestContext, source: Source, storage
   return { receipt, uses: artifact.ok ? await legacyUses(ctx, artifact.value) : [] };
 }
 
-export async function examCanonical(
+export async function examIdentity(
   database: DbReadConnection,
   ctx: RequestContext,
   exam: AssessmentRecord,
@@ -267,6 +267,14 @@ export async function examCanonical(
     assessmentId: exam.id,
     assessmentXml: test.xml,
     itemsXml: exports.itemsXml,
+    programMaps: exports.programMaps,
   });
-  return canonical;
+  return { canonical, programMaps: exports.programMaps, standards: exports.standardsByItem };
+}
+export async function examCanonical(
+  database: DbReadConnection,
+  ctx: RequestContext,
+  exam: AssessmentRecord,
+) {
+  return (await examIdentity(database, ctx, exam)).canonical;
 }

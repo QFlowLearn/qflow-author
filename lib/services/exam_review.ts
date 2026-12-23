@@ -1,4 +1,4 @@
-import { examCanonical, blockedPlacements } from "./post_exam_identity.ts";
+import { examIdentity, blockedPlacements } from "./post_exam_identity.ts";
 import { parseAssessmentPartOptions } from "../assessment_arrangement.ts";
 import { and, eq, inArray, desc, arrayContains, sql } from "drizzle-orm";
 import { db, type DbReadConnection } from "../db.ts";
@@ -175,7 +175,7 @@ export async function captureReview(
       });
     }
   }
-  const canonical = await examCanonical(database, ctx, exam);
+  const { canonical, programMaps } = await examIdentity(database, ctx, exam);
   const fingerprint = await digest({
     canonical,
     blueprint,
@@ -184,6 +184,7 @@ export async function captureReview(
     title: exam.title,
   });
   return {
+    ...(programMaps ? { programMaps } : {}),
     updatedAt: exam.updatedAt,
     id: exam.id,
     title: exam.title,

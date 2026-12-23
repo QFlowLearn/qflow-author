@@ -966,5 +966,9 @@
   "editor.addInstructions": "Lägg till instruktioner",
   "editor.format": "Formatera",
   "editor.more": "Mer",
-  "editor.moreFormatting": "Fler formateringsalternativ"
+  "editor.moreFormatting": "Fler formateringsalternativ",
+  "authoring.program.open": "Välj programmål",
+  "authoring.program.search": "Sök mål",
+  "authoring.program.empty": "Inga tillgängliga mål",
+  "authoring.program.version": "Version"
 }

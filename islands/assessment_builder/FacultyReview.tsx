@@ -226,6 +226,27 @@ export default function FacultyReview({ bank, assessmentId, onClose }: Props) {
                   </a>
                 </p>
               ))}
+              {view.current.programMaps?.map((m) => (
+                <details key={m.program}>
+                  <summary>
+                    <a href={"/items/programs?exam=" + assessmentId}>
+                      {i.t("assessments.program.open")}
+                    </a>{" "}
+                    · {m.version} · {m.slots.filter((s) => !s.pilot && s.tags.length).length}/
+                    {m.slots.length}
+                  </summary>
+                  <ol>
+                    {m.slots.map((s, n) => (
+                      <li key={s.placement}>
+                        {n + 1}.{" "}
+                        {s.pilot
+                          ? i.t("assessments.program.pilot")
+                          : s.tags.map((t) => t.code + " · " + t.key).join(", ") || "—"}
+                      </li>
+                    ))}
+                  </ol>
+                </details>
+              ))}
               {!!view.held?.length && (
                 <a class="block font-medium underline" href={followUpHref(assessmentId)}>
                   {i.t("assessments.follow.hold")} · {view.held.join(", ")}

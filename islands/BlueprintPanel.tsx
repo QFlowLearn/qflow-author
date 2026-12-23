@@ -316,9 +316,14 @@ function BlueprintPanelInner({
                         </ul>
                       </details>
                       {!readOnly && !adaptive && (
-                        <Button size="sm" href={requestsHref(resourceId, target.id)}>
-                          {i18n.t("imports.request.open")}
-                        </Button>
+                        <>
+                          <Button size="sm" href={"/items/programs?exam=" + resourceId}>
+                            {i18n.t("imports.program.open")}
+                          </Button>
+                          <Button size="sm" href={requestsHref(resourceId, target.id)}>
+                            {i18n.t("imports.request.open")}
+                          </Button>
+                        </>
                       )}
                       {targetCoverage.excess > 0 && (
                         <span>

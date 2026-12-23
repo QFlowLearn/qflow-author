@@ -39,7 +39,7 @@ testCase("standards metadata normalizes common authoring shapes", () => {
       resourceLabel: null,
     },
     {
-      standardId: "ELA.6.R.2.1 Explain central idea.",
+      standardId: "",
       code: "ELA.6.R.2.1",
       label: "ELA.6.R.2.1 Explain central idea.",
     },

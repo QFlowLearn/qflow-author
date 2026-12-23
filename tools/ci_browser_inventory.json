@@ -435,6 +435,11 @@
     "weightSource": "37974658999 JUnit (successful suite)"
   },
   {
+    "file": "tests/program_map_browser_test.ts",
+    "baselineSeconds": 10,
+    "weightSource": "Built worker program mapping and packet exports"
+  },
+  {
     "file": "tests/question_requests_browser_test.ts",
     "baselineSeconds": 14,
     "weightSource": "Built worker with writer, reviewer and coordinator accounts"

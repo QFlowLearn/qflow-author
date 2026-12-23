@@ -33,6 +33,7 @@ export type ReviewSection = {
   content: { before: number; anchor: AssessmentContentPlacement }[];
 };
 export type ReviewForm = {
+  programMaps?: import("./program_map.ts").Mapping[];
   updatedAt: string;
   id: string;
   title: string;

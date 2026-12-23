@@ -42,6 +42,7 @@ export type AssessmentExportRepairView = {
 };
 
 type AssessmentExportPreflightViewBase = {
+  readonly canonicalRevisionId?: string;
   readonly preflightId: AssessmentExportPreflightId;
   readonly destinationId: SelectableAssessmentExportTargetId;
   readonly targetContractId: string;
@@ -154,6 +155,9 @@ function parsePreflightSuccess(input: unknown): LoadAssessmentExportPreflightRes
     ok: true,
     preflight: {
       _tag: tag,
+      ...(typeof preflight.canonicalRevisionId === "string"
+        ? { canonicalRevisionId: preflight.canonicalRevisionId }
+        : {}),
       preflightId,
       destinationId,
       targetContractId: preflight.targetContractId,

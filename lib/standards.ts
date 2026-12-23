@@ -1,5 +1,6 @@
 export type CurriculumStandardAlignment = {
   standardId: string;
+  standardVersion?: string;
   code?: string | null;
   label?: string | null;
   uri?: string | null;
@@ -51,7 +52,7 @@ function normalizeStandardAlignment(value: unknown): CurriculumStandardAlignment
     const text = cleanString(value);
     if (!text) return null;
     return {
-      standardId: text,
+      standardId: "",
       code: inferStandardCode(text),
       label: text,
     };
@@ -96,12 +97,20 @@ function normalizeStandardAlignment(value: unknown): CurriculumStandardAlignment
       "caseId",
     ]) ??
     uri ??
-    code ??
-    label;
+    "";
 
-  if (!standardId) return null;
+  if (!standardId && !code && !label) return null;
 
+  const resourceLabel = firstString(record, ["resourceLabel"]);
+  const attributes = record.attributes;
+  const version =
+    firstString(record, ["standardVersion"]) ??
+    (attributes && typeof attributes === "object"
+      ? firstString({ ...attributes }, ["standardVersion", "version"])
+      : null) ??
+    (resourceLabel?.startsWith("qflow:edition:") ? resourceLabel.slice(14) : null);
   return {
+    ...(version ? { standardVersion: version } : {}),
     standardId,
     code,
     label: label ?? code ?? standardId,
@@ -113,7 +122,7 @@ function normalizeStandardAlignment(value: unknown): CurriculumStandardAlignment
       "provider",
       "source",
     ]),
-    resourceLabel: firstString(record, ["resourceLabel"]),
+    resourceLabel: resourceLabel?.startsWith("qflow:edition:") ? null : resourceLabel,
   };
 }
 
@@ -122,9 +131,14 @@ function dedupeStandards(standards: CurriculumStandardAlignment[]): CurriculumSt
   const deduped: CurriculumStandardAlignment[] = [];
 
   for (const standard of standards) {
-    const key = [standard.providerId ?? "", standard.standardId, standard.resourceLabel ?? ""].join(
-      ":",
-    );
+    const key = JSON.stringify([
+      standard.providerId,
+      standard.standardId,
+      standard.standardId ? null : standard.label,
+      standard.standardVersion,
+      standard.standardVersion ? standard.uri : null,
+      standard.resourceLabel,
+    ]);
     if (seen.has(key)) continue;
     seen.add(key);
     deduped.push(standard);

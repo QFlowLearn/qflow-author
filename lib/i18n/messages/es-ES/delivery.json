@@ -177,5 +177,9 @@
   "delivery.diagnostic.standaloneVideoOmitted": "Se omiten los vídeos, sus subtítulos y sus transcripciones. Descarga un paquete QTI 3 nativo para conservarlos.",
   "delivery.diagnostic.standaloneVideoLinkOmitted": "Se omiten los enlaces a vídeos en línea y sus transcripciones. Descarga un paquete QTI 3 nativo para conservarlos.",
   "delivery.diagnostic.answerFeedbackReleaseOmitted": "Este destino debe configurar su propia publicación de comentarios. Revisa sus ajustes antes de que participen los alumnos; usa QTI 3 nativo con Harbor para aplicar la política original.",
-  "delivery.diagnostic.answerFeedbackOmitted": "Esta exportación omite las explicaciones de las respuestas, sus condiciones, enlaces y archivos multimedia. Se conservan todas las preguntas. Usa QTI 3 nativo con Harbor para conservar los comentarios de las respuestas."
+  "delivery.diagnostic.answerFeedbackOmitted": "Esta exportación omite las explicaciones de las respuestas, sus condiciones, enlaces y archivos multimedia. Se conservan todas las preguntas. Usa QTI 3 nativo con Harbor para conservar los comentarios de las respuestas.",
+  "delivery.program.program_mapping_unverified": "Este destino puede perder identificadores o ediciones. Guarde el CSV junto al paquete.",
+  "delivery.program.unmapped_program_item": "Las preguntas sin objetivos confirmados no cuentan para la cobertura verificada.",
+  "delivery.program.conflicting_program_mapping": "Las preguntas repetidas tienen asignaciones incompatibles. El paquete las omite.",
+  "delivery.program.companion": "Descargar CSV de asignaciones"
 }

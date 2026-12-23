@@ -19413,5 +19413,755 @@
     "screen": "Faculty question requests",
     "meaning": "Only the due date can change after submission.",
     "interpolation": "none"
+  },
+  "items.program.title": {
+    "screen": "Program map",
+    "meaning": "Program map",
+    "interpolation": "none"
+  },
+  "imports.program.open": {
+    "screen": "Program map",
+    "meaning": "Program map",
+    "interpolation": "none"
+  },
+  "assessments.program.open": {
+    "screen": "Program map",
+    "meaning": "Program map",
+    "interpolation": "none"
+  },
+  "assessments.program.pilot": {
+    "screen": "Program map",
+    "meaning": "Pilot",
+    "interpolation": "none"
+  },
+  "authoring.program.open": {
+    "screen": "Program map",
+    "meaning": "Choose program objective",
+    "interpolation": "none"
+  },
+  "authoring.program.search": {
+    "screen": "Program map",
+    "meaning": "Search objectives",
+    "interpolation": "none"
+  },
+  "authoring.program.empty": {
+    "screen": "Program map",
+    "meaning": "No objectives available",
+    "interpolation": "none"
+  },
+  "items.program.create": {
+    "screen": "Program map",
+    "meaning": "New framework edition",
+    "interpolation": "none"
+  },
+  "items.program.template": {
+    "screen": "Program map",
+    "meaning": "Download CSV template",
+    "interpolation": "none"
+  },
+  "items.program.manual": {
+    "screen": "Program map",
+    "meaning": "Enter an objective",
+    "interpolation": "none"
+  },
+  "items.program.file": {
+    "screen": "Program map",
+    "meaning": "Framework CSV",
+    "interpolation": "none"
+  },
+  "items.program.id": {
+    "screen": "Program map",
+    "meaning": "Objective ID",
+    "interpolation": "none"
+  },
+  "items.program.code": {
+    "screen": "Program map",
+    "meaning": "Code",
+    "interpolation": "none"
+  },
+  "items.program.objective": {
+    "screen": "Program map",
+    "meaning": "Objective",
+    "interpolation": "none"
+  },
+  "items.program.description": {
+    "screen": "Program map",
+    "meaning": "Description",
+    "interpolation": "none"
+  },
+  "items.program.parent": {
+    "screen": "Program map",
+    "meaning": "Parent ID",
+    "interpolation": "none"
+  },
+  "items.program.uri": {
+    "screen": "Program map",
+    "meaning": "URI",
+    "interpolation": "none"
+  },
+  "items.program.state": {
+    "screen": "Program map",
+    "meaning": "Status",
+    "interpolation": "none"
+  },
+  "items.program.active": {
+    "screen": "Program map",
+    "meaning": "Active",
+    "interpolation": "none"
+  },
+  "items.program.retired": {
+    "screen": "Program map",
+    "meaning": "Retired",
+    "interpolation": "none"
+  },
+  "items.program.add": {
+    "screen": "Program map",
+    "meaning": "Add row",
+    "interpolation": "none"
+  },
+  "items.program.name": {
+    "screen": "Program map",
+    "meaning": "Program",
+    "interpolation": "none"
+  },
+  "items.program.period": {
+    "screen": "Program map",
+    "meaning": "Academic period",
+    "interpolation": "none"
+  },
+  "items.program.provider": {
+    "screen": "Program map",
+    "meaning": "Provider ID",
+    "interpolation": "none"
+  },
+  "items.program.version": {
+    "screen": "Program map",
+    "meaning": "Edition",
+    "interpolation": "none"
+  },
+  "items.program.prior": {
+    "screen": "Program map",
+    "meaning": "Compare with",
+    "interpolation": "none"
+  },
+  "items.program.preview": {
+    "screen": "Program map",
+    "meaning": "Preview changes",
+    "interpolation": "none"
+  },
+  "items.program.newEdition": {
+    "screen": "Program map",
+    "meaning": "Creates a separate edition. Courses and mappings require fresh confirmation.",
+    "interpolation": "none"
+  },
+  "items.program.import": {
+    "screen": "Program map",
+    "meaning": "Create edition",
+    "interpolation": "none"
+  },
+  "items.program.settings": {
+    "screen": "Program map",
+    "meaning": "Courses and access",
+    "interpolation": "none"
+  },
+  "items.program.exam": {
+    "screen": "Program map",
+    "meaning": "Exam",
+    "interpolation": "none"
+  },
+  "items.program.course": {
+    "screen": "Program map",
+    "meaning": "Course",
+    "interpolation": "none"
+  },
+  "items.program.family": {
+    "screen": "Program map",
+    "meaning": "Exam family",
+    "interpolation": "none"
+  },
+  "items.program.instructor": {
+    "screen": "Program map",
+    "meaning": "Instructor",
+    "interpolation": "none"
+  },
+  "items.program.alternative": {
+    "screen": "Program map",
+    "meaning": "Makeup in this family",
+    "interpolation": "none"
+  },
+  "items.program.saveCourse": {
+    "screen": "Program map",
+    "meaning": "Save course form",
+    "interpolation": "none"
+  },
+  "items.program.committee": {
+    "screen": "Program map",
+    "meaning": "Committee packets",
+    "interpolation": "none"
+  },
+  "items.program.reader": {
+    "screen": "Program map",
+    "meaning": "Reader of all saved packets",
+    "interpolation": "none"
+  },
+  "items.program.grant": {
+    "screen": "Program map",
+    "meaning": "Grant access",
+    "interpolation": "none"
+  },
+  "items.program.revoke": {
+    "screen": "Program map",
+    "meaning": "Revoke access",
+    "interpolation": "none"
+  },
+  "items.program.rule": {
+    "screen": "Program map",
+    "meaning": "Minimums and follow-up",
+    "interpolation": "none"
+  },
+  "items.program.questions": {
+    "screen": "Program map",
+    "meaning": "Distinct questions",
+    "interpolation": "none"
+  },
+  "items.program.exams": {
+    "screen": "Program map",
+    "meaning": "Exam families",
+    "interpolation": "none"
+  },
+  "items.program.owner": {
+    "screen": "Program map",
+    "meaning": "Owner",
+    "interpolation": "none"
+  },
+  "items.program.reference": {
+    "screen": "Program map",
+    "meaning": "External reference",
+    "interpolation": "none"
+  },
+  "items.program.task": {
+    "screen": "Program map",
+    "meaning": "Action",
+    "interpolation": "none"
+  },
+  "items.program.due": {
+    "screen": "Program map",
+    "meaning": "Due date",
+    "interpolation": "none"
+  },
+  "items.program.external": {
+    "screen": "Program map",
+    "meaning": "Assessed elsewhere",
+    "interpolation": "none"
+  },
+  "items.program.save": {
+    "screen": "Program map",
+    "meaning": "Save requirements",
+    "interpolation": "none"
+  },
+  "items.program.review": {
+    "screen": "Program map",
+    "meaning": "Faculty review",
+    "interpolation": "none"
+  },
+  "items.program.bank": {
+    "screen": "Program map",
+    "meaning": "Find bank questions",
+    "interpolation": "none"
+  },
+  "items.program.follow": {
+    "screen": "Program map",
+    "meaning": "Post-exam follow-up",
+    "interpolation": "none"
+  },
+  "items.program.link": {
+    "screen": "Program map",
+    "meaning": "Link outcome",
+    "interpolation": "none"
+  },
+  "items.program.request": {
+    "screen": "Program map",
+    "meaning": "Request questions",
+    "interpolation": "none"
+  },
+  "items.program.verified": {
+    "screen": "Program map",
+    "meaning": "Verified item identities",
+    "interpolation": "none"
+  },
+  "items.program.unavailable": {
+    "screen": "Program map",
+    "meaning": "Evidence unavailable",
+    "interpolation": "none"
+  },
+  "items.program.conflict": {
+    "screen": "Program map",
+    "meaning": "Conflicting mappings on a repeated revision. Align all placements before export.",
+    "interpolation": "none"
+  },
+  "items.program.filter": {
+    "screen": "Program map",
+    "meaning": "Review list",
+    "interpolation": "none"
+  },
+  "items.program.included": {
+    "screen": "Program map",
+    "meaning": "Included",
+    "interpolation": "none"
+  },
+  "items.program.pending": {
+    "screen": "Program map",
+    "meaning": "Awaiting confirmation",
+    "interpolation": "none"
+  },
+  "items.program.unmapped": {
+    "screen": "Program map",
+    "meaning": "Unmapped",
+    "interpolation": "none"
+  },
+  "items.program.pilot": {
+    "screen": "Program map",
+    "meaning": "Unscored pilot",
+    "interpolation": "none"
+  },
+  "items.program.stale": {
+    "screen": "Program map",
+    "meaning": "Revision changed",
+    "interpolation": "none"
+  },
+  "items.program.legacy": {
+    "screen": "Program map",
+    "meaning": "Other or incomplete identity",
+    "interpolation": "none"
+  },
+  "items.program.excluded": {
+    "screen": "Program map",
+    "meaning": "Excluded",
+    "interpolation": "none"
+  },
+  "items.program.missing": {
+    "screen": "Program map",
+    "meaning": "Missing scores",
+    "interpolation": "none"
+  },
+  "items.program.selection": {
+    "screen": "Program map",
+    "meaning": "Selected revisions",
+    "interpolation": "none"
+  },
+  "items.program.decision": {
+    "screen": "Program map",
+    "meaning": "Decision",
+    "interpolation": "none"
+  },
+  "items.program.confirm": {
+    "screen": "Program map",
+    "meaning": "Confirm mapping",
+    "interpolation": "none"
+  },
+  "items.program.reject": {
+    "screen": "Program map",
+    "meaning": "Reject mapping",
+    "interpolation": "none"
+  },
+  "items.program.propose": {
+    "screen": "Program map",
+    "meaning": "Propose mapping",
+    "interpolation": "none"
+  },
+  "items.program.score": {
+    "screen": "Program map",
+    "meaning": "Restore scoring in plan",
+    "interpolation": "none"
+  },
+  "items.program.reason": {
+    "screen": "Program map",
+    "meaning": "Reason",
+    "interpolation": "none"
+  },
+  "items.program.apply": {
+    "screen": "Program map",
+    "meaning": "Apply decision",
+    "interpolation": "none"
+  },
+  "items.program.points": {
+    "screen": "Program map",
+    "meaning": "Points",
+    "interpolation": "none"
+  },
+  "items.program.possible": {
+    "screen": "Program map",
+    "meaning": "Possible points",
+    "interpolation": "none"
+  },
+  "items.program.learners": {
+    "screen": "Program map",
+    "meaning": "Learners",
+    "interpolation": "none"
+  },
+  "items.program.observations": {
+    "screen": "Program map",
+    "meaning": "Observations",
+    "interpolation": "none"
+  },
+  "items.program.earned": {
+    "screen": "Program map",
+    "meaning": "Points earned",
+    "interpolation": "none"
+  },
+  "items.program.item": {
+    "screen": "Program map",
+    "meaning": "Question ID",
+    "interpolation": "none"
+  },
+  "items.program.revision": {
+    "screen": "Program map",
+    "meaning": "Revision",
+    "interpolation": "none"
+  },
+  "items.program.hide": {
+    "screen": "Program map",
+    "meaning": "Hide answer",
+    "interpolation": "none"
+  },
+  "items.program.key": {
+    "screen": "Program map",
+    "meaning": "Show answer and scoring",
+    "interpolation": "none"
+  },
+  "items.program.loading": {
+    "screen": "Program map",
+    "meaning": "Loading…",
+    "interpolation": "none"
+  },
+  "items.program.loaded": {
+    "screen": "Program map",
+    "meaning": "Updated",
+    "interpolation": "none"
+  },
+  "items.program.saved": {
+    "screen": "Program map",
+    "meaning": "Saved",
+    "interpolation": "none"
+  },
+  "items.program.refresh": {
+    "screen": "Program map",
+    "meaning": "Refresh",
+    "interpolation": "none"
+  },
+  "items.program.mode": {
+    "screen": "Program map",
+    "meaning": "Evidence",
+    "interpolation": "none"
+  },
+  "items.program.draft": {
+    "screen": "Program map",
+    "meaning": "Saved draft",
+    "interpolation": "none"
+  },
+  "items.program.signed": {
+    "screen": "Program map",
+    "meaning": "Signed form",
+    "interpolation": "none"
+  },
+  "items.program.published": {
+    "screen": "Program map",
+    "meaning": "Published form",
+    "interpolation": "none"
+  },
+  "items.program.scored": {
+    "screen": "Program map",
+    "meaning": "Scored evidence",
+    "interpolation": "none"
+  },
+  "items.program.compare": {
+    "screen": "Program map",
+    "meaning": "Compare makeup",
+    "interpolation": "none"
+  },
+  "items.program.policy": {
+    "screen": "Program map",
+    "meaning": "Attempt policy",
+    "interpolation": "none"
+  },
+  "items.program.first": {
+    "screen": "Program map",
+    "meaning": "First",
+    "interpolation": "none"
+  },
+  "items.program.latest": {
+    "screen": "Program map",
+    "meaning": "Latest",
+    "interpolation": "none"
+  },
+  "items.program.from": {
+    "screen": "Program map",
+    "meaning": "From",
+    "interpolation": "none"
+  },
+  "items.program.to": {
+    "screen": "Program map",
+    "meaning": "Through",
+    "interpolation": "none"
+  },
+  "items.program.archive": {
+    "screen": "Program map",
+    "meaning": "Save committee packet",
+    "interpolation": "none"
+  },
+  "items.program.print": {
+    "screen": "Program map",
+    "meaning": "Print packet",
+    "interpolation": "none"
+  },
+  "items.program.rules": {
+    "screen": "Program map",
+    "meaning": "Each question counts once per objective. Placements and points count each scored use. A makeup replaces its main form. Objectives may overlap. A question mark means the maximum is unknown.",
+    "interpolation": "none"
+  },
+  "items.program.search": {
+    "screen": "Program map",
+    "meaning": "Search objectives",
+    "interpolation": "none"
+  },
+  "items.program.total": {
+    "screen": "Program map",
+    "meaning": "Pathway total",
+    "interpolation": "none"
+  },
+  "items.program.placements": {
+    "screen": "Program map",
+    "meaning": "Placements",
+    "interpolation": "none"
+  },
+  "items.program.repeat": {
+    "screen": "Program map",
+    "meaning": "Check similar questions",
+    "interpolation": "none"
+  },
+  "items.program.date": {
+    "screen": "Program map",
+    "meaning": "Date",
+    "interpolation": "none"
+  },
+  "items.program.packet": {
+    "screen": "Program map",
+    "meaning": "Packet ID",
+    "interpolation": "none"
+  },
+  "items.program.receipt": {
+    "screen": "Program map",
+    "meaning": "Form reference",
+    "interpolation": "none"
+  },
+  "items.program.coverage": {
+    "screen": "Program map",
+    "meaning": "Coverage",
+    "interpolation": "none"
+  },
+  "items.program.position": {
+    "screen": "Program map",
+    "meaning": "Position",
+    "interpolation": "none"
+  },
+  "items.program.section": {
+    "screen": "Program map",
+    "meaning": "Section",
+    "interpolation": "none"
+  },
+  "items.program.placement": {
+    "screen": "Program map",
+    "meaning": "Placement ID",
+    "interpolation": "none"
+  },
+  "items.program.identity": {
+    "screen": "Program map",
+    "meaning": "Objective identity",
+    "interpolation": "none"
+  },
+  "items.program.below": {
+    "screen": "Program map",
+    "meaning": "Below target",
+    "interpolation": "none"
+  },
+  "items.program.confirmed": {
+    "screen": "Program map",
+    "meaning": "Confirmed",
+    "interpolation": "none"
+  },
+  "items.program.unplanned": {
+    "screen": "Program map",
+    "meaning": "No assessment planned",
+    "interpolation": "none"
+  },
+  "items.program.Scored": {
+    "screen": "Program map",
+    "meaning": "Scored",
+    "interpolation": "none"
+  },
+  "items.program.Missing scores": {
+    "screen": "Program map",
+    "meaning": "Missing scores",
+    "interpolation": "none"
+  },
+  "items.program.Excluded": {
+    "screen": "Program map",
+    "meaning": "Excluded",
+    "interpolation": "none"
+  },
+  "items.program.Suppressed": {
+    "screen": "Program map",
+    "meaning": "Results withheld",
+    "interpolation": "none"
+  },
+  "items.program.No results": {
+    "screen": "Program map",
+    "meaning": "No results",
+    "interpolation": "none"
+  },
+  "items.program.suppressed": {
+    "screen": "Program map",
+    "meaning": "Results withheld",
+    "interpolation": "none"
+  },
+  "items.program.invalid": {
+    "screen": "Program map",
+    "meaning": "Review the fields and required references.",
+    "interpolation": "none"
+  },
+  "items.program.denied": {
+    "screen": "Program map",
+    "meaning": "Access denied",
+    "interpolation": "none"
+  },
+  "items.program.offline": {
+    "screen": "Program map",
+    "meaning": "Connection unavailable",
+    "interpolation": "none"
+  },
+  "items.program.fixoffline": {
+    "screen": "Program map",
+    "meaning": "Deliver evidence unavailable",
+    "interpolation": "none"
+  },
+  "items.program.exists": {
+    "screen": "Program map",
+    "meaning": "That edition is already assigned.",
+    "interpolation": "none"
+  },
+  "items.program.fixed": {
+    "screen": "Program map",
+    "meaning": "Choose a fixed exam and an instructor with editing access.",
+    "interpolation": "none"
+  },
+  "items.program.familyError": {
+    "screen": "Program map",
+    "meaning": "Choose one main exam per family before adding makeups.",
+    "interpolation": "none"
+  },
+  "items.program.changed": {
+    "screen": "Program map",
+    "meaning": "Refresh and select the current revision.",
+    "interpolation": "none"
+  },
+  "items.program.archiveError": {
+    "screen": "Program map",
+    "meaning": "Select a planned form to archive.",
+    "interpolation": "none"
+  },
+  "items.program.fixquotes": {
+    "screen": "Program map",
+    "meaning": "Check closing quotation marks.",
+    "interpolation": "none"
+  },
+  "items.program.fixheader": {
+    "screen": "Program map",
+    "meaning": "Use the template header and 1–2000 rows.",
+    "interpolation": "none"
+  },
+  "items.program.fixfields": {
+    "screen": "Program map",
+    "meaning": "Supply seven fields including ID, code, title and active or retired status.",
+    "interpolation": "none"
+  },
+  "items.program.fixduplicate": {
+    "screen": "Program map",
+    "meaning": "Use a unique ID.",
+    "interpolation": "none"
+  },
+  "items.program.fixcycle": {
+    "screen": "Program map",
+    "meaning": "Break the parent cycle.",
+    "interpolation": "none"
+  },
+  "items.program.fixparent": {
+    "screen": "Program map",
+    "meaning": "Add the missing parent or clear its ID.",
+    "interpolation": "none"
+  },
+  "authoring.program.version": {
+    "screen": "Program map",
+    "meaning": "Edition",
+    "interpolation": "none"
+  },
+  "items.program.archivePrivate": {
+    "screen": "Program map",
+    "meaning": "Save private scored packet",
+    "interpolation": "none"
+  },
+  "delivery.program.program_mapping_unverified": {
+    "screen": "Program map",
+    "meaning": "This destination may lose objective identities or editions. Keep the mapping CSV with the package.",
+    "interpolation": "none"
+  },
+  "delivery.program.unmapped_program_item": {
+    "screen": "Program map",
+    "meaning": "Questions without confirmed program objectives do not contribute to verified coverage.",
+    "interpolation": "none"
+  },
+  "delivery.program.conflicting_program_mapping": {
+    "screen": "Program map",
+    "meaning": "Repeated questions have conflicting mappings. The package omits those mappings.",
+    "interpolation": "none"
+  },
+  "delivery.program.companion": {
+    "screen": "Program map",
+    "meaning": "Download mapping CSV",
+    "interpolation": "none"
+  },
+  "items.program.planned": {
+    "screen": "Program map",
+    "meaning": "Planned but unmapped",
+    "interpolation": "none"
+  },
+  "items.program.remove": {
+    "screen": "Program map",
+    "meaning": "Remove form from program",
+    "interpolation": "none"
+  },
+  "items.program.totalForm": {
+    "screen": "Program map",
+    "meaning": "All scored placements",
+    "interpolation": "none"
+  },
+  "items.program.correction": {
+    "screen": "Program map",
+    "meaning": "Score corrections",
+    "interpolation": "none"
+  },
+  "items.program.exact": {
+    "screen": "Program map",
+    "meaning": "Exact identity",
+    "interpolation": "none"
+  },
+  "items.program.labelOnly": {
+    "screen": "Program map",
+    "meaning": "Label only",
+    "interpolation": "none"
+  },
+  "items.program.unversioned": {
+    "screen": "Program map",
+    "meaning": "Edition missing",
+    "interpolation": "none"
   }
 }

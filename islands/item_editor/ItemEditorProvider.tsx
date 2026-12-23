@@ -344,10 +344,10 @@ function useItemEditorModel(props: ItemEditorProps): ItemEditorState {
     );
   }, [draft, qtype, showPreviewOnly, tab, points.blocked, points.message, title, i18n]);
 
-  function addStandard() {
+  function addStandard(value?: CurriculumStandardAlignment) {
     setStandards((prev) => [
       ...prev,
-      { standardId: "", code: "", label: "", uri: "", providerId: "CASE" },
+      value ?? { standardId: "", code: "", label: "", uri: "", providerId: "CASE" },
     ]);
   }
 

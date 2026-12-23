@@ -311,16 +311,20 @@ ${assetResources}
 function buildItemStandardsMetadataXml(standards: CurriculumStandardAlignment[]): string {
   if (!standards.length) return "";
 
-  const byProvider = new Map<string, CurriculumStandardAlignment[]>();
+  const groups = new Map<string, CurriculumStandardAlignment[]>();
   for (const standard of standards) {
-    const provider = standard.providerId?.trim() || "";
-    const providerStandards = byProvider.get(provider) ?? [];
-    providerStandards.push(standard);
-    byProvider.set(provider, providerStandards);
+    const key = JSON.stringify([standard.providerId ?? "", standard.standardVersion ?? ""]);
+    const group = groups.get(key) ?? [];
+    group.push(standard);
+    groups.set(key, group);
   }
-
-  const entries = [...byProvider.entries()]
-    .map(([providerId, providerStandards]) => {
+  // Separate metadata sets keep editions distinct even for identical labels and GUIDs.
+  return [...groups.values()]
+    .map((providerStandards) => {
+      const { providerId, standardVersion } = providerStandards[0];
+      const edition = standardVersion
+        ? ` resourceLabel="qflow:edition:${xmlEscape(standardVersion)}"`
+        : "";
       const providerAttr = providerId ? ` providerId="${xmlEscape(providerId)}"` : "";
       const guids = providerStandards
         .map((standard) => {
@@ -332,23 +336,21 @@ function buildItemStandardsMetadataXml(standards: CurriculumStandardAlignment[])
             ? `\n                <csm:caseItemURI>${xmlEscape(standard.uri)}</csm:caseItemURI>`
             : "";
           return `              <csm:labelledGUID>${labelXml}${uriXml}
-                <csm:GUID>${xmlEscape(standard.standardId)}</csm:GUID>
+                ${standard.standardId ? "<csm:GUID>" + xmlEscape(standard.standardId) + "</csm:GUID>" : ""}
               </csm:labelledGUID>`;
         })
         .join("\n");
 
-      return `          <csm:curriculumStandardsMetadata${providerAttr}>
+      return `
+        <csm:curriculumStandardsMetadataSet${edition}>
+          <csm:curriculumStandardsMetadata${providerAttr}>
             <csm:setOfGUIDs>
 ${guids}
             </csm:setOfGUIDs>
-          </csm:curriculumStandardsMetadata>`;
-    })
-    .join("\n");
-
-  return `
-        <csm:curriculumStandardsMetadataSet>
-${entries}
+          </csm:curriculumStandardsMetadata>
         </csm:curriculumStandardsMetadataSet>`;
+    })
+    .join("");
 }
 
 function formatStandardLabel(standard: CurriculumStandardAlignment): string | null {

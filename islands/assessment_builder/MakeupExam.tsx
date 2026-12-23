@@ -444,6 +444,9 @@ export default function MakeupExam({
             >
               {i.t("imports.request.open")}
             </Button>
+            <Button href={"/items/programs?exam=" + assessmentId}>
+              {i.t("imports.program.open")}
+            </Button>
             <div class="flex flex-wrap items-center gap-3">
               <Button
                 type="button"

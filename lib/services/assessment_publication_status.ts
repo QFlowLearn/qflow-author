@@ -128,6 +128,7 @@ async function loadPublicationComparison(
     assessmentId: assessment.id,
     assessmentXml: test.xml,
     itemsXml: exported.itemsXml,
+    programMaps: exported.programMaps,
   });
   return {
     status: current === published ? ("current" as const) : ("changed" as const),

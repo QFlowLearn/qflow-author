@@ -203,10 +203,15 @@ export async function fetchDeliveryAssessmentStatus(
 
 export async function fetchReviewEvidence(
   ctx: { tenantId: string; userId: string },
-  selection?: { assignment: string; publish: string },
+  selection?: {
+    assignment: string;
+    publish: string;
+    program?: { competency: string; from: string; to: string; policy: string };
+  },
 ): Promise<unknown> {
   const body = JSON.stringify({
-    scope: "review-evidence-v1",
+    scope: selection?.program ? "program-evidence-v1" : "review-evidence-v1",
+    ...selection?.program,
     qflowTenantId: ctx.tenantId,
     actorId: ctx.userId,
     assignment: selection?.assignment,

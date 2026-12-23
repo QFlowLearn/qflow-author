@@ -177,5 +177,9 @@
   "delivery.diagnostic.standaloneVideoOmitted": "Videoblock, undertexter och transkriptioner utelämnas. Ladda ned ett inbyggt QTI 3-paket för att behålla dem.",
   "delivery.diagnostic.standaloneVideoLinkOmitted": "Länkar till onlinevideor och deras transkriptioner utelämnas. Ladda ned ett inbyggt QTI 3-paket för att behålla dem.",
   "delivery.diagnostic.answerFeedbackReleaseOmitted": "Destinationen måste ställa in sin egen publicering av svarsåterkoppling. Kontrollera inställningarna innan deltagare börjar; använd QTI 3 med Harbor för att tillämpa den författade policyn.",
-  "delivery.diagnostic.answerFeedbackOmitted": "Den här exporten utelämnar svarsförklaringar, villkor, länkar och media. Alla frågor behålls. Använd QTI 3 med Harbor för att behålla återkopplingen på svar."
+  "delivery.diagnostic.answerFeedbackOmitted": "Den här exporten utelämnar svarsförklaringar, villkor, länkar och media. Alla frågor behålls. Använd QTI 3 med Harbor för att behålla återkopplingen på svar.",
+  "delivery.program.program_mapping_unverified": "Målet kan förlora identifierare eller versioner. Spara CSV-filen med paketet.",
+  "delivery.program.unmapped_program_item": "Frågor utan bekräftade programmål räknas inte i verifierad täckning.",
+  "delivery.program.conflicting_program_mapping": "Upprepade frågor har motstridiga kopplingar. Paketet utelämnar kopplingarna.",
+  "delivery.program.companion": "Hämta kopplingar som CSV"
 }

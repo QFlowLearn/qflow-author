@@ -90,7 +90,7 @@ export type ItemEditorState = {
     titleLocked: boolean;
     setTitleLocked: (value: boolean) => void;
     standards: CurriculumStandardAlignment[];
-    addStandard: () => void;
+    addStandard: (value?: CurriculumStandardAlignment) => void;
     updateStandard: (index: number, patch: Partial<CurriculumStandardAlignment>) => void;
     removeStandard: (index: number) => void;
     catalogs: CatalogDraft[];

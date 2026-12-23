@@ -528,5 +528,6 @@
   "imports.follow.revise": "Revisar",
   "imports.follow.reteach": "Volver a enseñar",
   "imports.follow.retain": "Conservar",
-  "imports.request.open": "Solicitar preguntas"
+  "imports.request.open": "Solicitar preguntas",
+  "imports.program.open": "Mapa del programa"
 }

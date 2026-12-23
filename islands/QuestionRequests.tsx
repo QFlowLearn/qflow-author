@@ -213,6 +213,8 @@ function Panel(props: Props) {
               )}
               {f && (
                 <PlanEditor
+                  brief={query.get("objective") ?? ""}
+                  short={Number(query.get("short"))}
                   members={view.members}
                   form={f}
                   run={run}

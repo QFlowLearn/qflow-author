@@ -509,6 +509,7 @@ export const postExamPublications = pgTable("post_exam_publications", {
   receiptId: text("receipt_id")
     .primaryKey()
     .references(() => assessmentExportReceipts.id, { onDelete: "cascade" }),
+  programMaps: jsonb("program_maps").$type<import("../program_map.ts").Mapping[]>(),
   uses: jsonb("uses").$type<import("../post_exam.ts").Use[]>().notNull(),
 });
 export const postExamReviews = pgTable(
@@ -539,4 +540,30 @@ export const questionRequests = pgTable(
     document: jsonb("document").$type<import("../question_requests.ts").Plan>().notNull(),
   },
   (t) => [index("question_requests_by_exam").on(t.tenantId, t.assessmentId)],
+);
+
+export const programMaps = pgTable(
+  "program_maps",
+  {
+    id: uuid("id").primaryKey(),
+    tenantId: uuid("tenant_id")
+      .notNull()
+      .references(() => tenants.id, { onDelete: "cascade" }),
+    exams: uuid("exams").array().notNull(),
+    document: jsonb("document").$type<import("../program_map.ts").Program>().notNull(),
+  },
+  (t) => [index("program_maps_tenant").on(t.tenantId)],
+);
+export const programPackets = pgTable(
+  "program_packets",
+  {
+    id: uuid("id").primaryKey(),
+    programId: uuid("program_id")
+      .notNull()
+      .references(() => programMaps.id, { onDelete: "cascade" }),
+    actor: uuid("actor").notNull(),
+    createdAt: timestamp("created_at", { withTimezone: true }).defaultNow().notNull(),
+    document: jsonb("document").$type<import("../program_map.ts").Packet>().notNull(),
+  },
+  (t) => [index("program_packets_program").on(t.programId)],
 );

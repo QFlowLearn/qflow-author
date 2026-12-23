@@ -1,3 +1,5 @@
+import { programWorkspace } from "../lib/services/programs.ts";
+import { coverage, projectedForms, template } from "../lib/program_map.ts";
 import { makeupExam } from "../lib/services/assessment_makeup.ts";
 import { publishBankDraft } from "../lib/services/bank_drafts.ts";
 import { deleteAssessment } from "./assessment_fixture.ts";
@@ -335,6 +337,39 @@ test("the same revision earns two acknowledgments but one place, losing target f
 
 test("approvals alone leave faculty sign-off valid, replacing the chosen placement changes the signed form", async () => {
   await withRequestExam(async (ctx, [chen, patel, reader], exam, part) => {
+    const program = await programWorkspace(ctx, {
+      action: "import",
+      name: "MD",
+      period: "Fall",
+      provider: "Medicine",
+      version: "2027",
+      confirmed: true,
+      csv: template + "\nRECALL,R,Recall findings,,,,active",
+    });
+    const pid = program.view!.plan!.id;
+    const enrolled = await programWorkspace(ctx, {
+      action: "course",
+      id: pid,
+      exam,
+      course: "Systems",
+      family: "Final",
+      alternative: false,
+      instructor: chen.userId,
+    });
+    const original = enrolled.view!.packet!.forms[0].uses[96];
+    expect(
+      (
+        await programWorkspace(ctx, {
+          id: pid,
+          action: "map",
+          kind: "confirm",
+          objective: "RECALL",
+          rows: [original],
+          reason: "Definition",
+          exam,
+        })
+      ).status,
+    ).toBe(200);
     const start = await examReview(ctx, exam, { action: "inspect" });
     if (start.status !== 200) expect.unreachable();
     const { current } = start.view;
@@ -376,7 +411,31 @@ test("approvals alone leave faculty sign-off valid, replacing the chosen placeme
     expect(await gate()).toEqual(signed);
     const place = { action: "place" as const, part, id, slots: [slot], confirmed: true as const };
     expect((await questionRequest(ctx, { ...place, replace: slots[0] })).status).toBe(409);
-    const placed = await ok(ctx, { ...place, replace: slots[96] });
+    const packet = (await ok(ctx, { action: "inspect", id })).form!.programs![0];
+    const alignments = [
+      {
+        program: pid,
+        objective: "DATA-04",
+        revision: r.id,
+        reason: "Requires comparing serial data",
+      },
+    ];
+    const next = projectedForms(
+      packet,
+      exam,
+      slots[96],
+      [{ itemId: item, revisionId: r.id, revision: 1, points: 1 }],
+      alignments,
+    );
+    expect(coverage(packet.forms, "RECALL", "draft").questions).toBe(1);
+    expect(coverage(packet.forms, "DATA-04", "draft").questions).toBe(0);
+    expect(coverage(next, "RECALL", "draft").questions).toBe(0);
+    expect(coverage(next, "DATA-04", "draft").questions).toBe(1);
+    const placed = await ok(ctx, { ...place, replace: slots[96], alignments });
+    const actual = (await programWorkspace(ctx, { action: "inspect", id: pid })).view!.packet!
+      .forms;
+    for (const oid of ["RECALL", "DATA-04"])
+      expect(coverage(actual, oid, "draft")).toEqual(coverage(next, oid, "draft"));
     expect(placed.form?.count).toBe(97);
     expect(placed.detail?.current?.actual).toBe(7);
     expect((await gate()).status).toBe("required");

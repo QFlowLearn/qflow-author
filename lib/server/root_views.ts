@@ -1,3 +1,4 @@
+import ProgramMap from "../../islands/ProgramMap.tsx";
 import QuestionRequests from "../../islands/QuestionRequests.tsx";
 import PostExam from "../../islands/PostExam.tsx";
 import { OwnedIsland } from "../rendering/island_context.tsx";
@@ -43,6 +44,7 @@ const components = {
   QuestionOrganizationSetup,
   BankEnrichmentCorrection,
   BankEnrichmentSetup,
+  ProgramMap,
   QuestionRequests,
   PostExam,
   BankCollectionOrder,

@@ -275,6 +275,41 @@ export default function AssessmentExportPreflight({
 
           {readyPreflight.packageDiagnosticCodes.length > 0 && (
             <div class="space-y-3">
+              {readyPreflight.canonicalRevisionId &&
+                readyPreflight.packageDiagnosticCodes.some((c) => c.includes("program_")) && (
+                  <div class="space-y-2">
+                    {(
+                      [
+                        "program_mapping_unverified",
+                        "conflicting_program_mapping",
+                        "unmapped_program_item",
+                      ] as const
+                    ).map((k) => {
+                      const codes = readyPreflight.packageDiagnosticCodes.filter((c) =>
+                        c.startsWith("qflow.export." + k + "."),
+                      );
+                      return (
+                        codes.length > 0 && (
+                          <p key={k}>
+                            {i18n.t("delivery.program." + k)} ({codes.length})
+                          </p>
+                        )
+                      );
+                    })}
+                    <a
+                      class="underline"
+                      href={
+                        "/api/items/programs/companion?" +
+                        new URLSearchParams({
+                          exam: assessmentId,
+                          revision: readyPreflight.canonicalRevisionId,
+                        })
+                      }
+                    >
+                      {i18n.t("delivery.program.companion")}
+                    </a>
+                  </div>
+                )}
               {packageConsequences.length > 0 && (
                 <ul class="space-y-2 text-sm text-base-content" role="list">
                   {packageConsequences.map((explanation) => (

@@ -669,5 +669,7 @@
   "assessments.faculty.signed": "Godkänt av lärarna",
   "assessments.faculty.required": "Lärargodkännande krävs före publicering",
   "assessments.follow.open": "Granska resultat från Deliver",
-  "assessments.follow.hold": "Åtgärda spärrade frågor före publicering"
+  "assessments.follow.hold": "Åtgärda spärrade frågor före publicering",
+  "assessments.program.open": "Programkarta",
+  "assessments.program.pilot": "Pilot"
 }

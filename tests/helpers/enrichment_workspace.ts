@@ -97,7 +97,9 @@ export async function addEnrichmentQuestions(
   ctx: RequestContext,
   count: number,
   database: QflowDatabase = db,
-  options: { readonly distinctContent: boolean } = { distinctContent: false },
+  options: { readonly distinctContent: boolean; readonly maxima?: Record<number, number> } = {
+    distinctContent: false,
+  },
 ): Promise<readonly string[]> {
   const ids: string[] = [];
   const batch = crypto.randomUUID();
@@ -105,6 +107,9 @@ export async function addEnrichmentQuestions(
     const questionId = crypto.randomUUID();
     const draft = {
       ...TYPE_DRIVERS.single_select.defaults(),
+      ...(options.maxima?.[index + 1] !== undefined
+        ? { maximumScore: options.maxima[index + 1] }
+        : {}),
       itemLanguage: newAuthoringItemLanguage(),
       title: `Cell question ${index}`,
       promptHtml: `<p>Which structure contains DNA?</p>${

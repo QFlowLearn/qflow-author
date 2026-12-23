@@ -34,6 +34,7 @@ export type Snapshot = {
   items: ResultRow[];
 };
 export type Use = {
+  section?: string;
   question: string;
   revision: number;
   revisionId: string;

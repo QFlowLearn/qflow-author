@@ -1,3 +1,4 @@
+import { bindPrograms, programsForExam } from "../services/program_bindings.ts";
 import { AssessmentExportError } from "./assessment_export_error.ts";
 import { assessmentQuestionPlacements } from "../assessment_content.ts";
 import { loadOrganizationTransfers } from "../services/question_organization_transfer.ts";
@@ -16,6 +17,8 @@ import { parseQuestionTags, type TagsByItem } from "../question_tags.ts";
 
 /** Revision-resolved assessment document and item resources ready for package construction. */
 export type AssessmentItemExportMapResult = {
+  readonly programMaps?: import("../program_map.ts").Mapping[];
+  readonly programWarnings?: string[];
   readonly document: AssessmentExportDocument;
   readonly itemsXml: Record<string, string>;
   readonly standardsByItem: StandardsByItem;
@@ -65,6 +68,19 @@ export async function loadAssessmentItemExports(
     rowsByItemId.set(row.itemId, itemRows);
   }
 
+  const programs = await programsForExam(
+    connection,
+    auth.tenantId,
+    selectionDocument.assessment.id,
+  );
+  const placements = selectionDocument.parts.flatMap((part) =>
+    assessmentQuestionPlacements(part.placements).flatMap((p) => {
+      const r = findSelectedRevision(rowsByItemId, p.itemId, p.snapshotRev);
+      return r ? [{ id: p.id, revisionId: r.revisionId }] : [];
+    }),
+  );
+  const bindings = bindPrograms(programs, selectionDocument.assessment.id, placements);
+  const programWarnings = new Set<string>();
   const { transfers, omittedRevisionIds } = await loadOrganizationTransfers(
     connection,
     auth.tenantId,
@@ -104,7 +120,17 @@ export async function loadAssessmentItemExports(
         itemsXml[resourceId] = row.qtiXml;
         const organization = transfers.get(row.revisionId);
         if (organization) organizationByItem[resourceId] = organization;
-        const standards = extractCurriculumStandards(row.body, row.metadata);
+        const original = extractCurriculumStandards(row.body, row.metadata);
+        const standards = programs.length ? bindings.standards(row.revisionId, original) : original;
+        if (bindings.ambiguous.has(row.revisionId))
+          programWarnings.add("qflow.export.conflicting_program_mapping." + resourceId);
+        else if (
+          programs.length &&
+          !bindings.maps.some((m) =>
+            m.slots.some((s) => s.revision === row.revisionId && (s.tags.length || s.pilot)),
+          )
+        )
+          programWarnings.add("qflow.export.unmapped_program_item." + resourceId);
         if (standards.length) standardsByItem[resourceId] = standards;
         const tags = parseQuestionTags(row.body.tags);
         if (tags.length) tagsByItem[resourceId] = tags;
@@ -117,6 +143,9 @@ export async function loadAssessmentItemExports(
   return {
     document,
     itemsXml,
+    ...(programs.length
+      ? { programMaps: bindings.maps, programWarnings: [...programWarnings] }
+      : {}),
     standardsByItem,
     tagsByItem,
     organizationByItem,

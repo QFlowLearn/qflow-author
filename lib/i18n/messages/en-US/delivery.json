@@ -177,5 +177,9 @@
   "delivery.diagnostic.standaloneVideoOmitted": "Video blocks, captions and transcripts are omitted. Download a native QTI 3 package to keep them.",
   "delivery.diagnostic.standaloneVideoLinkOmitted": "Online video links and their transcripts are omitted. Download a native QTI 3 package to keep them.",
   "delivery.diagnostic.answerFeedbackReleaseOmitted": "This destination must configure its own answer feedback release. Check its settings before learners start; use native QTI 3 with Harbor to enforce the authored policy.",
-  "delivery.diagnostic.answerFeedbackOmitted": "This export omits answer explanations, conditions, links and media. All questions are retained. Use native QTI 3 with Harbor to retain answer feedback."
+  "delivery.diagnostic.answerFeedbackOmitted": "This export omits answer explanations, conditions, links and media. All questions are retained. Use native QTI 3 with Harbor to retain answer feedback.",
+  "delivery.program.program_mapping_unverified": "This destination may lose objective identities or editions. Keep the mapping CSV with the package.",
+  "delivery.program.unmapped_program_item": "Questions without confirmed program objectives do not contribute to verified coverage.",
+  "delivery.program.conflicting_program_mapping": "Repeated questions have conflicting mappings. The package omits those mappings.",
+  "delivery.program.companion": "Download mapping CSV"
 }

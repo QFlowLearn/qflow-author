@@ -27,10 +27,13 @@ import { testAssessmentBlueprint } from "../assessment_blueprint_fixture.ts";
 import { createAssessmentDraft, deleteAssessment } from "../assessment_fixture.ts";
 import { addEnrichmentQuestions } from "./enrichment_workspace.ts";
 
+type Setup = (exam: NonNullable<Awaited<ReturnType<typeof getAssessment>>>) => Promise<void>;
 export async function withPublishedExam(
   ctx: RequestContext,
   count: number,
   run: (fixture: Awaited<ReturnType<typeof publish>>) => Promise<void>,
+  before?: Setup,
+  maxima?: Record<number, number>,
 ) {
   const exam = await createAssessmentDraft(ctx, {
     title: "Systems II",
@@ -38,7 +41,7 @@ export async function withPublishedExam(
     blueprint: testAssessmentBlueprint([{ id: "systems", questionType: "single_select", count }]),
   });
   try {
-    await run(await publish(ctx, exam.id, count));
+    await run(await publish(ctx, exam.id, count, before, maxima));
   } finally {
     await db
       .delete(assessmentDeliveryPublishAttempts)
@@ -49,10 +52,16 @@ export async function withPublishedExam(
     await deleteAssessment(ctx, exam.id);
   }
 }
-async function publish(ctx: RequestContext, id: string, count: number) {
+async function publish(
+  ctx: RequestContext,
+  id: string,
+  count: number,
+  before?: Setup,
+  maxima?: Record<number, number>,
+) {
   const partId = (await getAssessment(ctx, id))?.parts[0].id;
   if (!partId) throw Error("Missing part");
-  const questions = await addEnrichmentQuestions(ctx, count, db, { distinctContent: true });
+  const questions = await addEnrichmentQuestions(ctx, count, db, { distinctContent: true, maxima });
   const rows = questions.map((questionId, n) => ({
     id: crypto.randomUUID(),
     questionId,
@@ -64,6 +73,7 @@ async function publish(ctx: RequestContext, id: string, count: number) {
   await db.insert(assessmentPlacements).values(rows);
   const exam = await getAssessment(ctx, id);
   if (!exam) throw Error("Missing exam");
+  await before?.(exam);
   const storage = createMemoryObjectStorage();
   const input = {
     assessment: exam,
@@ -156,5 +166,5 @@ async function publish(ctx: RequestContext, id: string, count: number) {
       };
     }),
   };
-  return { source, snapshot, exam, storage, rows, receipt };
+  return { source, snapshot, exam, storage, rows, receipt, built, input };
 }

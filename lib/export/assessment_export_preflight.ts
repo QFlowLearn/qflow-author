@@ -155,12 +155,22 @@ const SOURCE_INTERACTION_MISSING = "qflow.preflight.source_interaction_missing";
 
 /** Creates a content address for the canonical source documents before packaging begins. */
 export async function createAssessmentCanonicalRevisionId(input: {
+  readonly programMaps?: import("../program_map.ts").Mapping[];
   readonly assessmentId: string;
   readonly assessmentXml: string;
   readonly itemsXml: Readonly<Record<string, string>>;
 }): Promise<AssessmentCanonicalRevisionId> {
   const identity = JSON.stringify({
     schema: "qflow.canonical-assessment-revision.v1",
+    ...(input.programMaps?.length
+      ? {
+          programs: input.programMaps.map((m) => [
+            m.program,
+            m.version,
+            m.slots.map((s) => [s.placement, s.revision, s.pilot, s.tags.map((t) => t.key)]),
+          ]),
+        }
+      : {}),
     assessmentId: input.assessmentId,
     assessmentXml: input.assessmentXml,
     items: Object.entries(input.itemsXml).sort(([left], [right]) => left.localeCompare(right)),

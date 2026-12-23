@@ -528,5 +528,6 @@
   "imports.follow.revise": "Revise",
   "imports.follow.reteach": "Reteach",
   "imports.follow.retain": "Retain",
-  "imports.request.open": "Request questions"
+  "imports.request.open": "Request questions",
+  "imports.program.open": "Program map"
 }

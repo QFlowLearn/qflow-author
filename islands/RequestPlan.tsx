@@ -1,3 +1,6 @@
+import { projectedForms } from "../lib/program_map.ts";
+import { measure } from "./ProgramReport.tsx";
+import type { Alignment } from "../lib/question_requests.ts";
 import { useState } from "preact/hooks";
 import { useI18n } from "../lib/i18n/context.tsx";
 
@@ -100,18 +103,24 @@ export function PlanEditor({
   form,
   members,
   initial,
+  brief,
+  short,
   run,
 }: {
   form: NonNullable<Workspace["form"]>;
   members: Workspace["members"];
   initial: string;
+  brief: string;
+  short: number;
   run: Run;
 }) {
   const t = useLabels();
   const i = useI18n();
   const [key, choose] = useState(initial);
   const target = form.targets.find((v) => v.id === key) ?? form.targets[0];
-  const [lines, set] = useState<Allocation[]>([{ ...blank(), count: target?.remaining || 1 }]);
+  const [lines, set] = useState<Allocation[]>([
+    { ...blank(), instructions: brief, count: short || target?.remaining || 1 },
+  ]);
   const [points, score] = useState(""),
     [rationale, requireReason] = useState(true),
     [reuse, allow] = useState(false);
@@ -233,6 +242,18 @@ export function Placement({
     [replace, swap] = useState("");
   const selected = d.slots.filter((s) => ids.includes(s.id) && s.stage === "ready");
   const old = form.replace.find((p) => p.id === replace && p.part === part);
+  const i = useI18n(),
+    label = (k: string) => i.t("items.program." + k);
+  const [confirmed, mark] = useState<Alignment[]>([]),
+    [reason, explain] = useState("");
+  const submissions = selected.map((s) => s.attempts.at(-1)!);
+  const alignments = confirmed
+    .filter(
+      (a) =>
+        submissions.some((s) => s.revisionId === a.revision) &&
+        form.programs?.some((p) => p.program === a.program),
+    )
+    .map((a) => ({ ...a, reason }));
   if (!selected.length || !d.current) return null;
   const n = selected.length - (old ? 1 : 0);
   const points =
@@ -282,15 +303,83 @@ export function Placement({
         {d.current.actual + n} · {points === null ? "—" : (points >= 0 ? "+" : "") + points}{" "}
         {t("pts")}
       </p>
+      {form.programs?.map((p) => {
+        const projected = projectedForms(p, form.id, old?.id, submissions, alignments);
+        return (
+          <div key={p.program} class="space-y-3">
+            <a class="font-semibold underline" href={"/items/programs?exam=" + form.id}>
+              {p.name} · {p.version} · {p.period}
+            </a>
+            {submissions.map((sub) => (
+              <details key={sub.revisionId}>
+                <summary>
+                  {label("confirm")} · {sub.title} r{sub.revision}
+                </summary>
+                {p.objectives
+                  .filter((o) => !o.retired)
+                  .map((o) => {
+                    const match = (a: Alignment) =>
+                      a.revision === sub.revisionId &&
+                      a.program === p.program &&
+                      a.objective === o.id;
+                    return (
+                      <label class="block" key={o.id}>
+                        <input
+                          type="checkbox"
+                          checked={alignments.some(match)}
+                          onChange={(e) =>
+                            mark(
+                              e.currentTarget.checked
+                                ? [
+                                    ...confirmed,
+                                    {
+                                      revision: sub.revisionId,
+                                      program: p.program,
+                                      objective: o.id,
+                                      reason: "",
+                                    },
+                                  ]
+                                : confirmed.filter((a) => !match(a)),
+                            )
+                          }
+                        />{" "}
+                        {o.code} · {o.title} · {o.description}
+                      </label>
+                    );
+                  })}
+              </details>
+            ))}
+            {p.objectives.map((o) => {
+              const before = measure(p, o, p.forms, label, true),
+                after = measure(p, o, projected, label, true);
+              return (
+                before !== after && (
+                  <p key={o.id} role="status">
+                    {o.code} · {before} → {after}
+                  </p>
+                )
+              );
+            })}
+          </div>
+        );
+      })}
+      {!!alignments.length && (
+        <label>
+          {label("reason")}
+          <Input value={reason} onInput={(e) => explain(e.currentTarget.value)} />
+        </label>
+      )}
       {form.reviewed && <p>{t("signature")}</p>}
       {remaining < 0 || (old && selected.length !== 1) ? (
         <p>{t("capacity")}</p>
       ) : (
         <Button
           variant="primary"
+          disabled={!!alignments.length && !reason.trim()}
           onClick={() =>
             run({
               action: "place",
+              alignments,
               id: d.id,
               part,
               slots: selected.map((s) => s.id),

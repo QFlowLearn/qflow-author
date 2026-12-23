@@ -669,5 +669,7 @@
   "assessments.faculty.signed": "Faculty sign-off complete",
   "assessments.faculty.required": "Faculty sign-off required before publication",
   "assessments.follow.open": "Review results from Deliver",
-  "assessments.follow.hold": "Resolve question holds before publication"
+  "assessments.follow.hold": "Resolve question holds before publication",
+  "assessments.program.open": "Program map",
+  "assessments.program.pilot": "Pilot"
 }

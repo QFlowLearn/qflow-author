@@ -1,3 +1,4 @@
+import ProgramPicker from "./ProgramPicker.tsx";
 import { useDomId } from "../../lib/rendering/island_context.tsx";
 import { type ComponentChildren, Fragment } from "preact";
 
@@ -175,7 +176,8 @@ export default function ItemEditorInspector({
         <div class="space-y-3 rounded-md border border-base-300 p-3">
           <div class="flex items-center justify-between gap-3">
             <h4 class="font-medium">{i18n.t("inspector.standards")}</h4>
-            <Button type="button" size="sm" onClick={addStandard}>
+            <ProgramPicker add={addStandard} />
+            <Button type="button" size="sm" onClick={() => addStandard()}>
               {i18n.t("inspector.addStandard")}
             </Button>
           </div>
@@ -230,6 +232,15 @@ export default function ItemEditorInspector({
                         updateStandard(index, {
                           standardId: (event.target as HTMLInputElement).value,
                         })
+                      }
+                    />
+                  </label>
+                  <label class="flex flex-col sm:col-span-2">
+                    <span>{i18n.t("authoring.program.version")}</span>
+                    <Input
+                      value={standard.standardVersion ?? ""}
+                      onInput={(e) =>
+                        updateStandard(index, { standardVersion: e.currentTarget.value })
                       }
                     />
                   </label>

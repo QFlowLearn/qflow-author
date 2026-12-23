@@ -1,3 +1,6 @@
+import { programsForExam } from "./program_bindings.ts";
+import { readProgramForPlacement } from "./programs.ts";
+import { programMaps } from "../db/schema.ts";
 import { and, eq, sql, arrayContains, or } from "drizzle-orm";
 import { db, type QflowDatabaseTransaction as Tx } from "../db.ts";
 import {
@@ -423,8 +426,44 @@ async function execute(tx: Tx, ctx: RequestContext, c: Command): Promise<Workspa
       const placementId = replace?.id ?? crypto.randomUUID();
       row.placements.push(placementId);
       plan.events.push({ ...event, slot: key, placement: placementId, revisionId: sub.revisionId });
-      return { placementId, itemId: sub.itemId, revision: sub.revision, draft: source.draft };
+      return {
+        placementId,
+        revisionId: sub.revisionId,
+        itemId: sub.itemId,
+        revision: sub.revision,
+        draft: source.draft,
+      };
     });
+    if (c.alignments?.length) {
+      access(await hasWorkspaceCapability(ctx, "manage_members", tx));
+      const programs = await programsForExam(tx, ctx.tenantId, examId);
+      for (const a of c.alignments) {
+        const p = programs.find((x) => x.id === a.program);
+        const placement = pending.find((x) => x.revisionId === a.revision);
+        check(
+          p &&
+            placement &&
+            !p.requirements[a.objective]?.external &&
+            p.objectives.some((o) => !o.retired && o.id === a.objective) &&
+            a.reason.trim(),
+        );
+        p.decisions.push({
+          exam: examId,
+          placement: placement.placementId,
+          revision: a.revision,
+          objective: a.objective,
+          by: actor,
+          at: event.at,
+          kind: "confirm",
+          reason: a.reason,
+        });
+      }
+      for (const p of programs.filter((p) => c.alignments?.some((a) => a.program === p.id)))
+        await tx
+          .update(programMaps)
+          .set({ document: p })
+          .where(and(eq(programMaps.id, p.id), eq(programMaps.tenantId, ctx.tenantId)));
+    }
     if (replace) {
       const item = pending[0];
       await tx
@@ -466,6 +505,16 @@ async function execute(tx: Tx, ctx: RequestContext, c: Command): Promise<Workspa
         (r) => manager || r.writer === actor || r.reviewer === actor,
       )
     : own.map((s) => ({ ...s, stage: "blocked" as const, reason: "remap" }));
+  if (
+    view.form &&
+    manager &&
+    rows.some((r) => r.stage === "ready") &&
+    (await hasWorkspaceCapability(ctx, "manage_members", tx))
+  ) {
+    for (const p of await programsForExam(tx, ctx.tenantId, examId)) {
+      (view.form.programs ??= []).push(await readProgramForPlacement(tx, ctx, p, examId));
+    }
+  }
   view.detail = {
     ...plan,
     id,

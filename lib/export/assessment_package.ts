@@ -142,6 +142,7 @@ export async function buildAssessmentPackage(
     assessmentId: input.assessment.id,
     assessmentXml: prepared.assessmentXml,
     itemsXml: prepared.itemExports.itemsXml,
+    programMaps: prepared.itemExports.programMaps,
   });
   const validation = await validateAssessmentItemExports(
     prepared.assessmentValidation,
@@ -232,9 +233,19 @@ export async function buildAssessmentPackage(
     artifact,
     transcodeEvidence: converted.transcodeEvidence,
     accessibility: validateQti3Accessibility(rewrittenXml),
-    additionalPackageDiagnosticCodes: prepared.itemExports.omittedOrganizationItemIds.length
-      ? ["qflow.export.stale_organization_omitted"]
-      : [],
+    additionalPackageDiagnosticCodes: [
+      ...(prepared.itemExports.omittedOrganizationItemIds.length
+        ? ["qflow.export.stale_organization_omitted"]
+        : []),
+      ...(prepared.itemExports.programWarnings ?? []),
+      ...(target.id !== "qti3-conformant"
+        ? Object.entries(prepared.itemExports.standardsByItem).flatMap(([id, standards]) =>
+            standards.some((s) => s.standardVersion)
+              ? ["qflow.export.program_mapping_unverified." + id]
+              : [],
+          )
+        : []),
+    ],
   });
   const preflight = await createAssessmentExportPreflight({
     target,

@@ -669,5 +669,7 @@
   "assessments.faculty.signed": "Aprobación del profesorado completada",
   "assessments.faculty.required": "Se requiere aprobación del profesorado para publicar",
   "assessments.follow.open": "Revisar resultados de Deliver",
-  "assessments.follow.hold": "Resolver bloqueos antes de publicar"
+  "assessments.follow.hold": "Resolver bloqueos antes de publicar",
+  "assessments.program.open": "Mapa del programa",
+  "assessments.program.pilot": "Piloto"
 }
