@@ -18,7 +18,7 @@ import type { BlueprintBankCommand, BlueprintSearch, BlueprintSaved } from "../b
 
 const pageSize = 20;
 
-function points(draft: PersistedDraft) {
+export function revisionPoints(draft: PersistedDraft) {
   if (draft.maximumScore !== undefined) return draft.maximumScore;
   if (
     draft.preserveSourceXml ||
@@ -98,7 +98,7 @@ export function blueprintBank(
         itemId: row.itemId,
         questionType: draft.type,
         blueprintTargetId: row.target ?? undefined,
-        points: points(draft),
+        points: revisionPoints(draft),
       };
     });
     const target = assessBlueprintCoverage(exam.blueprint, placements).targets.find(
@@ -106,33 +106,10 @@ export function blueprintBank(
     );
     if (!target?.remaining) return { status: 409 };
     // A copied assessment or a changed target must never inherit this verification.
-    const signature = JSON.stringify([
-      assessmentId,
-      target.id,
-      target.outcomeId,
-      target.outcomeTitle,
-      target.cognitiveDemand,
-      target.difficulty,
-      target.questionType,
-    ]);
+    const signature = confirmationSignature(assessmentId, target);
     const prior = exam.metadata.blueprintConfirmations;
     const confirmations = prior && typeof prior === "object" && !Array.isArray(prior) ? prior : {};
-    const bank = tx
-      .select({
-        id: questionRevisions.id,
-        itemId: questions.id,
-        revision: questionRevisions.revision,
-        body: questionRevisions.body,
-      })
-      .from(questions)
-      .innerJoin(
-        questionRevisions,
-        and(
-          eq(questionRevisions.questionId, questions.id),
-          eq(questionRevisions.tenantId, ctx.tenantId),
-        ),
-      );
-    const scope = and(eq(questions.tenantId, ctx.tenantId), eq(questions.lifecycleState, "active"));
+    const { bank, scope } = activeBankRevisions(tx, ctx.tenantId);
     if (command.action === "search") {
       const verified = new Set(
         Object.entries(confirmations).flatMap(([id, value]) =>
@@ -140,19 +117,8 @@ export function blueprintBank(
         ),
       );
       const existing = new Set(placements.map((p) => p.itemId));
-      const term = "%" + command.query.replace(/[\\%_]/g, "\\$&") + "%";
       const rows = await bank
-        .where(
-          and(
-            scope,
-            command.query
-              ? or(
-                  ilike(questionRevisions.searchText, term),
-                  ilike(sql`${questionRevisions.body}->>'title'`, term),
-                )
-              : undefined,
-          ),
-        )
+        .where(and(scope, bankSearchTerm(command.query)))
         .orderBy(
           desc(sql`${questionRevisions.body}->>'type' = ${target.questionType}`),
           ...(existing.size ? [asc(inArray(questions.id, [...existing]))] : []),
@@ -172,7 +138,7 @@ export function blueprintBank(
             revision: row.revision,
             title: draft.title,
             questionType: draft.type,
-            points: points(draft),
+            points: revisionPoints(draft),
             status: existing.has(row.itemId)
               ? "duplicate"
               : draft.type !== target.questionType
@@ -209,7 +175,7 @@ export function blueprintBank(
           id: item.placementId,
           itemId: item.itemId,
           questionType: draft.type,
-          points: points(draft),
+          points: revisionPoints(draft),
           blueprintTargetId: target.id,
         },
         replaceId,
@@ -257,4 +223,49 @@ export function blueprintBank(
       },
     };
   });
+}
+
+export function confirmationSignature(
+  assessmentId: string,
+  target: import("../assessment_blueprint.ts").AssessmentBlueprintCoverageTarget,
+) {
+  return JSON.stringify([
+    assessmentId,
+    target.id,
+    target.outcomeId,
+    target.outcomeTitle,
+    target.cognitiveDemand,
+    target.difficulty,
+    target.questionType,
+  ]);
+}
+
+export function activeBankRevisions(
+  tx: import("../db.ts").QflowDatabaseTransaction,
+  tenantId: string,
+) {
+  const bank = tx
+    .select({
+      id: questionRevisions.id,
+      itemId: questions.id,
+      revision: questionRevisions.revision,
+      body: questionRevisions.body,
+    })
+    .from(questions)
+    .innerJoin(
+      questionRevisions,
+      and(eq(questionRevisions.questionId, questions.id), eq(questionRevisions.tenantId, tenantId)),
+    );
+  const scope = and(eq(questions.tenantId, tenantId), eq(questions.lifecycleState, "active"));
+  return { bank, scope };
+}
+
+export function bankSearchTerm(query: string) {
+  const term = "%" + query.replace(/[\\%_]/g, "\\$&") + "%";
+  return query
+    ? or(
+        ilike(questionRevisions.searchText, term),
+        ilike(sql`${questionRevisions.body}->>'title'`, term),
+      )
+    : undefined;
 }

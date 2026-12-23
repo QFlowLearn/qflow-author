@@ -1989,6 +1989,9 @@
   .end-3 {
     inset-inline-end: calc(var(--spacing) * 3);
   }
+  .-top-5 {
+    top: calc(var(--spacing) * -5);
+  }
   .top-0 {
     top: 0px;
   }
@@ -2683,6 +2686,9 @@
   .max-h-\[90dvh\] {
     max-height: 90dvh;
   }
+  .max-h-\[92dvh\] {
+    max-height: 92dvh;
+  }
   .max-h-\[calc\(100dvh-1\.5rem\)\] {
     max-height: calc(100dvh - 1.5rem);
   }
@@ -2814,6 +2820,9 @@
   }
   .w-\[min\(95vw\,48rem\)\] {
     width: min(95vw, 48rem);
+  }
+  .w-\[min\(96vw\,66rem\)\] {
+    width: min(96vw, 66rem);
   }
   .w-auto {
     width: auto;

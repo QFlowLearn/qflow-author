@@ -343,40 +343,13 @@ export async function duplicateAssessment(
     const source = await getAssessment(ctx, sourceId, tx);
     if (!source) throw new Error("Locked assessment disappeared.");
     if (source.adaptivePlan) return { _tag: "Rejected", code: "adaptive_managed" };
-    const newId = crypto.randomUUID();
-    const pointDefault = await readAssessmentQuestionPointDefault(ctx, sourceId, tx);
-    if (pointDefault._tag !== "Found") throw new Error("Locked assessment disappeared.");
-    await saveAssessmentInTransaction(tx, ctx, {
-      id: newId,
-      title: `${source.title} (Copy)`,
-      brief: source.brief ?? null,
-      gradeLevel: source.gradeLevel ?? null,
-      targetCount: source.targetCount,
-      tags: source.tags,
-      metadata: source.metadata,
-      blueprint: source.blueprint,
-      attachmentId: source.attachmentId ?? null,
-      parts: source.parts.map((part) => ({
-        title: part.title,
-        options: part.options,
-        placements: part.placements.map((placement) =>
-          "content" in placement
-            ? { content: placement.content, fixed: true as const }
-            : {
-                itemId: placement.itemId,
-                snapshotRev: placement.snapshotRev,
-                blueprintTargetId: placement.blueprintTargetId,
-                fixed: placement.fixed,
-              },
-        ),
-      })),
-    });
-    if (pointDefault.value !== null) {
-      await tx.insert(assessmentQuestionDefaults).values({
-        assessmentId: newId,
-        maximumScore: pointDefault.value,
-      });
-    }
+    const newId = await copyAssessmentDraft(
+      tx,
+      ctx,
+      source,
+      `${source.title} (Copy)`,
+      source.metadata,
+    );
     return { _tag: "Duplicated", id: newId };
   });
 }
@@ -384,4 +357,50 @@ export async function duplicateAssessment(
 function normalizeTags(tags?: string[] | null): string[] {
   if (!Array.isArray(tags)) return [];
   return Array.from(new Set(tags.map((tag) => String(tag).trim()).filter((tag) => tag.length > 0)));
+}
+
+/** Copy structure into fresh part and placement identities after authorization. */
+export async function copyAssessmentDraft(
+  tx: AssessmentTransaction,
+  ctx: RequestContext,
+  source: AssessmentRecord,
+  title: string,
+  metadata: Record<string, unknown>,
+) {
+  const sourceId = source.id;
+  const newId = crypto.randomUUID();
+  const pointDefault = await readAssessmentQuestionPointDefault(ctx, sourceId, tx);
+  if (pointDefault._tag !== "Found") throw new Error("Locked assessment disappeared.");
+  await saveAssessmentInTransaction(tx, ctx, {
+    id: newId,
+    title,
+    brief: source.brief ?? null,
+    gradeLevel: source.gradeLevel ?? null,
+    targetCount: source.targetCount,
+    tags: source.tags,
+    metadata,
+    blueprint: source.blueprint,
+    attachmentId: source.attachmentId ?? null,
+    parts: source.parts.map((part) => ({
+      title: part.title,
+      options: part.options,
+      placements: part.placements.map((placement) =>
+        "content" in placement
+          ? { content: placement.content, fixed: true as const }
+          : {
+              itemId: placement.itemId,
+              snapshotRev: placement.snapshotRev,
+              blueprintTargetId: placement.blueprintTargetId,
+              fixed: placement.fixed,
+            },
+      ),
+    })),
+  });
+  if (pointDefault.value !== null) {
+    await tx.insert(assessmentQuestionDefaults).values({
+      assessmentId: newId,
+      maximumScore: pointDefault.value,
+    });
+  }
+  return newId;
 }

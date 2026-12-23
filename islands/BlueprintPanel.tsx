@@ -1,3 +1,4 @@
+import { useRetryableModule } from "./useRetryableModule.ts";
 import {
   BlueprintBankChooser,
   type BlueprintBankContext,
@@ -57,6 +58,10 @@ function BlueprintPanelInner({
   const [selected, setSelected] = useState<string | null>(null);
   const active = coverage?.targets.find((t) => t.id === selected);
   const returnRow = useRef<HTMLLIElement | null>(null);
+  const [makeup, setMakeup] = useState(false);
+  useEffect(() => {
+    if (location.hash === "#makeup") setMakeup(true);
+  }, []);
   const hydrated = useHydrated();
   const i18n = useI18n();
   const [savedBlueprint, setSavedBlueprint] = useState(initialBlueprint);
@@ -128,6 +133,29 @@ function BlueprintPanelInner({
             {i18n.t("imports.blueprint.description")}
           </p>
         </div>
+        {bank && !adaptive && !readOnly && !editing && savedBlueprint._tag === "Defined" && (
+          <>
+            <Button
+              type="button"
+              size="sm"
+              disabled={!hydrated || bank.disabled}
+              onClick={() => setMakeup(true)}
+            >
+              {i18n.t("imports.makeup.open")}
+            </Button>
+            {makeup && (
+              <DeferredMakeup
+                bank={bank}
+                assessmentId={resourceId}
+                onClose={() => {
+                  setMakeup(false);
+                  if (location.hash === "#makeup")
+                    history.replaceState(null, "", location.pathname + location.search);
+                }}
+              />
+            )}
+          </>
+        )}
         {!readOnly && !editing && (
           <Button type="button" size="sm" disabled={!hydrated} onClick={() => setEditing(true)}>
             {i18n.t("imports.blueprint.edit")}
@@ -361,4 +389,25 @@ async function readJson(response: Response): Promise<Record<string, unknown>> {
   return value && typeof value === "object" && !Array.isArray(value)
     ? (value as Record<string, unknown>)
     : {};
+}
+
+async function loadMakeup() {
+  return (await import("./assessment_builder/MakeupExam.tsx")).default;
+}
+function DeferredMakeup(props: {
+  bank: BlueprintBankContext;
+  assessmentId: string;
+  onClose: () => void;
+}) {
+  const i18n = useI18n();
+  const { state, retry } = useRetryableModule(props.assessmentId, loadMakeup);
+  if (state._tag === "Loading") return <progress aria-label={i18n.t("imports.makeup.open")} />;
+  if (state._tag === "Failed")
+    return (
+      <Button type="button" onClick={retry}>
+        {i18n.t("imports.retry")}
+      </Button>
+    );
+  const Panel = state.value;
+  return <Panel {...props} />;
 }

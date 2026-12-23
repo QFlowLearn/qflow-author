@@ -465,3 +465,16 @@ export const assessmentCanvasPublishAttempts = pgTable(
     ),
   }),
 );
+
+export const assessmentMakeups = pgTable("assessment_makeups", {
+  assessmentId: uuid("assessment_id")
+    .primaryKey()
+    .references(() => assessments.id, { onDelete: "cascade" }),
+  reference: jsonb("reference_form")
+    .$type<import("../assessment_makeup.ts").MakeupReference>()
+    .notNull(),
+  decisions: jsonb("decisions")
+    .$type<import("../assessment_makeup.ts").ReviewDecision[]>()
+    .notNull()
+    .default([]),
+});

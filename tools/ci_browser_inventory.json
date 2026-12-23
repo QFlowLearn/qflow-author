@@ -435,6 +435,11 @@
     "weightSource": "37974658999 JUnit (successful suite)"
   },
   {
+    "file": "tests/makeup_browser_test.ts",
+    "baselineSeconds": 15,
+    "weightSource": "Local built Worker makeup exam with 200 bank questions"
+  },
+  {
     "file": "tests/member_picker_browser_test.ts",
     "baselineSeconds": 10,
     "weightSource": "37974658999 JUnit (successful suite)"

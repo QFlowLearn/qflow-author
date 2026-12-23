@@ -1,3 +1,4 @@
+import { makeupExam } from "../lib/services/assessment_makeup.ts";
 import { blueprintBank } from "../lib/services/blueprint_bank.ts";
 import { testAssessmentBlueprint } from "./assessment_blueprint_fixture.ts";
 import { expect, test as testCase } from "vitest";
@@ -98,6 +99,9 @@ testCase(
           assertQuestionOnlyAssessmentFixture(saved);
           if (!saved.adaptivePlan) expect.unreachable("Expected saved.adaptivePlan");
           expect(saved.targetCount).toStrictEqual(100);
+          expect(
+            (await makeupExam(ctx, assessment.id, { action: "create", title: "Makeup" })).status,
+          ).toBe(409);
           // Membership in a pool cannot be counted as a guaranteed delivered question.
           expect(
             await blueprintBank(ctx, assessment.id, {

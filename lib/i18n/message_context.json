@@ -17913,5 +17913,190 @@
     "screen": "Assessment blueprint bank selection",
     "meaning": "Add question",
     "interpolation": "none"
+  },
+  "imports.makeup.open": {
+    "screen": "Makeup exam comparison",
+    "meaning": "Makeup exam",
+    "interpolation": "none"
+  },
+  "imports.makeup.source": {
+    "screen": "Makeup exam comparison",
+    "meaning": "Saved draft · {title} · {date}",
+    "interpolation": "title,date"
+  },
+  "imports.makeup.capture": {
+    "screen": "Makeup exam comparison",
+    "meaning": "The reference uses the current saved draft, which may differ from the published exam. The new form will pin these revisions and start unpublished.",
+    "interpolation": "none"
+  },
+  "imports.makeup.name": {
+    "screen": "Makeup exam comparison",
+    "meaning": "New exam title",
+    "interpolation": "none"
+  },
+  "imports.makeup.create": {
+    "screen": "Makeup exam comparison",
+    "meaning": "Create makeup exam",
+    "interpolation": "none"
+  },
+  "imports.makeup.print": {
+    "screen": "Makeup exam comparison",
+    "meaning": "Print comparison",
+    "interpolation": "none"
+  },
+  "imports.makeup.stats": {
+    "screen": "Makeup exam comparison",
+    "meaning": "{count, plural, one {# question} other {# questions}} · {points} points · {shared, number} shared · {approved, plural, one {# approved exception} other {# approved exceptions}} · {unchecked, number} unchecked · {repeated, number} repeated within this form",
+    "interpolation": "count,points,shared,approved,unchecked,repeated"
+  },
+  "imports.makeup.statsBefore": {
+    "screen": "Makeup exam comparison",
+    "meaning": "Before changes · {points} points · {shared, number} shared · {unchecked, number} unchecked",
+    "interpolation": "points,shared,unchecked"
+  },
+  "imports.makeup.target": {
+    "screen": "Makeup exam comparison",
+    "meaning": "Target",
+    "interpolation": "none"
+  },
+  "imports.makeup.required": {
+    "screen": "Makeup exam comparison",
+    "meaning": "Required",
+    "interpolation": "none"
+  },
+  "imports.makeup.original": {
+    "screen": "Makeup exam comparison",
+    "meaning": "Reference",
+    "interpolation": "none"
+  },
+  "imports.makeup.shared": {
+    "screen": "Makeup exam comparison",
+    "meaning": "Shared",
+    "interpolation": "none"
+  },
+  "imports.makeup.unchecked": {
+    "screen": "Makeup exam comparison",
+    "meaning": "Unchecked",
+    "interpolation": "none"
+  },
+  "imports.makeup.distinct": {
+    "screen": "Makeup exam comparison",
+    "meaning": "No exact match",
+    "interpolation": "none"
+  },
+  "imports.makeup.changed": {
+    "screen": "Makeup exam comparison",
+    "meaning": "Target changed",
+    "interpolation": "none"
+  },
+  "imports.makeup.total": {
+    "screen": "Makeup exam comparison",
+    "meaning": "Total for both forms",
+    "interpolation": "none"
+  },
+  "imports.makeup.removed": {
+    "screen": "Makeup exam comparison",
+    "meaning": "Removed target",
+    "interpolation": "none"
+  },
+  "imports.makeup.manual": {
+    "screen": "Makeup exam comparison",
+    "meaning": "Some content cannot be compared automatically. Inspect the question and reference, including images and external resources.",
+    "interpolation": "none"
+  },
+  "imports.makeup.review": {
+    "screen": "Makeup exam comparison",
+    "meaning": "Questions for review",
+    "interpolation": "none"
+  },
+  "imports.makeup.repeat": {
+    "screen": "Makeup exam comparison",
+    "meaning": "Repeated within this form",
+    "interpolation": "none"
+  },
+  "imports.makeup.approved": {
+    "screen": "Makeup exam comparison",
+    "meaning": "Approved exception",
+    "interpolation": "none"
+  },
+  "imports.makeup.reviewed": {
+    "screen": "Makeup exam comparison",
+    "meaning": "Manually reviewed",
+    "interpolation": "none"
+  },
+  "imports.makeup.invalid": {
+    "screen": "Makeup exam comparison",
+    "meaning": "Check alignment in the builder",
+    "interpolation": "none"
+  },
+  "imports.makeup.approve": {
+    "screen": "Makeup exam comparison",
+    "meaning": "Approve exception",
+    "interpolation": "none"
+  },
+  "imports.makeup.inspect": {
+    "screen": "Makeup exam comparison",
+    "meaning": "Review manually",
+    "interpolation": "none"
+  },
+  "imports.makeup.reason": {
+    "screen": "Makeup exam comparison",
+    "meaning": "Reason for decision",
+    "interpolation": "none"
+  },
+  "imports.makeup.save": {
+    "screen": "Makeup exam comparison",
+    "meaning": "Save decision",
+    "interpolation": "none"
+  },
+  "imports.makeup.back": {
+    "screen": "Makeup exam comparison",
+    "meaning": "Back to comparison",
+    "interpolation": "none"
+  },
+  "imports.makeup.all": {
+    "screen": "Makeup exam comparison",
+    "meaning": "Select all in target",
+    "interpolation": "none"
+  },
+  "imports.makeup.clear": {
+    "screen": "Makeup exam comparison",
+    "meaning": "Clear selection",
+    "interpolation": "none"
+  },
+  "imports.makeup.selected": {
+    "screen": "Makeup exam comparison",
+    "meaning": "Selected · {count, number}",
+    "interpolation": "count"
+  },
+  "imports.makeup.proposed": {
+    "screen": "Makeup exam comparison",
+    "meaning": "{count, number} of {selected, plural, one {# replacement} other {# replacements}} proposed. Other questions stay in place.",
+    "interpolation": "count,selected"
+  },
+  "imports.makeup.replace": {
+    "screen": "Makeup exam comparison",
+    "meaning": "Replacement for question {number, number}",
+    "interpolation": "number"
+  },
+  "imports.makeup.keep": {
+    "screen": "Makeup exam comparison",
+    "meaning": "Keep current question",
+    "interpolation": "none"
+  },
+  "imports.makeup.unavailable": {
+    "screen": "Makeup exam comparison",
+    "meaning": "This replacement is unavailable. Choose another revision or deselect this row.",
+    "interpolation": "none"
+  },
+  "imports.makeup.confirm": {
+    "screen": "Makeup exam comparison",
+    "meaning": "I reviewed the proposed revisions and confirm that each meets the target {target}.",
+    "interpolation": "target"
+  },
+  "imports.makeup.apply": {
+    "screen": "Makeup exam comparison",
+    "meaning": "Apply replacements ({count, number})",
+    "interpolation": "count"
   }
 }

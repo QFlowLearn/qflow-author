@@ -1,3 +1,6 @@
+import { makeupExam } from "../lib/services/assessment_makeup.ts";
+import { updateAssessmentBlueprint } from "../lib/services/assessment_structure.ts";
+import { testAssessmentBlueprint } from "./assessment_blueprint_fixture.ts";
 import { expect, test as testCase } from "vitest";
 
 import { eq } from "drizzle-orm";
@@ -307,6 +310,32 @@ testCase(
             readUploadBytes: (upload) => storage.readObject(upload.path),
           });
           if (!copyPackage.ok) expect.unreachable("Expected copyPackage.ok");
+          await updateAssessmentBlueprint(
+            ctx,
+            copyId,
+            testAssessmentBlueprint([{ id: "clinical", questionType: "single_select", count: 2 }]),
+          );
+          const makeup = await makeupExam(ctx, copyId, {
+            action: "create",
+            title: "Makeup with media",
+          });
+          if (makeup.value.kind !== "created") expect.unreachable();
+          const makeupId = makeup.value.id;
+          try {
+            const draft = await getAssessment(ctx, makeupId);
+            expect(
+              draft?.parts[0].placements.map((p) => ("content" in p ? p.content : p.itemId)),
+            ).toEqual(
+              copied.parts[0].placements.map((p) => ("content" in p ? p.content : p.itemId)),
+            );
+            expect(
+              draft?.parts[0].placements.every(
+                (p) => !copied.parts[0].placements.some((source) => source.id === p.id),
+              ),
+            ).toBe(true);
+          } finally {
+            await deleteAssessment(ctx, makeupId);
+          }
           await storage.deleteObject(uploads[0].path);
           const missing = await buildAssessmentPackage({
             assessment: copied,
