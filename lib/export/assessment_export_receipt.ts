@@ -22,9 +22,9 @@ export type AssessmentExportReceiptId = string & {
 /** Exact qti3 dependency versions represented by Task 8 fidelity receipts. */
 export const QTI3_PACKAGE_VERSIONS = {
   core: QTI3_ACCESSIBILITY_CORE_VERSION,
-  writer: "0.13.4",
+  writer: "0.15.0",
   conformance: null,
-  transcoder: "0.13.4",
+  transcoder: "0.15.0",
 } as const;
 
 /** Deterministic evidence sidecar for one generated assessment export artifact. */

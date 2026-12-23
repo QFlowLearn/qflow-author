@@ -1,6 +1,6 @@
 # Published QTI migration support
 
-QFlow pins the published QTI packages at version 0.13.4. This release includes the fixes previously
+QFlow pins the published QTI packages at version 0.15.0. This release includes the fixes previously
 carried in local migrator, writer and core patches; those patches have been removed. Frozen installs
 and production builds use the same unpatched published packages.
 
@@ -41,7 +41,7 @@ Canvas media references are resolved against declared `webcontent` resources, in
 to the question resource. Ambiguous, escaping, undeclared or missing references stop that resource
 with an explicit review notice. Original package bytes remain unchanged.
 
-The published `@longsightgroup/qti3-core@0.13.4` package decodes package-content URL paths before
+The published `@longsightgroup/qti3-core@0.15.0` package decodes package-content URL paths before
 asset lookup, while retaining query/fragment suffixes in question XML and validating decoded paths.
 This lets URI-escaped filenames resolve to their actual ZIP entries without accepting encoded
 absolute paths or traversal. Regression: `pnpm test -- canvas_media_import_test`.

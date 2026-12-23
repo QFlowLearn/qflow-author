@@ -100,10 +100,10 @@ testCase("LMS profiles emit the same fidelity receipt contract", async () => {
       accessibility: validateQti3Accessibility(input.itemsXml),
     });
     expect(receipt.target.qti3Packages).toStrictEqual({
-      core: "0.13.4",
-      writer: "0.13.4",
+      core: "0.15.0",
+      writer: "0.15.0",
       conformance: null,
-      transcoder: "0.13.4",
+      transcoder: "0.15.0",
     });
     expect(receipt.artifact.sha256).toStrictEqual(await sha256Hex(converted.artifact));
     expect(receipt.assessment.canonicalPackageSha256).toStrictEqual(
@@ -158,7 +158,7 @@ testCase(
       ),
     ).rejects.toSatisfy(
       (caught: unknown) =>
-        caught instanceof Error && caught.message.includes("must use QTI parser 0.13.4"),
+        caught instanceof Error && caught.message.includes("must use QTI parser 0.15.0"),
     );
   },
 );

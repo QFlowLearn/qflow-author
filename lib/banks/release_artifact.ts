@@ -2,7 +2,7 @@ import { digest, uuid } from "./bank_release.ts";
 import { SAKAI_POOL_CONTRACT } from "../export/releases/sakai_pool.ts";
 
 /** Pinned compiler and policy are part of artifact identity, independent of execution attempts. */
-export const RELEASE_COMPILER = "qflow-sakai-pool.3+qti3-transcoder.0.13.4";
+export const RELEASE_COMPILER = "qflow-sakai-pool.3+qti3-transcoder.0.15.0";
 export const RELEASE_POLICY = "sakai-supported-single-choice.2";
 export const RELEASE_DESTINATION = SAKAI_POOL_CONTRACT;
 

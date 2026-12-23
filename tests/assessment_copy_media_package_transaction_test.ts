@@ -246,7 +246,7 @@ testCase(
           console.log(
             JSON.stringify({
               outcome: "copy-media-package-and-saved-artifact-preserved",
-              sharedVersion: "0.13.4",
+              sharedVersion: "0.15.0",
               originalPackageSha256: before.receipt.artifact.sha256,
               copiedPackageSha256: packaged.receipt.artifact.sha256,
               revisedPackageSha256: afterRevision.receipt.artifact.sha256,

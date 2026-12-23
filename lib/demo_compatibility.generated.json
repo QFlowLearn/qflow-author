@@ -139,6 +139,7 @@
         "outcome": "lossy",
         "diagnosticCodes": [
           "profile.qti12.fallback.choice",
+          "profile.qti12.scoring.composite_rebuilt",
           "profile.qti12.fallback.choice"
         ]
       },
@@ -148,6 +149,7 @@
         "outcome": "lossy",
         "diagnosticCodes": [
           "profile.qti12.fallback.choice",
+          "profile.qti12.scoring.composite_rebuilt",
           "profile.qti12.fallback.choice"
         ]
       },
@@ -203,6 +205,7 @@
         "outcome": "lossy",
         "diagnosticCodes": [
           "profile.qti12.fallback.choice",
+          "profile.qti12.scoring.composite_rebuilt",
           "profile.qti12.fallback.choice"
         ]
       }

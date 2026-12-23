@@ -7,7 +7,7 @@ import {
 import { usesColorOnlyInstruction } from "./color_only_instruction.ts";
 
 /** Pinned parser version used to inspect canonical QTI item XML. */
-export const QTI3_ACCESSIBILITY_CORE_VERSION = "0.13.4" as const;
+export const QTI3_ACCESSIBILITY_CORE_VERSION = "0.15.0" as const;
 
 /** QFlow policy applied to the QTI document model returned by qti3-core. */
 export const QTI3_ACCESSIBILITY_POLICY_VERSION = "qflow.accessibility.v1" as const;
