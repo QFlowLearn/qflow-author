@@ -46,6 +46,7 @@ function value(s: Stats | undefined, i: I18n) {
       : i.formatNumber(s.pointBiserial, { maximumFractionDigits: 3 }) + " (n=" + s.sampleSize + ")",
   ].join(" · ");
 }
+import { groupResults } from "../lib/post_exam.ts";
 export function HistoryTable({ i, evidence: e }: { i: I18n; evidence: Evidence }) {
   const t = labels(i);
   const matches = e.items.filter((r) => r.uses.length);
@@ -64,6 +65,12 @@ export function HistoryTable({ i, evidence: e }: { i: I18n; evidence: Evidence }
           </>
         )}
       </p>
+      {groupResults(e).map(({ group, original, current }) => (
+        <p key={group.instance}>
+          {group.title} · r{group.revision} · {i.t("items.program.points")} {original ?? "—"} →{" "}
+          {current ?? "—"}
+        </p>
+      ))}
       <div class="overflow-x-auto" tabIndex={0}>
         <table class="w-full text-left text-sm tabular-nums">
           <caption class="py-2 text-left">{t("statistics")}</caption>

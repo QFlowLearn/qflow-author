@@ -47,6 +47,26 @@ export default function AssessmentInsertTools(
         </svg>
       </AuthoringToolButton>
       <AuthoringToolButton
+        label={i18n.t("items.group.title")}
+        expanded={false}
+        onClick={() =>
+          window.open("/items/groups?exam=" + props.assessment.id, "_blank", "noopener")
+        }
+      >
+        <svg
+          width="24"
+          height="24"
+          viewBox="0 0 24 24"
+          fill="none"
+          stroke="currentColor"
+          stroke-width="1.8"
+        >
+          <rect x="3" y="3" width="18" height="7" rx="2" />
+          <rect x="3" y="14" width="7" height="7" rx="2" />
+          <rect x="14" y="14" width="7" height="7" rx="2" />
+        </svg>
+      </AuthoringToolButton>
+      <AuthoringToolButton
         label={i18n.t("assessments.builder.fromLibrary")}
         expanded={insertion.open && insertion.method === "library"}
         onClick={() => insertion.openSelected("library")}

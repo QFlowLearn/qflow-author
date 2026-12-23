@@ -33,6 +33,7 @@ const methods = {
     return ctx.render(
       <section class="space-y-5">
         <h1 class="text-2xl font-semibold">{i18n.t("items.reviews.title")}</h1>
+        <Button href="/items/groups">{i18n.t("items.group.title")}</Button>{" "}
         <Button href="/items/programs">{i18n.t("items.program.title")}</Button>{" "}
         <Button href="/items/requests">{i18n.t("items.request.inbox")}</Button>{" "}
         <Button href="/items/follow-up">{i18n.t("items.follow.title")}</Button>

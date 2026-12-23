@@ -1,3 +1,5 @@
+import { bindings } from "./group_bindings.ts";
+import { groupResource } from "../question_groups.ts";
 import { parseQtiFixedTestOrdering } from "@longsightgroup/qti3-core";
 import { strFromU8, unzipSync } from "fflate";
 import { and, eq, inArray, sql } from "drizzle-orm";
@@ -56,6 +58,7 @@ export async function examUses(
 ): Promise<Use[]> {
   const selected = await assessmentSelectionRevisions(database, ctx.tenantId, exam.id);
   if (!selected) throw Error("Cannot establish assessment membership");
+  const groups = await bindings(database, ctx.tenantId, exam.id);
   const uses: Use[] = [];
   for (const p of exam.parts)
     for (const pl of p.placements) {
@@ -77,7 +80,21 @@ export async function examUses(
         plan._tag === "Defined"
           ? plan.outcomes.find((o) => o.id === target?.outcomeId)?.title
           : null;
+      const group = groups.find((g) => g.placements.includes(pl.id));
       uses.push({
+        ...(group
+          ? {
+              resource: groupResource(group, group.placements.indexOf(pl.id)),
+              maximum: group.version.members[group.placements.indexOf(pl.id)].points,
+              group: {
+                size: group.placements.length,
+                id: group.groupId,
+                revision: group.revision,
+                instance: group.instance,
+                title: group.version.title,
+              },
+            }
+          : {}),
         question: r.itemId,
         revision: r.revision,
         revisionId: r.revisionId,
@@ -141,7 +158,8 @@ export async function preserveUses(ctx: RequestContext, exam: AssessmentRecord, 
   await db.insert(postExamPublications).values({ receiptId, uses, programMaps });
 }
 
-const path = (use: Use) => "items/" + assessmentItemResourceId(use.question, use.revision) + ".xml";
+const path = (use: Use) =>
+  "items/" + (use.resource ?? assessmentItemResourceId(use.question, use.revision)) + ".xml";
 /** Old packages prove the bank revision and authored positions, never a live placement ID. */
 async function legacyUses(ctx: RequestContext, bytes: Uint8Array) {
   const entries = unzipSync(bytes, { filter: (f) => f.name === "assessment.xml" });

@@ -275,6 +275,9 @@ export default function AssessmentExportPreflight({
 
           {readyPreflight.packageDiagnosticCodes.length > 0 && (
             <div class="space-y-3">
+              {readyPreflight.packageDiagnosticCodes.includes(
+                "qflow.export.shared_material_inline",
+              ) && <p>{i18n.t("assessments.group.export")}</p>}
               {readyPreflight.canonicalRevisionId &&
                 readyPreflight.packageDiagnosticCodes.some((c) => c.includes("program_")) && (
                   <div class="space-y-2">

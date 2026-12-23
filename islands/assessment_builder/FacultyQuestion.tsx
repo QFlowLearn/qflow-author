@@ -1,3 +1,4 @@
+import { GroupStimuli } from "./GroupStimuli.tsx";
 import { EvidenceSummary } from "./EvidenceSummary.tsx";
 import SafeHtml from "../../components/ui/SafeHtml.tsx";
 import { useI18n } from "../../lib/i18n/context.tsx";
@@ -100,6 +101,12 @@ export function FacultyQuestion({
           <p>
             {locationLabel(form, slot.id, i)} · v{slot.revision} {slot.fixed && t("fixed")}
           </p>
+          {slot.group && (
+            <p>
+              {slot.group.title} · r{slot.group.revision}
+            </p>
+          )}
+          {slot.stimuli && <GroupStimuli items={slot.stimuli} />}
           <BankQuestionPreview
             key={slot.revisionId}
             payload={bank.payload}

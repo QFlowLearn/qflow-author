@@ -1,4 +1,5 @@
 import { blockedPlacements } from "../../../services/post_exam_identity.ts";
+import { bindings } from "../../../services/group_bindings.ts";
 import { db as evidenceDb } from "../../../db.ts";
 import { publicationReview } from "../../../services/exam_review_publication.ts";
 import AssessmentBuilderView from "../../../../islands/AssessmentBuilder.tsx";
@@ -74,6 +75,7 @@ async function get(ctx: HttpRequest) {
   const placements = new Map(
     record.parts.flatMap((part) => part.placements).map((placement) => [placement.id, placement]),
   );
+  const groups = await bindings(evidenceDb, auth.tenantId, id);
   const items: Record<string, ItemMeta> = {};
   for (const view of Object.values(placementViews)) {
     const placement = placements.get(view.placementId);
@@ -81,7 +83,27 @@ async function get(ctx: HttpRequest) {
       throw new Error(`Assessment placement ${view.placementId} is missing.`);
     }
     const blueprintTargetId = placement.blueprintTargetId ?? undefined;
+    const group = groups.find((g) => g.placements.includes(view.placementId));
+    const stage = group ? group.placements.indexOf(view.placementId) + 1 : 0;
     items[view.placementId] = {
+      ...(group
+        ? {
+            group: {
+              title: group.version.title,
+              revision: group.revision,
+              stage,
+              size: group.placements.length,
+              href:
+                "/items/groups?" +
+                new URLSearchParams({
+                  exam: id,
+                  id: group.groupId,
+                  revision: String(group.revision),
+                  stage: String(stage),
+                }),
+            },
+          }
+        : {}),
       id: view.placementId,
       itemId: view.itemId,
       title: view.title,

@@ -237,6 +237,7 @@ export async function buildAssessmentPackage(
       ...(prepared.itemExports.omittedOrganizationItemIds.length
         ? ["qflow.export.stale_organization_omitted"]
         : []),
+      ...(prepared.itemExports.groupWarnings ?? []),
       ...(prepared.itemExports.programWarnings ?? []),
       ...(target.id !== "qti3-conformant"
         ? Object.entries(prepared.itemExports.standardsByItem).flatMap(([id, standards]) =>

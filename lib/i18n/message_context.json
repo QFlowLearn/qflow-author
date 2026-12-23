@@ -20163,5 +20163,350 @@
     "screen": "Program map",
     "meaning": "Edition missing",
     "interpolation": "none"
+  },
+  "items.group.title": {
+    "screen": "Question groups",
+    "meaning": "Question groups",
+    "interpolation": "none"
+  },
+  "imports.group.open": {
+    "screen": "Question groups",
+    "meaning": "Question groups",
+    "interpolation": "none"
+  },
+  "assessments.group.export": {
+    "screen": "Question groups",
+    "meaning": "Each question includes its visible material. Other players may separate the questions or allow answers to change after later material appears.",
+    "interpolation": "none"
+  },
+  "items.group.back": {
+    "screen": "Question groups",
+    "meaning": "Open exam",
+    "interpolation": "none"
+  },
+  "items.group.library": {
+    "screen": "Question groups",
+    "meaning": "Saved groups",
+    "interpolation": "none"
+  },
+  "items.group.new": {
+    "screen": "Question groups",
+    "meaning": "New group",
+    "interpolation": "none"
+  },
+  "items.group.revision": {
+    "screen": "Question groups",
+    "meaning": "Revision",
+    "interpolation": "none"
+  },
+  "items.group.name": {
+    "screen": "Question groups",
+    "meaning": "Group title",
+    "interpolation": "none"
+  },
+  "items.group.mode": {
+    "screen": "Question groups",
+    "meaning": "Navigation",
+    "interpolation": "none"
+  },
+  "items.group.shared": {
+    "screen": "Question groups",
+    "meaning": "Shared material with free review",
+    "interpolation": "none"
+  },
+  "items.group.staged": {
+    "screen": "Question groups",
+    "meaning": "Lock answers before revealing the next question",
+    "interpolation": "none"
+  },
+  "items.group.questions": {
+    "screen": "Question groups",
+    "meaning": "Questions",
+    "interpolation": "none"
+  },
+  "items.group.points": {
+    "screen": "Question groups",
+    "meaning": "points",
+    "interpolation": "none"
+  },
+  "items.group.up": {
+    "screen": "Question groups",
+    "meaning": "Move up",
+    "interpolation": "none"
+  },
+  "items.group.remove": {
+    "screen": "Question groups",
+    "meaning": "Remove",
+    "interpolation": "none"
+  },
+  "items.group.bank": {
+    "screen": "Question groups",
+    "meaning": "Question bank",
+    "interpolation": "none"
+  },
+  "items.group.search": {
+    "screen": "Question groups",
+    "meaning": "Search by title",
+    "interpolation": "none"
+  },
+  "items.group.add": {
+    "screen": "Question groups",
+    "meaning": "Add question",
+    "interpolation": "none"
+  },
+  "items.group.material": {
+    "screen": "Question groups",
+    "meaning": "Shared material",
+    "interpolation": "none"
+  },
+  "items.group.text": {
+    "screen": "Question groups",
+    "meaning": "Passage",
+    "interpolation": "none"
+  },
+  "items.group.code": {
+    "screen": "Question groups",
+    "meaning": "Code",
+    "interpolation": "none"
+  },
+  "items.group.table": {
+    "screen": "Question groups",
+    "meaning": "Table",
+    "interpolation": "none"
+  },
+  "items.group.image": {
+    "screen": "Question groups",
+    "meaning": "Image",
+    "interpolation": "none"
+  },
+  "items.group.label": {
+    "screen": "Question groups",
+    "meaning": "Heading",
+    "interpolation": "none"
+  },
+  "items.group.alt": {
+    "screen": "Question groups",
+    "meaning": "Image description",
+    "interpolation": "none"
+  },
+  "items.group.rows": {
+    "screen": "Question groups",
+    "meaning": "Paste spreadsheet rows with column headings",
+    "interpolation": "none"
+  },
+  "items.group.body": {
+    "screen": "Question groups",
+    "meaning": "Content",
+    "interpolation": "none"
+  },
+  "items.group.visible": {
+    "screen": "Question groups",
+    "meaning": "Visible on questions",
+    "interpolation": "none"
+  },
+  "items.group.all": {
+    "screen": "Question groups",
+    "meaning": "All questions",
+    "interpolation": "none"
+  },
+  "items.group.private": {
+    "screen": "Question groups",
+    "meaning": "Faculty only",
+    "interpolation": "none"
+  },
+  "items.group.note": {
+    "screen": "Question groups",
+    "meaning": "Private faculty notes",
+    "interpolation": "none"
+  },
+  "items.group.hold": {
+    "screen": "Question groups",
+    "meaning": "Suspend reuse",
+    "interpolation": "none"
+  },
+  "items.group.release": {
+    "screen": "Question groups",
+    "meaning": "Allow reuse",
+    "interpolation": "none"
+  },
+  "items.group.reason": {
+    "screen": "Question groups",
+    "meaning": "Reason",
+    "interpolation": "none"
+  },
+  "items.group.save": {
+    "screen": "Question groups",
+    "meaning": "Save group",
+    "interpolation": "none"
+  },
+  "items.group.revise": {
+    "screen": "Question groups",
+    "meaning": "Save new revision",
+    "interpolation": "none"
+  },
+  "items.group.saved": {
+    "screen": "Question groups",
+    "meaning": "Saved",
+    "interpolation": "none"
+  },
+  "items.group.preview": {
+    "screen": "Question groups",
+    "meaning": "Student preview",
+    "interpolation": "none"
+  },
+  "items.group.locks": {
+    "screen": "Question groups",
+    "meaning": "Continuing locks this answer.",
+    "interpolation": "none"
+  },
+  "items.group.exam": {
+    "screen": "Question groups",
+    "meaning": "Exam",
+    "interpolation": "none"
+  },
+  "items.group.overlap": {
+    "screen": "Question groups",
+    "meaning": "Reused",
+    "interpolation": "none"
+  },
+  "items.group.adopt": {
+    "screen": "Question groups",
+    "meaning": "Apply revision",
+    "interpolation": "none"
+  },
+  "items.group.removeGroup": {
+    "screen": "Question groups",
+    "meaning": "Remove group from exam",
+    "interpolation": "none"
+  },
+  "items.group.confirm": {
+    "screen": "Question groups",
+    "meaning": "Remove these questions from this exam? The bank will keep the group.",
+    "interpolation": "none"
+  },
+  "items.group.part": {
+    "screen": "Question groups",
+    "meaning": "Section",
+    "interpolation": "none"
+  },
+  "items.group.before": {
+    "screen": "Question groups",
+    "meaning": "Insert before",
+    "interpolation": "none"
+  },
+  "items.group.end": {
+    "screen": "Question groups",
+    "meaning": "End of section",
+    "interpolation": "none"
+  },
+  "items.group.insert": {
+    "screen": "Question groups",
+    "meaning": "Insert group",
+    "interpolation": "none"
+  },
+  "items.group.invalid": {
+    "screen": "Question groups",
+    "meaning": "Check the title, headings and content, then try again.",
+    "interpolation": "none"
+  },
+  "items.group.imageError": {
+    "screen": "Question groups",
+    "meaning": "Upload the missing image again.",
+    "interpolation": "none"
+  },
+  "items.group.tableError": {
+    "screen": "Question groups",
+    "meaning": "Include a header and rows with equal numbers of tab-separated columns.",
+    "interpolation": "none"
+  },
+  "items.group.visibility": {
+    "screen": "Question groups",
+    "meaning": "Show material on the first question. Use staged navigation for selective visibility.",
+    "interpolation": "none"
+  },
+  "items.group.unavailable": {
+    "screen": "Question groups",
+    "meaning": "Resolve suspended or archived material before reuse.",
+    "interpolation": "none"
+  },
+  "items.group.split": {
+    "screen": "Question groups",
+    "meaning": "Keep the entire group together in one section.",
+    "interpolation": "none"
+  },
+  "items.group.fixed": {
+    "screen": "Question groups",
+    "meaning": "Choose a fixed exam.",
+    "interpolation": "none"
+  },
+  "items.group.targetError": {
+    "screen": "Question groups",
+    "meaning": "Choose a compatible blueprint target for each question.",
+    "interpolation": "none"
+  },
+  "items.group.forbidden": {
+    "screen": "Question groups",
+    "meaning": "Workspace access required",
+    "interpolation": "none"
+  },
+  "items.group.move": {
+    "screen": "Question groups",
+    "meaning": "Move to selected position",
+    "interpolation": "none"
+  },
+  "imports.group.reused": {
+    "screen": "Question groups",
+    "meaning": "Shared exhibits",
+    "interpolation": "none"
+  },
+  "print.group": {
+    "screen": "Question groups",
+    "meaning": "Paper repeats the material beside each question, lists table rows and permits review of earlier answers.",
+    "interpolation": "none"
+  },
+  "items.group.source": {
+    "screen": "Question groups",
+    "meaning": "Source or permission note",
+    "interpolation": "none"
+  },
+  "items.group.keys": {
+    "screen": "Question groups",
+    "meaning": "Faculty view with answers",
+    "interpolation": "none"
+  },
+  "items.group.shown": {
+    "screen": "Question groups",
+    "meaning": "Visible",
+    "interpolation": "none"
+  },
+  "items.group.hidden": {
+    "screen": "Question groups",
+    "meaning": "Withheld",
+    "interpolation": "none"
+  },
+  "items.group.request": {
+    "screen": "Question groups",
+    "meaning": "Request replacement for question",
+    "interpolation": "none"
+  },
+  "items.group.dependent": {
+    "screen": "Question groups",
+    "meaning": "This question also appears in a group. Check whether it needs the shared material.",
+    "interpolation": "none"
+  },
+  "items.group.affected": {
+    "screen": "Question groups",
+    "meaning": "Questions affected",
+    "interpolation": "none"
+  },
+  "items.group.attach": {
+    "screen": "Question groups",
+    "meaning": "Group existing questions",
+    "interpolation": "none"
+  },
+  "assessments.group.dependent": {
+    "screen": "Question groups",
+    "meaning": "This question also appears in a group. Check whether it needs the shared material.",
+    "interpolation": "none"
   }
 }

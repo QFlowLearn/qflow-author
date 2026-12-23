@@ -1,3 +1,5 @@
+import { bindings, intact } from "./group_bindings.ts";
+import { embed, groupResource } from "../question_groups.ts";
 import { and, eq, inArray, or, sql } from "drizzle-orm";
 import { db, type DbReadConnection, type QflowDatabase } from "../db.ts";
 import { questionRevisions, questions } from "../db/schema.ts";
@@ -32,6 +34,8 @@ export async function readPrintSourceInTransaction(
 ): Promise<PrintResult<PrintSource>> {
   const assessment = await getAssessment(ctx, assessmentId, connection);
   if (!assessment) return { ok: false, code: "not_found" };
+  const groups = await bindings(connection, ctx.tenantId, assessmentId);
+  if (!intact(groups, assessment.parts)) return { ok: false, code: "not_found" };
   const references = assessment.parts.flatMap((part) =>
     part.placements.flatMap((placement) => ("itemId" in placement ? [placement] : [])),
   );
@@ -107,6 +111,8 @@ export async function readPrintSourceInTransaction(
         });
         continue;
       }
+      const group = groups.find((g) => g.placements.includes(placement.id));
+      const index = group?.placements.indexOf(placement.id) ?? -1;
       let staffTitle = "";
       try {
         staffTitle =
@@ -120,7 +126,7 @@ export async function readPrintSourceInTransaction(
         questionId: row.questionId,
         revisionId: row.revisionId,
         revision: row.revision,
-        xml: row.xml,
+        xml: group ? embed(row.xml, group, index, groupResource(group, index), true) : row.xml,
         staffTitle,
       });
     }

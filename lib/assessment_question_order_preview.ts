@@ -99,7 +99,36 @@ export function buildQuestionOrderPreview(input: {
           shuffleQuestions: sections.some((section) => section.shuffle),
           instructions: contentOrderPreview(part.placements, sections, rubrics.value),
           questions: generated
-            .flatMap((section) => section.itemRefs)
+            .flatMap((section, i) => {
+              const refs = sections[i].items;
+              const key = (href: string) =>
+                /^items\/group-([a-f0-9-]{36})-\d+\.xml$/.exec(href)?.[1];
+              if (!refs.some((r) => key(r.href))) return section.itemRefs;
+              const order: string[] = [],
+                pending: string[][] = [];
+              function flush() {
+                order.push(
+                  ...pending
+                    .sort((a, b) => section.itemRefs.indexOf(a[0]) - section.itemRefs.indexOf(b[0]))
+                    .flat(),
+                );
+                pending.length = 0;
+              }
+              for (let j = 0; j < refs.length;) {
+                const head = refs[j],
+                  group = key(head.href),
+                  block = [head.identifier];
+                j++;
+                while (group && j < refs.length && key(refs[j].href) === group)
+                  block.push(refs[j++].identifier);
+                if (head.fixed) {
+                  flush();
+                  order.push(...block);
+                } else pending.push(block);
+              }
+              flush();
+              return order;
+            })
             .map((identifier) => {
               const question = questions.get(identifier);
               if (!question)

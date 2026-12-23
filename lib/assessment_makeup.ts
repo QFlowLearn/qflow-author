@@ -7,6 +7,8 @@ import {
 import { isCanonicalUuid } from "./uuid.ts";
 
 export type Revision = {
+  exhibits?: string[];
+  groupId?: string;
   held?: boolean;
   itemId: string;
   revision: number;
@@ -30,6 +32,7 @@ export type MakeupReference = {
   slots: Slot[];
 };
 export type ReviewDecision = {
+  exhibits?: string[];
   id: string;
   revisionId: string;
   kind: "shared" | "unchecked";
@@ -133,6 +136,8 @@ export function overlap(
   reference: readonly Revision[],
   row: Revision,
 ): "shared" | "unchecked" | "distinct" {
+  if (reference.some((other) => other.exhibits?.some((e) => row.exhibits?.includes(e))))
+    return "shared";
   if (reference.some((other) => sameQuestion(other, row))) return "shared";
   if (row.identity === null || reference.some((other) => other.identity === null))
     return "unchecked";
@@ -152,9 +157,15 @@ export function compareMakeup(
     const row = candidate ? { ...slot, ...candidate } : slot;
     const status = overlap(reference.slots, row);
     const review = decisions.findLast(
-      (d) => d.id === row.id && d.revisionId === row.revisionId && d.kind === status,
+      (d) =>
+        d.id === row.id &&
+        d.revisionId === row.revisionId &&
+        d.kind === status &&
+        JSON.stringify(d.exhibits) === JSON.stringify(row.exhibits),
     );
-    return { ...row, number: index + 1, status, review };
+    const reusedMaterial =
+      row.exhibits?.filter((e) => reference.slots.some((s) => s.exhibits?.includes(e))) ?? [];
+    return { ...row, reusedMaterial, number: index + 1, status, review };
   });
   const rows = slots.map((row) => ({
     ...row,
@@ -171,7 +182,7 @@ export function compareMakeup(
       sourcePoints: source ? totalPoints(reference.slots.filter((r) => aligned(r, source))) : null,
       points: totalPoints(matched),
       matched,
-      shared: matched.filter((r) => r.status === "shared").length,
+      shared: matched.filter((r) => reference.slots.some((s) => sameQuestion(r, s))).length,
       changed:
         !source ||
         source.outcomeId !== t.outcomeId ||
@@ -184,13 +195,20 @@ export function compareMakeup(
   });
   return {
     rows,
+    reusedQuestions: rows.filter((r) => reference.slots.some((s) => sameQuestion(r, s))).length,
+    reusedGroups: new Set(
+      rows.flatMap((r) =>
+        r.groupId && reference.slots.some((s) => s.groupId === r.groupId) ? [r.groupId] : [],
+      ),
+    ).size,
+    reusedExhibits: new Set(rows.flatMap((r) => r.reusedMaterial)).size,
     targets,
     coverage,
     before,
     removed: before.targets.filter((a) => !targets.some((t) => t.id === a.id)),
     points: totalPoints(rows),
     sourcePoints: totalPoints(reference.slots),
-    shared: rows.filter((r) => r.status === "shared").length,
+    shared: rows.filter((r) => reference.slots.some((s) => sameQuestion(r, s))).length,
     unchecked: rows.filter((r) => r.status === "unchecked").length,
     approved: rows.filter((r) => r.status === "shared" && r.review).length,
     repeated: rows.filter((r) => r.repeated).length,

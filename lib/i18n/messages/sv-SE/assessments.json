@@ -671,5 +671,8 @@
   "assessments.follow.open": "Granska resultat från Deliver",
   "assessments.follow.hold": "Åtgärda spärrade frågor före publicering",
   "assessments.program.open": "Programkarta",
-  "assessments.program.pilot": "Pilot"
+  "assessments.program.pilot": "Pilot",
+  "print.group": "Papper upprepar materialet, listar tabellrader och tillåter granskning av tidigare svar.",
+  "assessments.group.dependent": "Frågan ingår även i en grupp. Kontrollera om delat material behövs.",
+  "assessments.group.export": "Varje fråga innehåller sitt synliga material. Andra spelare kan dela upp frågorna eller tillåta ändringar efter att nytt material visats."
 }

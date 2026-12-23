@@ -1,3 +1,5 @@
+import { bindings as groupBindings, intact } from "../services/group_bindings.ts";
+import { embed, groupResource } from "../question_groups.ts";
 import { bindPrograms, programsForExam } from "../services/program_bindings.ts";
 import { AssessmentExportError } from "./assessment_export_error.ts";
 import { assessmentQuestionPlacements } from "../assessment_content.ts";
@@ -18,6 +20,7 @@ import { parseQuestionTags, type TagsByItem } from "../question_tags.ts";
 /** Revision-resolved assessment document and item resources ready for package construction. */
 export type AssessmentItemExportMapResult = {
   readonly programMaps?: import("../program_map.ts").Mapping[];
+  readonly groupWarnings?: string[];
   readonly programWarnings?: string[];
   readonly document: AssessmentExportDocument;
   readonly itemsXml: Record<string, string>;
@@ -53,6 +56,9 @@ export async function loadAssessmentItemExports(
   auth: RequestContext,
   selectionDocument: AssessmentExportSelectionDocument,
 ): Promise<AssessmentItemExportMapResult> {
+  const groups = await groupBindings(connection, auth.tenantId, selectionDocument.assessment.id);
+  if (groups.length && (selectionDocument.adaptivePlan || !intact(groups, selectionDocument.parts)))
+    throw new AssessmentExportError("Repair the question group in the saved form before export.");
   const references = selectionDocument.parts.flatMap((part) =>
     assessmentQuestionPlacements(part.placements).map((placement) => ({
       itemId: placement.itemId,
@@ -111,13 +117,18 @@ export async function loadAssessmentItemExports(
             "Adaptive questions must be pinned single-choice revisions with 0/1 scoring.",
           );
         }
-        const resourceId = assessmentItemResourceId(row.itemId, row.revision);
+        const group = groups.find((g) => g.placements.includes(placement.id));
+        const index = group?.placements.indexOf(placement.id) ?? -1;
+        const resourceId = group
+          ? groupResource(group, index)
+          : assessmentItemResourceId(row.itemId, row.revision);
+        const xml = group ? embed(row.qtiXml, group, index, resourceId) : row.qtiXml;
         if (omittedRevisionIds.includes(row.revisionId)) omittedOrganizationItemIds.add(resourceId);
         const existingXml = itemsXml[resourceId];
-        if (existingXml !== undefined && existingXml !== row.qtiXml) {
+        if (existingXml !== undefined && existingXml !== xml) {
           throw new AssessmentExportError(`Conflicting package resource ${resourceId}`);
         }
-        itemsXml[resourceId] = row.qtiXml;
+        itemsXml[resourceId] = xml;
         const organization = transfers.get(row.revisionId);
         if (organization) organizationByItem[resourceId] = organization;
         const original = extractCurriculumStandards(row.body, row.metadata);
@@ -143,6 +154,16 @@ export async function loadAssessmentItemExports(
   return {
     document,
     itemsXml,
+    ...(groups.length
+      ? {
+          groupWarnings: [
+            "qflow.export.shared_material_inline",
+            ...(groups.some((g) => g.version.mode === "staged")
+              ? ["qflow.export.stage_lock_requires_deliver"]
+              : []),
+          ],
+        }
+      : {}),
     ...(programs.length
       ? { programMaps: bindings.maps, programWarnings: [...programWarnings] }
       : {}),

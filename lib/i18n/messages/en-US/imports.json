@@ -529,5 +529,7 @@
   "imports.follow.reteach": "Reteach",
   "imports.follow.retain": "Retain",
   "imports.request.open": "Request questions",
-  "imports.program.open": "Program map"
+  "imports.program.open": "Program map",
+  "imports.group.open": "Question groups",
+  "imports.group.reused": "Shared exhibits"
 }

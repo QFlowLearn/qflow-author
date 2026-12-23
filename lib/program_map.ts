@@ -56,6 +56,8 @@ export type Mapping = {
   slots: { placement: string; revision: string; pilot: boolean; tags: Tag[] }[];
 };
 export type Use = {
+  resource?: string;
+  group?: { id: string; revision: number; instance: string; title: string };
   placement: string;
   item: string;
   revision: string;
@@ -347,7 +349,8 @@ export function conflicts(map: Mapping) {
   }
   return bad;
 }
-export const itemPath = (u: Use) => "items/item-" + u.item + "-r" + u.number + ".xml";
+export const itemPath = (u: Use) =>
+  "items/" + (u.resource ?? "item-" + u.item + "-r" + u.number) + ".xml";
 
 export function contribution(form: Form, u: Use, id: string | null, mode: Mode) {
   if (form.unavailable) return "unavailable";

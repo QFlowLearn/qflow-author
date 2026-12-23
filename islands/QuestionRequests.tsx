@@ -213,6 +213,7 @@ function Panel(props: Props) {
               )}
               {f && (
                 <PlanEditor
+                  stagePlacement={query.get("placement") ?? undefined}
                   brief={query.get("objective") ?? ""}
                   short={Number(query.get("short"))}
                   members={view.members}

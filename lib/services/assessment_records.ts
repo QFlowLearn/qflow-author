@@ -1,3 +1,4 @@
+import { copyGroups } from "./group_bindings.ts";
 import { readAssessmentParts } from "./assessment_structure_read.ts";
 import { AdaptiveAssessmentMembershipError } from "./assessment_membership.ts";
 import { and, desc, eq, sql } from "drizzle-orm";
@@ -396,6 +397,9 @@ export async function copyAssessmentDraft(
       ),
     })),
   });
+  const copied = await getAssessment(ctx, newId, tx);
+  if (!copied) throw Error("Missing assessment copy");
+  await copyGroups(tx, ctx.tenantId, sourceId, newId, source.parts, copied.parts);
   if (pointDefault.value !== null) {
     await tx.insert(assessmentQuestionDefaults).values({
       assessmentId: newId,

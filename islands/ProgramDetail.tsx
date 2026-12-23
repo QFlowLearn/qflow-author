@@ -55,6 +55,25 @@ export function Detail({
     <section class="space-y-4 border-t border-base-300 pt-4">
       <h3 class="text-lg font-semibold">{formName(f)}</h3>
       <p class="break-all text-sm">{f.reference}</p>
+      {[...new Set(f.uses.flatMap((u) => (u.group ? [u.group.instance] : [])))].map((instance) => {
+        const uses = f.uses.filter((u) => u.group?.instance === instance),
+          g = uses[0].group!;
+        const form = { ...f, uses };
+        return (
+          <p key={instance}>
+            <strong>
+              {g.title} · r{g.revision}
+            </strong>{" "}
+            ·{" "}
+            {mode !== "scored" && (
+              <>
+                {coverage([form], null, mode).points ?? "—"} {t("points")} ·
+              </>
+            )}{" "}
+            {o.title} {coverage([form], objective, mode).points ?? "—"} {t("points")}
+          </p>
+        );
+      })}
       <nav class="flex flex-wrap gap-3 underline">
         <a href={reviewHref(exam)}>{t("review")}</a>
         <a href={"/assessments/" + exam + "?tool=assessment-plan"}>{t("bank")}</a>

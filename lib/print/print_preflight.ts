@@ -165,7 +165,16 @@ export function preflightPrint(
         title,
         responseSpace,
         outcome: codes.length ? "Blocked" : needsAdaptation ? "NeedsAdaptation" : "Ready",
-        codes: codes.length ? codes : needsAdaptation ? ["approve_paper_presentation"] : [],
+        codes: codes.length
+          ? codes
+          : needsAdaptation
+            ? [
+                "approve_paper_presentation",
+                ...(placement.kind === "question" && placement.xml.includes("qflow-group-")
+                  ? ["group_flattened"]
+                  : []),
+              ]
+            : [],
       });
     }
     parts.push({ id: part.id, title: part.title, instructions, placements });

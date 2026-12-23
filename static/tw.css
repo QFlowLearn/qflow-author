@@ -2671,6 +2671,9 @@
   .h-px {
     height: 1px;
   }
+  .max-h-52 {
+    max-height: calc(var(--spacing) * 52);
+  }
   .max-h-56 {
     max-height: calc(var(--spacing) * 56);
   }
@@ -3898,6 +3901,9 @@
   .ps-3 {
     padding-inline-start: calc(var(--spacing) * 3);
   }
+  .ps-4 {
+    padding-inline-start: calc(var(--spacing) * 4);
+  }
   .pe-3 {
     padding-inline-end: calc(var(--spacing) * 3);
   }
@@ -5026,6 +5032,9 @@
     }
     .md\:self-end {
       align-self: flex-end;
+    }
+    .md\:p-8 {
+      padding: calc(var(--spacing) * 8);
     }
     .md\:pt-5 {
       padding-top: calc(var(--spacing) * 5);

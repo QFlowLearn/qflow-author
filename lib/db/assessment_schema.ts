@@ -567,3 +567,29 @@ export const programPackets = pgTable(
   },
   (t) => [index("program_packets_program").on(t.programId)],
 );
+export const questionGroups = pgTable(
+  "question_groups",
+  {
+    id: uuid("id").primaryKey(),
+    tenantId: uuid("tenant_id")
+      .notNull()
+      .references(() => tenants.id, { onDelete: "cascade" }),
+    document: jsonb("document").$type<import("../question_groups.ts").BankGroup>().notNull(),
+  },
+  (t) => [index("question_groups_tenant").on(t.tenantId)],
+);
+export const assessmentGroups = pgTable(
+  "assessment_groups",
+  {
+    instance: uuid("instance").primaryKey(),
+    assessmentId: uuid("assessment_id")
+      .notNull()
+      .references(() => assessments.id, { onDelete: "cascade" }),
+    groupId: uuid("group_id")
+      .notNull()
+      .references(() => questionGroups.id),
+    revision: integer("revision").notNull(),
+    placements: uuid("placements").array().notNull(),
+  },
+  (t) => [index("assessment_groups_exam").on(t.assessmentId)],
+);

@@ -1,3 +1,4 @@
+import { bindings } from "./group_bindings.ts";
 import { programsForExam } from "./program_bindings.ts";
 import { restrictions, examCanonical, blockedPlacements } from "./post_exam_identity.ts";
 import { followUpHref } from "../post_exam.ts";
@@ -34,6 +35,8 @@ export function reviewRequired(id: string) {
   );
 }
 export async function publicationReview(ctx: RequestContext, exam: AssessmentRecord) {
+  const groups = await bindings(db, ctx.tenantId, exam.id);
+  if (groups.some((g) => g.hold)) return { status: "held" } as const;
   const rules = await restrictions(db, ctx.tenantId);
   if ((await blockedPlacements(db, ctx, exam, rules)).length) return { status: "held" } as const;
   const saved = await reviewRecord(db, ctx, exam.id);
@@ -41,7 +44,7 @@ export async function publicationReview(ctx: RequestContext, exam: AssessmentRec
   if (
     !saved &&
     !exam.adaptivePlan &&
-    (rules.length || (await programsForExam(db, ctx.tenantId, exam.id)).length)
+    (groups.length || rules.length || (await programsForExam(db, ctx.tenantId, exam.id)).length)
   )
     return {
       status: "optional",

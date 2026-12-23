@@ -339,7 +339,14 @@ export default function MakeupExam({
                               {i.t("imports.makeup.invalid")}
                             </Button>
                           )}{" "}
-                          · {statuses[r.status]} {r.repeated && i.t("imports.makeup.repeat")}
+                          · {statuses[r.status]}{" "}
+                          {r.reusedMaterial.length > 0 && (
+                            <span>
+                              {" "}
+                              · {i.t("imports.group.reused")} {r.reusedMaterial.length}
+                            </span>
+                          )}{" "}
+                          {r.repeated && i.t("imports.makeup.repeat")}
                         </p>
                       </div>
                       <div class="flex flex-wrap gap-2">

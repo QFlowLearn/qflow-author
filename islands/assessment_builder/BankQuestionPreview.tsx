@@ -72,6 +72,11 @@ export default function BankQuestionPreview(
   }
   return (
     <div class="space-y-3">
+      {state.preview.groupId && !props.hideAnswer && (
+        <a class="underline" href={"/items/groups?id=" + state.preview.groupId}>
+          {i18n.t("assessments.group.dependent")}
+        </a>
+      )}
       <QtiItemPreview
         xml={state.preview.xml}
         title={state.preview.title}

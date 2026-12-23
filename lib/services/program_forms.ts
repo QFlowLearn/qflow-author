@@ -77,6 +77,7 @@ export async function programForm(
     f.reference = round.form.fingerprint;
     map = round.form.programMaps?.find((m) => m.program === p.id);
     positions = round.form.slots.map((s, n) => ({
+      ...(s.resource ? { resource: s.resource, group: s.group } : {}),
       question: s.itemId,
       revision: s.revision,
       revisionId: s.revisionId,
@@ -191,6 +192,7 @@ export async function programForm(
       placement: slot.placement,
       item: u.question,
       revision: u.revisionId,
+      ...(u.resource ? { resource: u.resource, group: u.group } : {}),
       number: u.revision,
       position: u.position,
       points: revisionPoints(parseValidPersistedDraft(r.body)),

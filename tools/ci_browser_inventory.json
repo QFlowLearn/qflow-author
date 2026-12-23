@@ -435,6 +435,11 @@
     "weightSource": "37974658999 JUnit (successful suite)"
   },
   {
+    "file": "tests/question_groups_browser_test.ts",
+    "baselineSeconds": 10,
+    "weightSource": "Built worker keyboard question group authoring"
+  },
+  {
     "file": "tests/program_map_browser_test.ts",
     "baselineSeconds": 10,
     "weightSource": "Built worker program mapping and packet exports"

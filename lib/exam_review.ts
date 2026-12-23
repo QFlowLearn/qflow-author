@@ -10,6 +10,9 @@ import type { AssessmentPublicationReview } from "./assessment_publication_revie
 export const reviewHref = (id: string) =>
   "/assessments/" + id + "?tool=assessment-plan#faculty-review";
 export type ReviewSlot = {
+  stimuli?: ReturnType<typeof import("./question_groups.ts").displayMaterial>;
+  resource?: string;
+  group?: import("./post_exam.ts").Use["group"];
   id: string;
   partId: string;
   itemId: string;

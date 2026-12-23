@@ -26,6 +26,7 @@ export type Placement = QuestionPlacement | AssessmentContentPlacement;
 export type Part = { id: string; title: string; placements: Placement[]; options?: PartOptions };
 
 export type ItemMeta = {
+  readonly group?: { title: string; revision: number; stage: number; size: number; href: string };
   readonly id: string;
   readonly itemId: string;
   readonly title: string;

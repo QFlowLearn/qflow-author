@@ -491,6 +491,7 @@ export default function AssessmentPrintPanel({
 }
 
 function printIssueKey(code: string): string {
+  if (code === "group_flattened") return "print.group";
   if (code === "approve_paper_presentation") return "print.approvePresentation";
   if (code === "marking_guidance_required") return "print.issue.manualGuidance";
   if (code.startsWith("image_")) {

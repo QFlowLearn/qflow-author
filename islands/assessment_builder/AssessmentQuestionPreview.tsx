@@ -49,11 +49,19 @@ export default function AssessmentQuestionPreview({
         <button
           type="button"
           class="flex min-w-0 flex-1 cursor-pointer items-center gap-3 p-0 text-left font-normal after:absolute after:inset-0 after:rounded-xl focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-primary"
-          onClick={() => onEditItem(placement.itemId, placement.id, partId)}
-          aria-label={i18n.t("assessments.builder.editQuestion", {
-            number: itemNumber,
-            title,
-          })}
+          onClick={() =>
+            meta?.group
+              ? window.open(meta.group.href, "_blank", "noopener")
+              : onEditItem(placement.itemId, placement.id, partId)
+          }
+          aria-label={
+            meta?.group
+              ? meta.group.title + " · " + meta.group.stage + " / " + meta.group.size
+              : i18n.t("assessments.builder.editQuestion", {
+                  number: itemNumber,
+                  title,
+                })
+          }
         >
           <span class="grid size-8 shrink-0 place-items-center rounded-md bg-base-200 text-xs font-semibold text-base-content/75">
             {itemNumber}
@@ -68,6 +76,11 @@ export default function AssessmentQuestionPreview({
       </div>
 
       <div class="mt-4 pl-11">
+        {meta?.group && (
+          <p class="mb-2 text-sm font-semibold">
+            {meta.group.title} · r{meta.group.revision} · {meta.group.stage} / {meta.group.size}
+          </p>
+        )}
         {bodyHtml?.trim() ? (
           <SafeHtml html={bodyHtml} class="line-clamp-3 text-sm leading-6 text-base-content/80" />
         ) : promptHtml?.trim() ? (
@@ -94,8 +107,8 @@ export default function AssessmentQuestionPreview({
           </span>
         )}
       </div>
-      {moveTools}
-      {onInsertBefore && onInsertAfter && (
+      {!meta?.group && moveTools}
+      {!meta?.group && onInsertBefore && onInsertAfter && (
         <InsertionMenu
           label={i18n.t("assessments.builder.questionActions")}
           beforeLabel={i18n.t("assessments.builder.insertBefore")}

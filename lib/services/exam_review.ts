@@ -1,3 +1,5 @@
+import { bindings } from "./group_bindings.ts";
+import { groupResource, displayMaterial } from "../question_groups.ts";
 import { examIdentity, blockedPlacements } from "./post_exam_identity.ts";
 import { parseAssessmentPartOptions } from "../assessment_arrangement.ts";
 import { and, eq, inArray, desc, arrayContains, sql } from "drizzle-orm";
@@ -96,6 +98,7 @@ export async function captureReview(
       ),
     )
     .orderBy(desc(questionReviewRequests.requestedAt));
+  const groups = await bindings(database, ctx.tenantId, exam.id);
   const slots: ReviewSlot[] = [];
   const sections: ReviewForm["sections"] = [];
   const blueprint = exam.blueprint;
@@ -140,7 +143,21 @@ export async function captureReview(
           ? blueprint.outcomes.find((o) => o.id === target?.outcomeId)
           : undefined;
       const evidence = bank.find((e) => e.id === row.revisionId);
+      const group = groups.find((g) => g.placements.includes(pl.id));
+      const index = group?.placements.indexOf(pl.id) ?? -1;
       slots.push({
+        ...(group
+          ? {
+              resource: groupResource(group, index),
+              stimuli: displayMaterial(group.version, index + 1),
+              group: {
+                id: group.groupId,
+                instance: group.instance,
+                revision: group.revision,
+                title: group.version.title,
+              },
+            }
+          : {}),
         id: pl.id,
         partId: part.id,
         itemId: pl.itemId,
@@ -167,7 +184,15 @@ export async function captureReview(
           target?.difficulty ?? null,
           target?.questionType ?? null,
         ]),
-        material,
+        material: group
+          ? await digest({
+              material,
+              mode: group.version.mode,
+              index,
+              order: group.placements,
+              visible: displayMaterial(group.version, index + 1),
+            })
+          : material,
         bank:
           evidence?.state === "approved" && evidence.by
             ? classifyReviewIndependence(author, evidence.by)

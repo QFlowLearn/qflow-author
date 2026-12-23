@@ -34,6 +34,9 @@ export type Snapshot = {
   items: ResultRow[];
 };
 export type Use = {
+  maximum?: number | null;
+  resource?: string;
+  group?: { size?: number; id: string; revision: number; instance: string; title: string };
   section?: string;
   question: string;
   revision: number;
@@ -49,6 +52,29 @@ export type Evidence = Omit<Snapshot, "items"> & {
   minimum: number;
   actor: string;
 };
+/** Count a published group only when every placement has released evidence. */
+export function groupResults(e: Evidence) {
+  const rows = e.items.flatMap((row) =>
+    row.uses.flatMap((use) => (use.group ? [{ row, use, group: use.group }] : [])),
+  );
+  return [...new Set(rows.map((r) => r.group.instance))].map((instance) => {
+    const selected = rows.filter((r) => r.group.instance === instance);
+    const { group } = selected[0];
+    const visible =
+      selected.length === group.size &&
+      selected.every((r) => r.row.statistics && typeof r.use.maximum === "number");
+    return {
+      group,
+      original: visible ? selected.reduce((n, r) => n + r.use.maximum!, 0) : null,
+      current: visible
+        ? selected.reduce(
+            (n, r) => n + (r.row.correction === "exclude-from-score" ? 0 : r.use.maximum!),
+            0,
+          )
+        : null,
+    };
+  });
+}
 export type Target = { assessment: string; placement: string; revisionId: string };
 export const operations = [
   "assign",

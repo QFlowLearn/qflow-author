@@ -2,6 +2,7 @@ import { isCanonicalUuid } from "./uuid.ts";
 
 /** A question's preserved XML and declared answers at one immutable revision. */
 export type BankQuestionPreview = {
+  readonly groupId?: string;
   readonly itemId: string;
   readonly revision: number;
   readonly title: string;
@@ -35,5 +36,12 @@ export function parseBankQuestionPreview(
     !value.answers.every((answer): answer is string => typeof answer === "string")
   )
     return null;
-  return { itemId, revision, title: value.title, xml: value.xml, answers: value.answers };
+  return {
+    ...("groupId" in value && isCanonicalUuid(value.groupId) ? { groupId: value.groupId } : {}),
+    itemId,
+    revision,
+    title: value.title,
+    xml: value.xml,
+    answers: value.answers,
+  };
 }

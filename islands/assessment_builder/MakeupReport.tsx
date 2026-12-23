@@ -37,6 +37,13 @@ export function MakeupReport({
   return (
     <section class="space-y-3">
       <h2 class="text-lg font-semibold">{view.current.title}</h2>
+      {(view.reference.slots.some((s) => s.groupId) || c.rows.some((r) => r.groupId)) && (
+        <p>
+          {i.t("imports.makeup.shared")} · {c.reusedQuestions} / {c.rows.length}{" "}
+          {i.t("imports.blueprint.count")} · {c.reusedGroups} {i.t("imports.group.open")} ·{" "}
+          {c.reusedExhibits} {i.t("imports.group.reused")}
+        </p>
+      )}
       <p>
         {i.t("imports.makeup.source", {
           title: view.reference.title,

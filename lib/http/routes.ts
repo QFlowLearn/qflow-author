@@ -1,3 +1,4 @@
+import { groupApi, groupPage } from "./routes/bank_pages/groups.tsx";
 import { programPage, programCompanion, programApi } from "./routes/bank_pages/programs.tsx";
 import { requestPage, requestApi } from "./routes/bank_pages/question_requests.tsx";
 import { followUpPage, followUpApi } from "./routes/bank_pages/post_exam.tsx";
@@ -159,6 +160,7 @@ export const httpRoutes = [
   blueprintApiRoute,
   makeupApiRoute,
   programCompanion,
+  groupApi,
   programApi,
   requestApi,
   followUpApi,
@@ -223,6 +225,7 @@ export const httpRoutes = [
   bankOrganizationCorrectPageRoute,
   bankOrganizationPageRoute,
   bankOrganizationStatusPageRoute,
+  groupPage,
   programPage,
   requestPage,
   followUpPage,

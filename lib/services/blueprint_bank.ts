@@ -1,3 +1,4 @@
+import { bindings } from "./group_bindings.ts";
 import { restrictions } from "./post_exam_identity.ts";
 import { held } from "../post_exam.ts";
 import { isCanonicalUuid } from "../uuid.ts";
@@ -189,6 +190,12 @@ export function blueprintBank(
     )
       return { status: 409 };
     if (replaceId) {
+      if (
+        (await bindings(tx, ctx.tenantId, assessmentId)).some((g) =>
+          g.placements.includes(replaceId),
+        )
+      )
+        return { status: 409 };
       if (!current.some((p) => p.id === replaceId && p.partId === partId)) return { status: 409 };
       await tx
         .update(assessmentPlacements)

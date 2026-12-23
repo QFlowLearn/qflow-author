@@ -1,3 +1,6 @@
+import { bindings, replaceMembers } from "./group_bindings.ts";
+import { displayMaterial } from "../question_groups.ts";
+
 import { eligibleForAutomaticSelection } from "./request_selection.ts";
 import { restrictions } from "./post_exam_identity.ts";
 import { held } from "../post_exam.ts";
@@ -69,6 +72,7 @@ export async function captureFixedForm(
     ctx.tenantId,
     rows.map((r) => r.revisionId),
   );
+  const groups = await bindings(tx, ctx.tenantId, exam.id);
   const slots: Slot[] = [];
   for (const part of exam.parts) {
     for (const p of part.placements) {
@@ -81,7 +85,22 @@ export async function captureFixedForm(
             : r.revision === p.snapshotRev),
       );
       if (!row) throw Error("Missing placement revision");
+      const group = groups.find((g) => g.placements.includes(p.id));
+      const exhibits = group
+        ? await Promise.all(
+            displayMaterial(group.version, group.placements.indexOf(p.id) + 1).map(async (e) => {
+              const bytes = await crypto.subtle.digest(
+                "SHA-256",
+                new TextEncoder().encode(e.src || e.text.trim()),
+              );
+              return Array.from(new Uint8Array(bytes), (b) => b.toString(16).padStart(2, "0")).join(
+                "",
+              );
+            }),
+          )
+        : undefined;
       slots.push({
+        ...(group ? { exhibits, groupId: group.groupId } : {}),
         ...revision(row, row.revisionId, identities),
         id: p.id,
         section: part.title,
@@ -165,6 +184,7 @@ export function makeupExam(
       const kind = overlap(reference.slots, slot);
       if (kind === "distinct") return invalid(slot.id);
       const decision: ReviewDecision = {
+        ...(slot.exhibits ? { exhibits: slot.exhibits } : {}),
         id: slot.id,
         revisionId: slot.revisionId,
         actor: ctx.userId,
@@ -254,6 +274,7 @@ export function makeupExam(
       confirmations[row.id] = confirmationSignature(assessmentId, target);
       blocked.push(candidate);
     }
+    if (!(await replaceMembers(tx, ctx.tenantId, exam.id, replacements))) return invalid();
     // Only validated slots participate. Keep the placement identity, order, target and fixed flag.
     const changes = Array.from(replacements, ([id, r]) => ({
       id,

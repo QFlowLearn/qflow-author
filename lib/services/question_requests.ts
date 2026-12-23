@@ -1,3 +1,5 @@
+import { displayMaterial } from "../question_groups.ts";
+import { bindings, replaceMembers } from "./group_bindings.ts";
 import { programsForExam } from "./program_bindings.ts";
 import { readProgramForPlacement } from "./programs.ts";
 import { programMaps } from "../db/schema.ts";
@@ -252,6 +254,24 @@ async function execute(tx: Tx, ctx: RequestContext, c: Command): Promise<Workspa
     const target = targets.find((t) => t.id === c.target);
     check(target, "remap");
     plan = makePlan(c, target, members);
+    if (c.stagePlacement) {
+      const placement = c.stagePlacement;
+      const group = (await bindings(tx, ctx.tenantId, examId)).find((g) =>
+        g.placements.includes(placement),
+      );
+      check(
+        group && form?.slots.some((s) => s.id === placement && s.blueprintTargetId === c.target),
+        "remap",
+      );
+      const index = group.placements.indexOf(placement) + 1;
+      plan.context = {
+        placement,
+        index,
+        title: group.version.title,
+        revision: group.revision,
+        stimuli: displayMaterial(group.version, index),
+      };
+    }
   } else {
     check(saved);
     plan = saved.document;
@@ -413,6 +433,17 @@ async function execute(tx: Tx, ctx: RequestContext, c: Command): Promise<Workspa
       c.replace ? replace && c.slots.length === 1 : c.slots.length <= target.remaining,
       "capacity",
     );
+    if (plan.context) {
+      const pinned = plan.context;
+      check(
+        replace?.id === pinned.placement &&
+          (await bindings(tx, ctx.tenantId, examId)).some(
+            (g) =>
+              g.revision === pinned.revision && g.placements[pinned.index - 1] === pinned.placement,
+          ),
+        "remap",
+      );
+    }
     const confirmations = exam.metadata.blueprintConfirmations;
     const updated: Record<string, unknown> =
       confirmations && typeof confirmations === "object" ? { ...confirmations } : {};
@@ -466,6 +497,15 @@ async function execute(tx: Tx, ctx: RequestContext, c: Command): Promise<Workspa
     }
     if (replace) {
       const item = pending[0];
+      const approved = rows.find((r) => r.id === c.slots[0])!.attempts.at(-1)!;
+      check(
+        await replaceMembers(
+          tx,
+          ctx.tenantId,
+          examId,
+          new Map([[replace.id, { ...item, title: approved.title, points: approved.points }]]),
+        ),
+      );
       await tx
         .update(assessmentPlacements)
         .set({ questionId: item.itemId, pinnedRevision: item.revision, updatedAt: sql`now()` })

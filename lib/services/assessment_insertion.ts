@@ -1,6 +1,6 @@
 import { and, eq, gte, sql } from "drizzle-orm";
 import type { db } from "../db.ts";
-import { assessmentPlacements } from "../db/schema.ts";
+import { assessmentGroups, assessmentPlacements, assessmentParts } from "../db/schema.ts";
 
 type Transaction = Parameters<Parameters<typeof db.transaction>[0]>[0];
 
@@ -22,6 +22,18 @@ export async function reserveAssessmentPositions(
       .where(eq(assessmentPlacements.assessmentPartId, partId));
     return Number(last.position) + 1;
   }
+  const [split] = await tx
+    .select({ id: assessmentGroups.instance })
+    .from(assessmentGroups)
+    .innerJoin(assessmentParts, eq(assessmentParts.assessmentId, assessmentGroups.assessmentId))
+    .where(
+      and(
+        eq(assessmentParts.id, partId),
+        sql`array_position(${assessmentGroups.placements},${beforePlacementId}::uuid)>1`,
+      ),
+    )
+    .limit(1);
+  if (split) return null;
   const [anchor] = await tx
     .select({ position: assessmentPlacements.position })
     .from(assessmentPlacements)

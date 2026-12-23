@@ -71,9 +71,10 @@ async function publish(
     pinnedRevision: 1,
   }));
   await db.insert(assessmentPlacements).values(rows);
-  const exam = await getAssessment(ctx, id);
+  let exam = await getAssessment(ctx, id);
   if (!exam) throw Error("Missing exam");
   await before?.(exam);
+  if (before) exam = (await getAssessment(ctx, id))!;
   const storage = createMemoryObjectStorage();
   const input = {
     assessment: exam,

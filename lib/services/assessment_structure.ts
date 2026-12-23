@@ -1,3 +1,4 @@
+import { bindings, intact } from "./group_bindings.ts";
 import { requireOwnedContentAssets } from "./owned_content_assets.ts";
 import { and, eq, inArray, sql } from "drizzle-orm";
 import {
@@ -164,6 +165,12 @@ export async function replaceAssessmentPartsInTransaction(
       throw new AssessmentStructureError(404, "Question not found.", "question_not_found");
     }
   }
+  if (!intact(await bindings(tx, ctx.tenantId, assessmentId), parts))
+    throw new AssessmentStructureError(
+      422,
+      "Move or remove the complete question group.",
+      "content_ordering_unsupported",
+    );
   await validatePlacementBlueprintTargets(
     tx,
     ctx,
@@ -474,7 +481,7 @@ export async function updateAssessmentBlueprint(
   });
 }
 
-async function validatePlacementBlueprintTargets(
+export async function validatePlacementBlueprintTargets(
   tx: AssessmentTransaction,
   ctx: RequestContext,
   blueprint: AssessmentBlueprint,
@@ -581,6 +588,16 @@ async function updatePlacementRevision(
         parseQuestionTypeFromRevisionBody(revisions[0].body),
       );
     }
+    if (
+      (await bindings(tx, ctx.tenantId, assessmentId)).some((g) =>
+        g.placements.includes(placementId),
+      )
+    )
+      throw new AssessmentStructureError(
+        422,
+        "Update the entire question group.",
+        "revision_unavailable",
+      );
     const pinnedRevision = selection === "pin_latest" ? revisions[0].revision : null;
     await tx
       .update(assessmentPlacements)

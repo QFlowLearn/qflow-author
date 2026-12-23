@@ -1,3 +1,4 @@
+import { bindings } from "./group_bindings.ts";
 import { and, desc, eq, gt, isNull, sql } from "drizzle-orm";
 import { db, type QflowDatabase, type QflowDatabaseTransaction } from "../db.ts";
 import {
@@ -117,6 +118,12 @@ export function createAssessmentPlacementRemovalService(dependencies: {
           ),
         );
       if (!placement) return { ok: false, code: "not_found" };
+      if (
+        (await bindings(tx, ctx.tenantId, assessmentId)).some((g) =>
+          g.placements.includes(placementId),
+        )
+      )
+        return { ok: false, code: "conflict" };
       const row = placement.placement;
       if (row.questionId === null || row.content !== null) {
         throw new Error("Persisted question placement is invalid.");

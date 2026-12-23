@@ -124,6 +124,17 @@ export const publishDeliveryApiRoute = defineHttpRoute("/api/assessments/:id/pub
     }
     if (!exportResult.ok) return deliveryAuthorizationFailure(exportResult.decision);
     const receipt = exportResult.value.receipt;
+    const grouped = receipt.packageDiagnosticCodes.includes("qflow.export.shared_material_inline");
+    if (grouped && capability.questionGroups !== 1)
+      return json(
+        {
+          error: "question_groups_unsupported",
+          message:
+            "This Deliver version cannot enforce question groups. Update Deliver or download an independent practice copy.",
+        },
+        409,
+      );
+
     const persistedExport = await persistMaterializedAssessmentExport(auth, exportResult.value);
     if (!persistedExport.ok) {
       console.error(
@@ -182,6 +193,8 @@ export const publishDeliveryApiRoute = defineHttpRoute("/api/assessments/:id/pub
 
       claimedAttempt = claim.attempt;
       const result = await publishAssessmentToDelivery(claim.attempt.request);
+      if (grouped && result.version.sourcePackageSha256 !== receipt.package.sha256)
+        throw Error("Deliver did not confirm the approved question group package");
       const completed = await completeDeliveryPublishAttempt(auth, {
         assessmentId: assessment.id,
         attemptId: claim.attempt.id,

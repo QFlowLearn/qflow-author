@@ -1,3 +1,4 @@
+import { GroupStimuli } from "./assessment_builder/GroupStimuli.tsx";
 import { useState } from "preact/hooks";
 import { useI18n } from "../lib/i18n/context.tsx";
 
@@ -63,6 +64,14 @@ export function Work(
         {t("instructions")} · {who(s.writer)} · {s.due}
       </h3>
       <p class="whitespace-pre-wrap">{s.instructions}</p>
+      {d.context && (
+        <section>
+          <h4>
+            {d.context.title} · r{d.context.revision} · #{d.context.index}
+          </h4>
+          <GroupStimuli items={d.context.stimuli} />
+        </section>
+      )}
       <p>
         {t("reviewer")} · {who(s.reviewer)} {d.rationale && " · " + t("require")}
       </p>

@@ -50,6 +50,7 @@ export type DeliveryMetadata = {
 };
 
 type DeliveryPublishCapabilityContext = {
+  readonly questionGroups?: 1;
   readonly message: string;
   readonly setupHint?: string;
   readonly qflowTenantId?: string;
@@ -71,6 +72,7 @@ type DeliveryPublishConfig = {
 type DeliveryCapabilityConfig = DeliveryPublishConfig;
 
 type HarborDeliveryCapabilityResponse = {
+  questionGroups?: unknown;
   ok?: boolean;
   enabled?: boolean;
   qflowTenantId?: string;
@@ -330,6 +332,7 @@ async function fetchDeliveryCapability(
 
   if (response.ok && bodyObject.enabled === true) {
     return {
+      ...(bodyObject.questionGroups === 1 ? { questionGroups: 1 as const } : {}),
       enabled: true,
       status: "configured",
       message: "QFlowLearn Delivery is configured.",

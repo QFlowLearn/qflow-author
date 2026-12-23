@@ -39,6 +39,13 @@ export type Event = {
 };
 export type Settings = { points: number | null; rationale: boolean; reuse: boolean };
 export type Plan = Settings & {
+  context?: {
+    placement: string;
+    revision: number;
+    title: string;
+    index: number;
+    stimuli: ReturnType<typeof import("./question_groups.ts").displayMaterial>;
+  };
   issued: boolean;
   target: Target;
   slots: Contribution[];
@@ -114,7 +121,14 @@ export type Workspace = {
 export type Command =
   | { action: "list" }
   | { action: "form"; exam: string }
-  | { action: "plan"; exam: string; target: string; settings: Settings; allocations: Allocation[] }
+  | {
+      action: "plan";
+      stagePlacement?: string;
+      exam: string;
+      target: string;
+      settings: Settings;
+      allocations: Allocation[];
+    }
   | { action: "inspect" | "issue"; id: string }
   | { action: "remap"; id: string; target: string }
   | { action: "revise"; id: string; slot: string; brief: Brief }
@@ -217,8 +231,10 @@ export function parseRequest(v: unknown): Command | null {
       lines.push({ ...b, count: line.count });
     }
     if (lines.reduce((n, l) => n + l.count, 0) > 200) return null;
+    if (v.stagePlacement !== undefined && !uuid(v.stagePlacement)) return null;
     return {
       action,
+      ...(v.stagePlacement ? { stagePlacement: v.stagePlacement } : {}),
       exam,
       target,
       settings: { points, rationale: required, reuse },

@@ -1,3 +1,4 @@
+import { assessmentGroups } from "../db/schema.ts";
 import { ContentAssetUnavailableError } from "./owned_content_assets.ts";
 import { lockWorkspaceAndRequireAuthority } from "./workspace_authorization.ts";
 import { readAssessmentCopyReplay, recordAssessmentCopy } from "./assessment_question_copies.ts";
@@ -517,6 +518,15 @@ async function lockPlacementForRevision(
   readonly blueprintTargetId: string | null;
   readonly fixed: boolean;
 }> {
+  if (
+    (
+      await tx
+        .select()
+        .from(assessmentGroups)
+        .where(eq(assessmentGroups.assessmentId, assessmentId))
+    ).some((g) => g.placements.includes(placementId))
+  )
+    throw new AssessmentAuthoringFailure("placement_not_found");
   const placement = await tx
     .select({
       id: assessmentPlacements.id,

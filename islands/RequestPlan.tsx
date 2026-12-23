@@ -103,6 +103,7 @@ export function PlanEditor({
   form,
   members,
   initial,
+  stagePlacement,
   brief,
   short,
   run,
@@ -110,6 +111,7 @@ export function PlanEditor({
   form: NonNullable<Workspace["form"]>;
   members: Workspace["members"];
   initial: string;
+  stagePlacement?: string;
   brief: string;
   short: number;
   run: Run;
@@ -216,6 +218,7 @@ export function PlanEditor({
             action: "plan",
             exam: form.id,
             target: target.id,
+            stagePlacement,
             allocations: lines,
             settings: { points: points ? Number(points) : null, rationale, reuse },
           })
@@ -239,7 +242,7 @@ export function Placement({
 }) {
   const t = useLabels();
   const [part, section] = useState(form.parts[0]?.id ?? ""),
-    [replace, swap] = useState("");
+    [replace, swap] = useState(d.context?.placement ?? "");
   const selected = d.slots.filter((s) => ids.includes(s.id) && s.stage === "ready");
   const old = form.replace.find((p) => p.id === replace && p.part === part);
   const i = useI18n(),

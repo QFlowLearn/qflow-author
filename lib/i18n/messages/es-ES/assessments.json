@@ -671,5 +671,8 @@
   "assessments.follow.open": "Revisar resultados de Deliver",
   "assessments.follow.hold": "Resolver bloqueos antes de publicar",
   "assessments.program.open": "Mapa del programa",
-  "assessments.program.pilot": "Piloto"
+  "assessments.program.pilot": "Piloto",
+  "print.group": "El papel repite el material, enumera filas y permite revisar respuestas anteriores.",
+  "assessments.group.dependent": "Esta pregunta aparece en un grupo. Comprueba si requiere el material compartido.",
+  "assessments.group.export": "Cada pregunta incluye el material visible. Otros reproductores pueden separar las preguntas o permitir cambios tras mostrar material posterior."
 }
