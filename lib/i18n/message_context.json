@@ -18868,5 +18868,550 @@
     "screen": "Post-exam follow-up",
     "meaning": "Assignees need access from Deliver to open findings.",
     "interpolation": "none"
+  },
+  "imports.request.open": {
+    "screen": "Faculty question requests",
+    "meaning": "Request questions",
+    "interpolation": "none"
+  },
+  "items.request.inbox": {
+    "screen": "Faculty question requests",
+    "meaning": "My question requests",
+    "interpolation": "none"
+  },
+  "items.request.new": {
+    "screen": "Faculty question requests",
+    "meaning": "Request questions",
+    "interpolation": "none"
+  },
+  "items.request.target": {
+    "screen": "Faculty question requests",
+    "meaning": "Blueprint target",
+    "interpolation": "none"
+  },
+  "items.request.writer": {
+    "screen": "Faculty question requests",
+    "meaning": "Writer",
+    "interpolation": "none"
+  },
+  "items.request.reviewer": {
+    "screen": "Faculty question requests",
+    "meaning": "Reviewer",
+    "interpolation": "none"
+  },
+  "items.request.due": {
+    "screen": "Faculty question requests",
+    "meaning": "Due date",
+    "interpolation": "none"
+  },
+  "items.request.instructions": {
+    "screen": "Faculty question requests",
+    "meaning": "Writing brief",
+    "interpolation": "none"
+  },
+  "items.request.pointLabel": {
+    "screen": "Faculty question requests",
+    "meaning": "Required points per question (optional)",
+    "interpolation": "none"
+  },
+  "items.request.require": {
+    "screen": "Faculty question requests",
+    "meaning": "Rationale required",
+    "interpolation": "none"
+  },
+  "items.request.reuse": {
+    "screen": "Faculty question requests",
+    "meaning": "Allow bank nominations",
+    "interpolation": "none"
+  },
+  "items.request.quantity": {
+    "screen": "Faculty question requests",
+    "meaning": "Questions",
+    "interpolation": "none"
+  },
+  "items.request.remove": {
+    "screen": "Faculty question requests",
+    "meaning": "Remove writer",
+    "interpolation": "none"
+  },
+  "items.request.add": {
+    "screen": "Faculty question requests",
+    "meaning": "Add writer",
+    "interpolation": "none"
+  },
+  "items.request.needed": {
+    "screen": "Faculty question requests",
+    "meaning": "still needed",
+    "interpolation": "none"
+  },
+  "items.request.requested": {
+    "screen": "Faculty question requests",
+    "meaning": "Requested",
+    "interpolation": "none"
+  },
+  "items.request.extras": {
+    "screen": "Faculty question requests",
+    "meaning": "extra",
+    "interpolation": "none"
+  },
+  "items.request.rights": {
+    "screen": "Faculty question requests",
+    "meaning": "Each writer sees their own brief and submissions. Existing workspace permissions still apply.",
+    "interpolation": "none"
+  },
+  "items.request.save": {
+    "screen": "Faculty question requests",
+    "meaning": "Save plan for review",
+    "interpolation": "none"
+  },
+  "items.request.exam": {
+    "screen": "Faculty question requests",
+    "meaning": "Exam",
+    "interpolation": "none"
+  },
+  "items.request.refresh": {
+    "screen": "Faculty question requests",
+    "meaning": "Refresh",
+    "interpolation": "none"
+  },
+  "items.request.loading": {
+    "screen": "Faculty question requests",
+    "meaning": "Loading requests",
+    "interpolation": "none"
+  },
+  "items.request.saved": {
+    "screen": "Faculty question requests",
+    "meaning": "Changes saved",
+    "interpolation": "none"
+  },
+  "items.request.draft": {
+    "screen": "Faculty question requests",
+    "meaning": "Draft",
+    "interpolation": "none"
+  },
+  "items.request.coordinate": {
+    "screen": "Faculty question requests",
+    "meaning": "Coordinator",
+    "interpolation": "none"
+  },
+  "items.request.empty": {
+    "screen": "Faculty question requests",
+    "meaning": "No matching requests",
+    "interpolation": "none"
+  },
+  "items.request.pts": {
+    "screen": "Faculty question requests",
+    "meaning": "points",
+    "interpolation": "none"
+  },
+  "items.request.map": {
+    "screen": "Faculty question requests",
+    "meaning": "Confirm new target and review again",
+    "interpolation": "none"
+  },
+  "items.request.issue": {
+    "screen": "Faculty question requests",
+    "meaning": "Issue assignments",
+    "interpolation": "none"
+  },
+  "items.request.stage": {
+    "screen": "Faculty question requests",
+    "meaning": "Status",
+    "interpolation": "none"
+  },
+  "items.request.select": {
+    "screen": "Faculty question requests",
+    "meaning": "Select contribution",
+    "interpolation": "none"
+  },
+  "items.request.print": {
+    "screen": "Faculty question requests",
+    "meaning": "Print summary",
+    "interpolation": "none"
+  },
+  "items.request.csv": {
+    "screen": "Faculty question requests",
+    "meaning": "Download CSV",
+    "interpolation": "none"
+  },
+  "items.request.history": {
+    "screen": "Faculty question requests",
+    "meaning": "Request history",
+    "interpolation": "none"
+  },
+  "items.request.revise": {
+    "screen": "Faculty question requests",
+    "meaning": "Change assignment",
+    "interpolation": "none"
+  },
+  "items.request.update": {
+    "screen": "Faculty question requests",
+    "meaning": "Save assignment",
+    "interpolation": "none"
+  },
+  "items.request.reminder": {
+    "screen": "Faculty question requests",
+    "meaning": "Copy reminder",
+    "interpolation": "none"
+  },
+  "items.request.submit": {
+    "screen": "Faculty question requests",
+    "meaning": "Submit",
+    "interpolation": "none"
+  },
+  "items.request.previous": {
+    "screen": "Faculty question requests",
+    "meaning": "Compare previous revision",
+    "interpolation": "none"
+  },
+  "items.request.reveal": {
+    "screen": "Faculty question requests",
+    "meaning": "Reveal scoring and rationale",
+    "interpolation": "none"
+  },
+  "items.request.bank": {
+    "screen": "Faculty question requests",
+    "meaning": "Bank review",
+    "interpolation": "none"
+  },
+  "items.request.start": {
+    "screen": "Faculty question requests",
+    "meaning": "Start a new question",
+    "interpolation": "none"
+  },
+  "items.request.editor": {
+    "screen": "Faculty question requests",
+    "meaning": "Open my draft",
+    "interpolation": "none"
+  },
+  "items.request.edit": {
+    "screen": "Faculty question requests",
+    "meaning": "Edit latest revision",
+    "interpolation": "none"
+  },
+  "items.request.reload": {
+    "screen": "Faculty question requests",
+    "meaning": "Refresh after saving in the editor",
+    "interpolation": "none"
+  },
+  "items.request.search": {
+    "screen": "Faculty question requests",
+    "meaning": "Search the bank",
+    "interpolation": "none"
+  },
+  "items.request.choose": {
+    "screen": "Faculty question requests",
+    "meaning": "Choose saved revision",
+    "interpolation": "none"
+  },
+  "items.request.back": {
+    "screen": "Faculty question requests",
+    "meaning": "Previous page",
+    "interpolation": "none"
+  },
+  "items.request.next": {
+    "screen": "Faculty question requests",
+    "meaning": "Next page",
+    "interpolation": "none"
+  },
+  "items.request.why": {
+    "screen": "Faculty question requests",
+    "meaning": "Rationale",
+    "interpolation": "none"
+  },
+  "items.request.reference": {
+    "screen": "Faculty question requests",
+    "meaning": "Reference",
+    "interpolation": "none"
+  },
+  "items.request.note": {
+    "screen": "Faculty question requests",
+    "meaning": "Reason or feedback",
+    "interpolation": "none"
+  },
+  "items.request.withdraw": {
+    "screen": "Faculty question requests",
+    "meaning": "Withdraw commitment",
+    "interpolation": "none"
+  },
+  "items.request.approve": {
+    "screen": "Faculty question requests",
+    "meaning": "Approve for this request",
+    "interpolation": "none"
+  },
+  "items.request.return": {
+    "screen": "Faculty question requests",
+    "meaning": "Request changes",
+    "interpolation": "none"
+  },
+  "items.request.decline": {
+    "screen": "Faculty question requests",
+    "meaning": "Decline for this request",
+    "interpolation": "none"
+  },
+  "items.request.reserve": {
+    "screen": "Faculty question requests",
+    "meaning": "Set aside as spare",
+    "interpolation": "none"
+  },
+  "items.request.restore": {
+    "screen": "Faculty question requests",
+    "meaning": "Return to selection",
+    "interpolation": "none"
+  },
+  "items.request.preview": {
+    "screen": "Faculty question requests",
+    "meaning": "Placement preview",
+    "interpolation": "none"
+  },
+  "items.request.section": {
+    "screen": "Faculty question requests",
+    "meaning": "Destination section",
+    "interpolation": "none"
+  },
+  "items.request.replace": {
+    "screen": "Faculty question requests",
+    "meaning": "Placement",
+    "interpolation": "none"
+  },
+  "items.request.append": {
+    "screen": "Faculty question requests",
+    "meaning": "Add to section",
+    "interpolation": "none"
+  },
+  "items.request.signature": {
+    "screen": "Faculty question requests",
+    "meaning": "Changing this form requires faculty review before publication.",
+    "interpolation": "none"
+  },
+  "items.request.place": {
+    "screen": "Faculty question requests",
+    "meaning": "Place",
+    "interpolation": "none"
+  },
+  "items.request.all": {
+    "screen": "Faculty question requests",
+    "meaning": "All",
+    "interpolation": "none"
+  },
+  "items.request.writing": {
+    "screen": "Faculty question requests",
+    "meaning": "Writing",
+    "interpolation": "none"
+  },
+  "items.request.pending": {
+    "screen": "Faculty question requests",
+    "meaning": "Awaiting review",
+    "interpolation": "none"
+  },
+  "items.request.returned": {
+    "screen": "Faculty question requests",
+    "meaning": "Needs changes",
+    "interpolation": "none"
+  },
+  "items.request.ready": {
+    "screen": "Faculty question requests",
+    "meaning": "Ready to place",
+    "interpolation": "none"
+  },
+  "items.request.placed": {
+    "screen": "Faculty question requests",
+    "meaning": "Placed",
+    "interpolation": "none"
+  },
+  "items.request.spare": {
+    "screen": "Faculty question requests",
+    "meaning": "Spare",
+    "interpolation": "none"
+  },
+  "items.request.withdrawn": {
+    "screen": "Faculty question requests",
+    "meaning": "Withdrawn",
+    "interpolation": "none"
+  },
+  "items.request.declined": {
+    "screen": "Faculty question requests",
+    "meaning": "Declined",
+    "interpolation": "none"
+  },
+  "items.request.submitted": {
+    "screen": "Faculty question requests",
+    "meaning": "Submitted",
+    "interpolation": "none"
+  },
+  "items.request.blocked": {
+    "screen": "Faculty question requests",
+    "meaning": "Blocked",
+    "interpolation": "none"
+  },
+  "items.request.approved": {
+    "screen": "Faculty question requests",
+    "meaning": "Approved",
+    "interpolation": "none"
+  },
+  "items.request.changes_requested": {
+    "screen": "Faculty question requests",
+    "meaning": "Changes requested",
+    "interpolation": "none"
+  },
+  "items.request.open": {
+    "screen": "Faculty question requests",
+    "meaning": "Open",
+    "interpolation": "none"
+  },
+  "items.request.report": {
+    "screen": "Faculty question requests",
+    "meaning": "Question request summary",
+    "interpolation": "none"
+  },
+  "items.request.date": {
+    "screen": "Faculty question requests",
+    "meaning": "Report date",
+    "interpolation": "none"
+  },
+  "items.request.form": {
+    "screen": "Faculty question requests",
+    "meaning": "Form ID",
+    "interpolation": "none"
+  },
+  "items.request.original": {
+    "screen": "Faculty question requests",
+    "meaning": "Original quantity",
+    "interpolation": "none"
+  },
+  "items.request.number": {
+    "screen": "Faculty question requests",
+    "meaning": "Contribution",
+    "interpolation": "none"
+  },
+  "items.request.state": {
+    "screen": "Faculty question requests",
+    "meaning": "Status",
+    "interpolation": "none"
+  },
+  "items.request.revision": {
+    "screen": "Faculty question requests",
+    "meaning": "Question revision",
+    "interpolation": "none"
+  },
+  "items.request.decision": {
+    "screen": "Faculty question requests",
+    "meaning": "Decision",
+    "interpolation": "none"
+  },
+  "items.request.decided": {
+    "screen": "Faculty question requests",
+    "meaning": "Decision date",
+    "interpolation": "none"
+  },
+  "items.request.plan": {
+    "screen": "Faculty question requests",
+    "meaning": "Plan saved",
+    "interpolation": "none"
+  },
+  "items.request.priorFit": {
+    "screen": "Faculty question requests",
+    "meaning": "Prior approval",
+    "interpolation": "none"
+  },
+  "items.request.invalid": {
+    "screen": "Faculty question requests",
+    "meaning": "Check the request and refresh before trying again.",
+    "interpolation": "none"
+  },
+  "items.request.denied": {
+    "screen": "Faculty question requests",
+    "meaning": "This request is unavailable to your account.",
+    "interpolation": "none"
+  },
+  "items.request.members": {
+    "screen": "Faculty question requests",
+    "meaning": "Choose a current writer and a different reviewer.",
+    "interpolation": "none"
+  },
+  "items.request.fixed": {
+    "screen": "Faculty question requests",
+    "meaning": "A fixed exam with a blueprint is required.",
+    "interpolation": "none"
+  },
+  "items.request.remap": {
+    "screen": "Faculty question requests",
+    "meaning": "The target changed. Confirm a new target before continuing.",
+    "interpolation": "none"
+  },
+  "items.request.rationale": {
+    "screen": "Faculty question requests",
+    "meaning": "Add a rationale.",
+    "interpolation": "none"
+  },
+  "items.request.inactive": {
+    "screen": "Faculty question requests",
+    "meaning": "Choose an active published question.",
+    "interpolation": "none"
+  },
+  "items.request.originalOnly": {
+    "screen": "Faculty question requests",
+    "meaning": "Save a new question for this assignment first.",
+    "interpolation": "none"
+  },
+  "items.request.newRevision": {
+    "screen": "Faculty question requests",
+    "meaning": "Save a new revision before resubmitting.",
+    "interpolation": "none"
+  },
+  "items.request.independent": {
+    "screen": "Faculty question requests",
+    "meaning": "An independent reviewer is required.",
+    "interpolation": "none"
+  },
+  "items.request.type": {
+    "screen": "Faculty question requests",
+    "meaning": "Choose the question type specified in the brief.",
+    "interpolation": "none"
+  },
+  "items.request.points": {
+    "screen": "Faculty question requests",
+    "meaning": "The points differ from the brief.",
+    "interpolation": "none"
+  },
+  "items.request.media": {
+    "screen": "Faculty question requests",
+    "meaning": "Missing media. Restore the file or revise the question.",
+    "interpolation": "none"
+  },
+  "items.request.held": {
+    "screen": "Faculty question requests",
+    "meaning": "On hold. Check question history.",
+    "interpolation": "none"
+  },
+  "items.request.overlap": {
+    "screen": "Faculty question requests",
+    "meaning": "Already on the original form. Check makeup overlap.",
+    "interpolation": "none"
+  },
+  "items.request.used": {
+    "screen": "Faculty question requests",
+    "meaning": "Already on this form or matches an existing question.",
+    "interpolation": "none"
+  },
+  "items.request.duplicate": {
+    "screen": "Faculty question requests",
+    "meaning": "Matches another candidate. Set one aside to choose the other.",
+    "interpolation": "none"
+  },
+  "items.request.bankPending": {
+    "screen": "Faculty question requests",
+    "meaning": "The assigned bank reviewer must approve this revision first.",
+    "interpolation": "none"
+  },
+  "items.request.capacity": {
+    "screen": "Faculty question requests",
+    "meaning": "Select fewer questions or replace one placement.",
+    "interpolation": "none"
+  },
+  "items.request.locked": {
+    "screen": "Faculty question requests",
+    "meaning": "Only the due date can change after submission.",
+    "interpolation": "none"
   }
 }

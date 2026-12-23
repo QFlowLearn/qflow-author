@@ -435,6 +435,11 @@
     "weightSource": "37974658999 JUnit (successful suite)"
   },
   {
+    "file": "tests/question_requests_browser_test.ts",
+    "baselineSeconds": 14,
+    "weightSource": "Built worker with writer, reviewer and coordinator accounts"
+  },
+  {
     "file": "tests/post_exam_browser_test.ts",
     "baselineSeconds": 12,
     "weightSource": "Built Worker with signed Deliver review endpoint"

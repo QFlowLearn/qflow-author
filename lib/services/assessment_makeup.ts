@@ -1,3 +1,4 @@
+import { eligibleForAutomaticSelection } from "./request_selection.ts";
 import { restrictions } from "./post_exam_identity.ts";
 import { held } from "../post_exam.ts";
 import { and, eq, desc, inArray, notInArray, sql } from "drizzle-orm";
@@ -56,7 +57,7 @@ function revision(
   };
 }
 
-async function capture(
+export async function captureFixedForm(
   tx: QflowDatabaseTransaction,
   ctx: RequestContext,
   exam: AssessmentRecord,
@@ -127,7 +128,7 @@ export function makeupExam(
       .select()
       .from(assessmentMakeups)
       .where(eq(assessmentMakeups.assessmentId, assessmentId));
-    const current = await capture(tx, ctx, exam);
+    const current = await captureFixedForm(tx, ctx, exam);
     if (command.action === "create") {
       if (saved || !command.title.trim() || !current.slots.length) return invalid();
       const coverage = assessBlueprintCoverage(current.blueprint, current.slots);
@@ -194,6 +195,7 @@ export function makeupExam(
           and(
             scope,
             bankSearchTerm(command.query),
+            eligibleForAutomaticSelection(ctx.tenantId, questions.id, questionRevisions.id),
             sql`${questionRevisions.body}->>'type' = ${target.questionType}`,
             notInArray(questions.id, [...new Set(blocked.map((s) => s.itemId))]),
           ),

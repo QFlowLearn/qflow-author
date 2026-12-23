@@ -1,3 +1,4 @@
+import QuestionRequests from "../../islands/QuestionRequests.tsx";
 import PostExam from "../../islands/PostExam.tsx";
 import { OwnedIsland } from "../rendering/island_context.tsx";
 import BankEnrichmentJobControls from "../../islands/BankEnrichmentJobControls.tsx";
@@ -42,6 +43,7 @@ const components = {
   QuestionOrganizationSetup,
   BankEnrichmentCorrection,
   BankEnrichmentSetup,
+  QuestionRequests,
   PostExam,
   BankCollectionOrder,
   ItemEditor,

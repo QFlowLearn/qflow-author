@@ -1,3 +1,4 @@
+import { eligibleForAutomaticSelection } from "./request_selection.ts";
 import { and, asc, eq, sql } from "drizzle-orm";
 import type { QflowDatabaseTransaction } from "../db.ts";
 import { enrichmentAssignments, enrichmentChanges } from "../db/schema.ts";
@@ -25,6 +26,7 @@ export async function loadCategorizedBankCandidates(
   if (!filter) throw new Error("Proposal scope requires a category set.");
   const bank = enrichmentBrowseScope(tx, ctx, query).as("proposal_bank");
   const conditions = [
+    eligibleForAutomaticSelection(ctx.tenantId, bank.id, enrichmentChanges.revisionId),
     eq(enrichmentAssignments.tenantId, ctx.tenantId),
     eq(enrichmentAssignments.schemeId, filter.schemeId),
     eq(enrichmentAssignments.dimension, mode),

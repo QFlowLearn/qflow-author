@@ -527,5 +527,6 @@
   "imports.follow.retire": "Retirar",
   "imports.follow.revise": "Revisar",
   "imports.follow.reteach": "Volver a enseñar",
-  "imports.follow.retain": "Conservar"
+  "imports.follow.retain": "Conservar",
+  "imports.request.open": "Solicitar preguntas"
 }

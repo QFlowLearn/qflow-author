@@ -1,3 +1,4 @@
+import { requestsHref } from "../lib/question_requests.ts";
 import { useRetryableModule } from "./useRetryableModule.ts";
 import {
   BlueprintBankChooser,
@@ -314,6 +315,11 @@ function BlueprintPanelInner({
                           )}
                         </ul>
                       </details>
+                      {!readOnly && !adaptive && (
+                        <Button size="sm" href={requestsHref(resourceId, target.id)}>
+                          {i18n.t("imports.request.open")}
+                        </Button>
+                      )}
                       {targetCoverage.excess > 0 && (
                         <span>
                           {i18n.t("imports.blueprint.surplus", { count: targetCoverage.excess })}

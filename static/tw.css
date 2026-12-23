@@ -2251,6 +2251,9 @@
   .col-span-3 {
     grid-column: span 3 / span 3;
   }
+  .col-span-full {
+    grid-column: 1 / -1;
+  }
   @layer daisyui.l1.l2.l3 {
     .ds-modal-box {
       grid-column-start: 1;
@@ -4276,6 +4279,9 @@
   }
   .underline {
     text-decoration-line: underline;
+  }
+  .decoration-base-300 {
+    text-decoration-color: var(--color-base-300);
   }
   .decoration-base-content\/30 {
     text-decoration-color: var(--color-base-content);

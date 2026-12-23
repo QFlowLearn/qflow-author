@@ -229,11 +229,23 @@ export async function getQuestionReviewWorkspace(
 }
 
 /** Opens one review request against the latest immutable revision. */
-export async function requestQuestionReview(
+export function requestQuestionReview(
   ctx: RequestContext,
   questionId: string,
   reviewerUserId: string,
   changeReason: string,
+): Promise<QuestionReviewCommandResult> {
+  return db.transaction((tx) =>
+    requestQuestionReviewInTransaction(tx, ctx, questionId, reviewerUserId, changeReason),
+  );
+}
+export async function requestQuestionReviewInTransaction(
+  tx: import("../db.ts").QflowDatabaseTransaction,
+  ctx: RequestContext,
+  questionId: string,
+  reviewerUserId: string,
+  changeReason: string,
+  exactRevisionId?: string,
 ): Promise<QuestionReviewCommandResult> {
   if (!hasCapability(ctx.role, "manage_content")) return failure("forbidden");
   if (!isCanonicalUuid(questionId) || !isCanonicalUuid(reviewerUserId)) {
@@ -241,62 +253,75 @@ export async function requestQuestionReview(
   }
   const reason = changeReason.trim();
   if (reason.length > 4000) return failure("invalid_change_reason");
-  return await db.transaction(async (tx) => {
-    if (!(await lockWorkspaceAndRequireAuthority(tx, ctx, { capability: "manage_content" }))) {
-      return failure("forbidden");
-    }
-    const question = await tx
-      .select({
-        latestRevisionId: questions.latestRevisionId,
-      })
-      .from(questions)
-      .where(and(eq(questions.id, questionId), eq(questions.tenantId, ctx.tenantId)))
-      .for("update")
-      .limit(1);
-    if (!question.length || !question[0].latestRevisionId) return failure("question_not_found");
-    const membership = await tx
-      .select({ id: organizationMemberships.id })
-      .from(organizationMemberships)
+
+  if (!(await lockWorkspaceAndRequireAuthority(tx, ctx, { capability: "manage_content" }))) {
+    return failure("forbidden");
+  }
+  const question = await tx
+    .select({
+      latestRevisionId: questions.latestRevisionId,
+    })
+    .from(questions)
+    .where(and(eq(questions.id, questionId), eq(questions.tenantId, ctx.tenantId)))
+    .for("update")
+    .limit(1);
+  if (!question.length || !question[0].latestRevisionId) return failure("question_not_found");
+  const revisionId = exactRevisionId ?? question[0].latestRevisionId;
+  if (exactRevisionId) {
+    const [revision] = await tx
+      .select({ id: questionRevisions.id })
+      .from(questionRevisions)
       .where(
         and(
-          eq(organizationMemberships.tenantId, ctx.tenantId),
-          eq(organizationMemberships.userId, reviewerUserId),
+          eq(questionRevisions.id, revisionId),
+          eq(questionRevisions.questionId, questionId),
+          eq(questionRevisions.tenantId, ctx.tenantId),
         ),
-      )
-      .limit(1);
-    if (!membership.length) return failure("reviewer_not_member");
-    const existing = await tx
-      .select({ id: questionReviewRequests.id })
-      .from(questionReviewRequests)
-      .where(
-        and(
-          eq(questionReviewRequests.tenantId, ctx.tenantId),
-          eq(questionReviewRequests.revisionId, question[0].latestRevisionId),
-        ),
-      )
-      .limit(1);
-    if (existing.length) return failure("review_already_requested");
-    const requestId = crypto.randomUUID();
-    const actor = resolveUserId(ctx);
-    await tx.insert(questionReviewRequests).values({
-      id: requestId,
-      tenantId: ctx.tenantId,
-      questionId,
-      revisionId: question[0].latestRevisionId,
-      requestedBy: actor,
-      reviewerUserId,
-      state: "open",
-      changeReason: reason || null,
-    });
-    await recordAuditEventInTransaction(tx, {
-      tenantId: ctx.tenantId,
-      actorUserId: actor,
-      targetUserId: reviewerUserId,
-      action: "question_review.requested",
-      metadata: { questionId, revisionId: question[0].latestRevisionId, requestId },
-    });
-    return { ok: true, requestId };
+      );
+    if (!revision) return failure("invalid_reference");
+  }
+  const membership = await tx
+    .select({ id: organizationMemberships.id })
+    .from(organizationMemberships)
+    .where(
+      and(
+        eq(organizationMemberships.tenantId, ctx.tenantId),
+        eq(organizationMemberships.userId, reviewerUserId),
+      ),
+    )
+    .limit(1);
+  if (!membership.length) return failure("reviewer_not_member");
+  const existing = await tx
+    .select({ id: questionReviewRequests.id })
+    .from(questionReviewRequests)
+    .where(
+      and(
+        eq(questionReviewRequests.tenantId, ctx.tenantId),
+        eq(questionReviewRequests.revisionId, revisionId),
+      ),
+    )
+    .limit(1);
+  if (existing.length) return failure("review_already_requested");
+  const requestId = crypto.randomUUID();
+  const actor = resolveUserId(ctx);
+  await tx.insert(questionReviewRequests).values({
+    id: requestId,
+    tenantId: ctx.tenantId,
+    questionId,
+    revisionId: revisionId,
+    requestedBy: actor,
+    reviewerUserId,
+    state: "open",
+    changeReason: reason || null,
   });
+  await recordAuditEventInTransaction(tx, {
+    tenantId: ctx.tenantId,
+    actorUserId: actor,
+    targetUserId: reviewerUserId,
+    action: "question_review.requested",
+    metadata: { questionId, revisionId: revisionId, requestId },
+  });
+  return { ok: true, requestId };
 }
 
 /** Adds one immutable comment to a tenant-scoped review thread. */
@@ -346,7 +371,19 @@ export async function addQuestionReviewComment(
 }
 
 /** Records the assigned reviewer's final decision for the exact requested revision. */
-export async function decideQuestionReview(
+export function decideQuestionReview(
+  ctx: RequestContext,
+  questionId: string,
+  requestId: string,
+  decision: Exclude<QuestionReviewState, "open">,
+  noteInput: string | null,
+): Promise<QuestionReviewCommandResult> {
+  return db.transaction((tx) =>
+    decideQuestionReviewInTransaction(tx, ctx, questionId, requestId, decision, noteInput),
+  );
+}
+export async function decideQuestionReviewInTransaction(
+  tx: import("../db.ts").QflowDatabaseTransaction,
   ctx: RequestContext,
   questionId: string,
   requestId: string,
@@ -359,55 +396,54 @@ export async function decideQuestionReview(
   const note = noteInput?.trim() || null;
   if (decision === "changes_requested" && !note) return failure("decision_note_required");
   if (note && note.length > 4000) return failure("invalid_decision_note");
-  return await db.transaction(async (tx) => {
-    if (!(await lockWorkspaceAndRequireAuthority(tx, ctx, { capability: "manage_content" })))
-      return failure("forbidden");
-    const request = await tx
-      .select({
-        id: questionReviewRequests.id,
-        reviewerUserId: questionReviewRequests.reviewerUserId,
-        state: questionReviewRequests.state,
-        revisionId: questionReviewRequests.revisionId,
-      })
-      .from(questionReviewRequests)
-      .where(
-        and(
-          eq(questionReviewRequests.id, requestId),
-          eq(questionReviewRequests.questionId, questionId),
-          eq(questionReviewRequests.tenantId, ctx.tenantId),
-        ),
-      )
-      .for("update")
-      .limit(1);
-    if (!request.length) return failure("review_not_found");
-    if (request[0].state !== "open") return failure("review_closed");
-    const actor = resolveUserId(ctx);
-    if (request[0].reviewerUserId !== actor) return failure("reviewer_required");
-    const now = new Date();
-    await tx
-      .update(questionReviewRequests)
-      .set({
-        state: decision,
-        decidedAt: now,
-        decidedBy: actor,
-        decisionNote: note,
-        updatedAt: now,
-      })
-      .where(
-        and(
-          eq(questionReviewRequests.id, requestId),
-          eq(questionReviewRequests.tenantId, ctx.tenantId),
-        ),
-      );
-    await recordAuditEventInTransaction(tx, {
-      tenantId: ctx.tenantId,
-      actorUserId: actor,
-      action:
-        decision === "approved" ? "question_review.approved" : "question_review.changes_requested",
-      metadata: { questionId, requestId, revisionId: request[0].revisionId },
-    });
-    return { ok: true, requestId };
+
+  if (!(await lockWorkspaceAndRequireAuthority(tx, ctx, { capability: "manage_content" })))
+    return failure("forbidden");
+  const request = await tx
+    .select({
+      id: questionReviewRequests.id,
+      reviewerUserId: questionReviewRequests.reviewerUserId,
+      state: questionReviewRequests.state,
+      revisionId: questionReviewRequests.revisionId,
+    })
+    .from(questionReviewRequests)
+    .where(
+      and(
+        eq(questionReviewRequests.id, requestId),
+        eq(questionReviewRequests.questionId, questionId),
+        eq(questionReviewRequests.tenantId, ctx.tenantId),
+      ),
+    )
+    .for("update")
+    .limit(1);
+  if (!request.length) return failure("review_not_found");
+  if (request[0].state !== "open") return failure("review_closed");
+  const actor = resolveUserId(ctx);
+  if (request[0].reviewerUserId !== actor) return failure("reviewer_required");
+  const now = new Date();
+  await tx
+    .update(questionReviewRequests)
+    .set({
+      state: decision,
+      decidedAt: now,
+      decidedBy: actor,
+      decisionNote: note,
+      updatedAt: now,
+    })
+    .where(
+      and(
+        eq(questionReviewRequests.id, requestId),
+        eq(questionReviewRequests.tenantId, ctx.tenantId),
+      ),
+    );
+  await recordAuditEventInTransaction(tx, {
+    tenantId: ctx.tenantId,
+    actorUserId: actor,
+    action:
+      decision === "approved" ? "question_review.approved" : "question_review.changes_requested",
+    metadata: { questionId, requestId, revisionId: request[0].revisionId },
   });
+  return { ok: true, requestId };
 }
 
 function parseReviewState(value: string): QuestionReviewState {

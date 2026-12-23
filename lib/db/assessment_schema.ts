@@ -523,3 +523,20 @@ export const postExamReviews = pgTable(
   },
   (t) => [primaryKey({ columns: [t.tenantId, t.assignmentId, t.versionId] })],
 );
+
+export const questionRequests = pgTable(
+  "question_requests",
+  {
+    id: uuid("id").primaryKey(),
+    tenantId: uuid("tenant_id")
+      .notNull()
+      .references(() => tenants.id, { onDelete: "cascade" }),
+    assessmentId: uuid("assessment_id")
+      .notNull()
+      .references(() => assessments.id, { onDelete: "cascade" }),
+    coordinatorId: uuid("coordinator_id").notNull(),
+    participants: uuid("participants").array().notNull(),
+    document: jsonb("document").$type<import("../question_requests.ts").Plan>().notNull(),
+  },
+  (t) => [index("question_requests_by_exam").on(t.tenantId, t.assessmentId)],
+);

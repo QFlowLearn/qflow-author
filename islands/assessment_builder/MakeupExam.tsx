@@ -437,6 +437,13 @@ export default function MakeupExam({
             <h3 tabIndex={-1} data-focus="batch" class="font-semibold">
               {targetLabel(i, target)}
             </h3>
+            <Button
+              href={
+                "/items/requests?" + new URLSearchParams({ exam: assessmentId, target: target.id })
+              }
+            >
+              {i.t("imports.request.open")}
+            </Button>
             <div class="flex flex-wrap items-center gap-3">
               <Button
                 type="button"

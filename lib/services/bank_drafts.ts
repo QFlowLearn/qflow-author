@@ -26,7 +26,18 @@ type BankDraftCreationResult =
   | { readonly ok: false; readonly code: "forbidden" | "conflict" };
 
 /** Create one author-owned bank draft without persisting a question or an assessment. */
-export async function createBankDraft(
+export function createBankDraft(
+  ctx: RequestContext,
+  input: {
+    readonly id: DraftSessionId;
+    readonly collectionId: string | null;
+    readonly type: QuestionTypeId;
+  },
+): Promise<BankDraftCreationResult> {
+  return db.transaction((tx) => createBankDraftInTransaction(tx, ctx, input));
+}
+export async function createBankDraftInTransaction(
+  tx: import("../db.ts").QflowDatabaseTransaction,
   ctx: RequestContext,
   input: {
     readonly id: DraftSessionId;
@@ -42,41 +53,40 @@ export async function createBankDraft(
     },
     input.type,
   );
-  return await db.transaction(async (tx) => {
-    if (!(await authorizeBankIntakeInTransaction(tx, ctx, input.collectionId))) {
-      return { ok: false, code: "forbidden" };
-    }
-    await tx
-      .insert(draftSessions)
-      .values({
-        id: input.id,
-        kind: "Bank",
-        tenantId: ctx.tenantId,
-        authorId: ctx.userId,
-        collectionId: input.collectionId,
-        clientState: draft,
-        lastHeartbeat: new Date(),
-      })
-      .onConflictDoNothing();
-    const [row] = await tx
-      .select()
-      .from(draftSessions)
-      .where(
-        and(
-          eq(draftSessions.id, input.id),
-          eq(draftSessions.tenantId, ctx.tenantId),
-          eq(draftSessions.authorId, ctx.userId),
-        ),
-      );
-    if (
-      !row ||
-      row.kind !== "Bank" ||
-      row.collectionId !== input.collectionId ||
-      row.clientState.type !== input.type
-    )
-      return { ok: false, code: "conflict" };
-    return { ok: true, id: input.id };
-  });
+
+  if (!(await authorizeBankIntakeInTransaction(tx, ctx, input.collectionId))) {
+    return { ok: false, code: "forbidden" };
+  }
+  await tx
+    .insert(draftSessions)
+    .values({
+      id: input.id,
+      kind: "Bank",
+      tenantId: ctx.tenantId,
+      authorId: ctx.userId,
+      collectionId: input.collectionId,
+      clientState: draft,
+      lastHeartbeat: new Date(),
+    })
+    .onConflictDoNothing();
+  const [row] = await tx
+    .select()
+    .from(draftSessions)
+    .where(
+      and(
+        eq(draftSessions.id, input.id),
+        eq(draftSessions.tenantId, ctx.tenantId),
+        eq(draftSessions.authorId, ctx.userId),
+      ),
+    );
+  if (
+    !row ||
+    row.kind !== "Bank" ||
+    row.collectionId !== input.collectionId ||
+    row.clientState.type !== input.type
+  )
+    return { ok: false, code: "conflict" };
+  return { ok: true, id: input.id };
 }
 
 /** Publish a new question and optional filing atomically, retaining its draft as an exact retry receipt. */
