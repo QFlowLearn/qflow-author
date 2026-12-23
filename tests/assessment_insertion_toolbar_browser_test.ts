@@ -104,9 +104,11 @@ testCase(
                   name: i18n.t("assessments.builder.insertionTools"),
                   exact: true,
                 });
-                expect(await tools.getByRole("button").count()).toStrictEqual(6);
+                expect(await tools.getByRole("button").count()).toStrictEqual(8);
                 for (const [index, label] of [
                   i18n.t("assessments.builder.toolbarAdd"),
+                  i18n.t("items.standard.title"),
+                  i18n.t("items.group.title"),
                   i18n.t("assessments.builder.fromLibrary"),
                   i18n.t("assessments.builder.addTextBlock"),
                   i18n.t("assessments.builder.addImageBlock"),
