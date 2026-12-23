@@ -54,6 +54,7 @@ test(
           );
           await click(director, "Preview changes");
           await click(director, "Create edition");
+          await director.getByRole("status").filter({ hasText: "Updated" }).waitFor();
           await field("Course").fill("Renal");
           await field("Exam family").fill("Final");
           await director.getByRole("combobox", { name: "Instructor" }).selectOption(writer.userId);

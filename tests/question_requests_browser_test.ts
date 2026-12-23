@@ -82,7 +82,7 @@ test(
           await author.getByRole("radio", { name: /Renal workshop/ }).check();
           await author.getByLabel("Rationale", { exact: true }).fill("Private teaching rationale");
           await click(author, "Submit r1");
-          await author.getByText("Awaiting review", { exact: true }).last().waitFor();
+          await author.getByRole("button", { name: /#1 .*Awaiting review/ }).waitFor();
           await reader.goto(assignment);
           await expand(reader);
           await click(reader, "Reveal scoring and rationale");
