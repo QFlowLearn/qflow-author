@@ -92,3 +92,42 @@
 @utility container {
   max-width: none;
 }
+
+@media print {
+  body:has(.standard-sheet) *:not(:has(.standard-sheet), .standard-sheet, .standard-sheet *) {
+    display: none !important;
+  }
+  body:has(.standard-sheet),
+  body:has(.standard-sheet) *:has(.standard-sheet) {
+    display: block !important;
+    width: auto !important;
+    max-width: none !important;
+    height: auto !important;
+    overflow: visible !important;
+    padding: 0 !important;
+    margin: 0 !important;
+  }
+  .standard-sheet {
+    font:
+      11pt/1.45 Georgia,
+      serif;
+    color: #182e46;
+    border-top: 3pt solid #182e46;
+  }
+  .standard-sheet h2,
+  .standard-sheet h3,
+  .standard-sheet th {
+    font-family: Arial, sans-serif;
+    break-after: avoid;
+  }
+  .standard-sheet tr,
+  .standard-sheet li {
+    break-inside: avoid;
+  }
+  .standard-sheet table {
+    table-layout: fixed;
+  }
+  .standard-sheet thead {
+    display: table-header-group;
+  }
+}

@@ -674,5 +674,7 @@
   "assessments.program.pilot": "Pilot",
   "print.group": "Papper upprepar materialet, listar tabellrader och tillåter granskning av tidigare svar.",
   "assessments.group.dependent": "Frågan ingår även i en grupp. Kontrollera om delat material behövs.",
-  "assessments.group.export": "Varje fråga innehåller sitt synliga material. Andra spelare kan dela upp frågorna eller tillåta ändringar efter att nytt material visats."
+  "assessments.group.export": "Varje fråga innehåller sitt synliga material. Andra spelare kan dela upp frågorna eller tillåta ändringar efter att nytt material visats.",
+  "assessments.standard.open": "Godkäntgräns",
+  "assessments.standard.export": "Endast kompatibla versioner av Deliver tillämpar godkända gränser. Andra mål får bara poäng. Öppna protokoll."
 }

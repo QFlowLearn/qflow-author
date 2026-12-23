@@ -593,3 +593,13 @@ export const assessmentGroups = pgTable(
   },
   (t) => [index("assessment_groups_exam").on(t.assessmentId)],
 );
+
+export const passingStandards = pgTable("passing_standards", {
+  assessmentId: uuid("assessment_id")
+    .primaryKey()
+    .references(() => assessments.id, { onDelete: "cascade" }),
+  tenantId: uuid("tenant_id")
+    .notNull()
+    .references(() => tenants.id, { onDelete: "cascade" }),
+  document: jsonb("document").$type<import("../passing_standard.ts").RecordBook>().notNull(),
+});

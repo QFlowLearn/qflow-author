@@ -317,6 +317,9 @@ function BlueprintPanelInner({
                       </details>
                       {!readOnly && !adaptive && (
                         <>
+                          <Button size="sm" href={"/items/standard?exam=" + resourceId}>
+                            {i18n.t("imports.standard.open")}
+                          </Button>
                           <Button size="sm" href={"/items/groups?exam=" + resourceId}>
                             {i18n.t("imports.group.open")}
                           </Button>

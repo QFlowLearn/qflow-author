@@ -3382,6 +3382,10 @@
     border-top-style: var(--tw-border-style);
     border-top-width: 1px;
   }
+  .border-t-4 {
+    border-top-style: var(--tw-border-style);
+    border-top-width: 4px;
+  }
   .border-r {
     border-right-style: var(--tw-border-style);
     border-right-width: 1px;
@@ -4116,6 +4120,9 @@
   .tracking-wide {
     --tw-tracking: var(--tracking-wide);
     letter-spacing: var(--tracking-wide);
+  }
+  .\[overflow-wrap\:anywhere\] {
+    overflow-wrap: anywhere;
   }
   .break-words {
     overflow-wrap: break-word;
@@ -4929,6 +4936,9 @@
     .sm\:p-6 {
       padding: calc(var(--spacing) * 6);
     }
+    .sm\:p-8 {
+      padding: calc(var(--spacing) * 8);
+    }
     .sm\:px-5 {
       padding-inline: calc(var(--spacing) * 5);
     }
@@ -5251,6 +5261,11 @@
   .dark\:data-\[state\=on\]\:bg-neutral-700:where([data-theme="dark"], [data-theme="dark"] *)[data-state="on"] {
     background-color: var(--color-neutral-700);
   }
+  @media print {
+    .print\:hidden {
+      display: none;
+    }
+  }
   .\[\&_\.rte-editor\]\:border-b .rte-editor {
     border-bottom-style: var(--tw-border-style);
     border-bottom-width: 1px;
@@ -5370,6 +5385,40 @@
   *, ::before, ::after {
     border-color: var(--qf-border, #d4d4d4);
   }
+}
+@media print {
+  body:has(.standard-sheet) *:not(:has(.standard-sheet), .standard-sheet, .standard-sheet *) {
+    display: none !important;
+  }
+  body:has(.standard-sheet), body:has(.standard-sheet) *:has(.standard-sheet) {
+    display: block !important;
+    width: auto !important;
+    max-width: none !important;
+    height: auto !important;
+    overflow: visible !important;
+    padding: 0 !important;
+    margin: 0 !important;
+  }
+  .standard-sheet {
+    font: 11pt/1.45 Georgia, serif;
+    color: #182e46;
+    border-top: 3pt solid #182e46;
+  }
+  .standard-sheet h2, .standard-sheet h3, .standard-sheet th {
+    font-family: Arial, sans-serif;
+    break-after: avoid;
+  }
+  .standard-sheet tr, .standard-sheet li {
+    break-inside: avoid;
+  }
+  .standard-sheet table {
+    table-layout: fixed;
+  }
+  .standard-sheet thead {
+    display: table-header-group;
+  }
+}
+@layer base {
   :root {
     --ds-page-has-backdrop: var(--ds-page-scroll-lock) 1;
     --ds-page-scroll-bg: var(--ds-page-scroll-lock)

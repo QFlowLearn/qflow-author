@@ -1,3 +1,4 @@
+import PassingStandard from "../../islands/PassingStandard.tsx";
 import QuestionGroups from "../../islands/QuestionGroups.tsx";
 import ProgramMap from "../../islands/ProgramMap.tsx";
 import QuestionRequests from "../../islands/QuestionRequests.tsx";
@@ -45,6 +46,7 @@ const components = {
   QuestionOrganizationSetup,
   BankEnrichmentCorrection,
   BankEnrichmentSetup,
+  PassingStandard,
   QuestionGroups,
   ProgramMap,
   QuestionRequests,

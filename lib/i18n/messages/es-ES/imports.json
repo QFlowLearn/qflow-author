@@ -531,5 +531,6 @@
   "imports.request.open": "Solicitar preguntas",
   "imports.program.open": "Mapa del programa",
   "imports.group.open": "Grupos de preguntas",
-  "imports.group.reused": "Material reutilizado"
+  "imports.group.reused": "Material reutilizado",
+  "imports.standard.open": "Criterio de aprobación"
 }

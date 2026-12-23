@@ -50,6 +50,7 @@ export type DeliveryMetadata = {
 };
 
 type DeliveryPublishCapabilityContext = {
+  readonly passingStandard?: 1;
   readonly questionGroups?: 1;
   readonly message: string;
   readonly setupHint?: string;
@@ -72,6 +73,7 @@ type DeliveryPublishConfig = {
 type DeliveryCapabilityConfig = DeliveryPublishConfig;
 
 type HarborDeliveryCapabilityResponse = {
+  passingStandard?: unknown;
   questionGroups?: unknown;
   ok?: boolean;
   enabled?: boolean;
@@ -332,6 +334,7 @@ async function fetchDeliveryCapability(
 
   if (response.ok && bodyObject.enabled === true) {
     return {
+      ...(bodyObject.passingStandard === 1 ? { passingStandard: 1 as const } : {}),
       ...(bodyObject.questionGroups === 1 ? { questionGroups: 1 as const } : {}),
       enabled: true,
       status: "configured",

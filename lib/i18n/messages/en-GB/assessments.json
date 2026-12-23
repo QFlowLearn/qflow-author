@@ -674,5 +674,7 @@
   "assessments.program.pilot": "Pilot",
   "print.group": "Paper repeats the material beside each question, lists table rows and permits review of earlier answers.",
   "assessments.group.dependent": "This question also appears in a group. Check whether it needs the shared material.",
-  "assessments.group.export": "Each question includes its visible material. Other players may separate the questions or allow answers to change after later material appears."
+  "assessments.group.export": "Each question includes its visible material. Other players may separate the questions or allow answers to change after later material appears.",
+  "assessments.standard.open": "Passing standard",
+  "assessments.standard.export": "Only compatible Deliver versions enforce approved standards. Other destinations receive scores only. Open the faculty record."
 }

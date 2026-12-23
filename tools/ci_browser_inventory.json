@@ -435,6 +435,11 @@
     "weightSource": "37974658999 JUnit (successful suite)"
   },
   {
+    "file": "tests/passing_standard_browser_test.ts",
+    "baselineSeconds": 10,
+    "weightSource": "Built worker passing standard approval"
+  },
+  {
     "file": "tests/question_groups_browser_test.ts",
     "baselineSeconds": 10,
     "weightSource": "Built worker keyboard question group authoring"

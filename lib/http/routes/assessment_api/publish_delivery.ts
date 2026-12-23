@@ -64,7 +64,7 @@ export const publishDeliveryApiRoute = defineHttpRoute("/api/assessments/:id/pub
     if (!assessment) return json({ error: "not_found", message: "Assessment not found." }, 404);
     const gate = await publicationReview(auth, assessment);
     if (gate.status === "held") return reuseBlocked(assessment.id);
-    if (gate.status === "required") return reviewRequired(assessment.id);
+    if (gate.status === "required") return reviewRequired(assessment.id, gate.standard);
     const capability = await getDeliveryPublishCapability(auth.tenantId);
     if (!capability.enabled) {
       return json(
@@ -124,6 +124,18 @@ export const publishDeliveryApiRoute = defineHttpRoute("/api/assessments/:id/pub
     }
     if (!exportResult.ok) return deliveryAuthorizationFailure(exportResult.decision);
     const receipt = exportResult.value.receipt;
+    const standard = receipt.packageDiagnosticCodes.includes(
+      "qflow.export.passing_standard_requires_deliver",
+    );
+    if (standard && capability.passingStandard !== 1)
+      return json(
+        {
+          error: "passing_standard_unsupported",
+          message:
+            "Update Deliver to enforce this passing standard, or download a score-only copy.",
+        },
+        409,
+      );
     const grouped = receipt.packageDiagnosticCodes.includes("qflow.export.shared_material_inline");
     if (grouped && capability.questionGroups !== 1)
       return json(
@@ -193,8 +205,12 @@ export const publishDeliveryApiRoute = defineHttpRoute("/api/assessments/:id/pub
 
       claimedAttempt = claim.attempt;
       const result = await publishAssessmentToDelivery(claim.attempt.request);
-      if (grouped && result.version.sourcePackageSha256 !== receipt.package.sha256)
-        throw Error("Deliver did not confirm the approved question group package");
+      if ((standard || grouped) && result.version.sourcePackageSha256 !== receipt.package.sha256)
+        throw Error(
+          standard
+            ? "Deliver did not confirm the approved passing standard package"
+            : "Deliver did not confirm the approved question group package",
+        );
       const completed = await completeDeliveryPublishAttempt(auth, {
         assessmentId: assessment.id,
         attemptId: claim.attempt.id,

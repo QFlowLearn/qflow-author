@@ -1,3 +1,6 @@
+import { standardRecord } from "./standard_bindings.ts";
+import { loadAssessmentItemExports } from "../export/assessment_loader.ts";
+import { toAssessmentExportSelectionDocument } from "../export/assessment.ts";
 import { bindings } from "./group_bindings.ts";
 import { programsForExam } from "./program_bindings.ts";
 import { restrictions, examCanonical, blockedPlacements } from "./post_exam_identity.ts";
@@ -24,12 +27,14 @@ import type { AssessmentRecord } from "./assessment_records.ts";
 import { hasWorkspaceCapability } from "./workspace_authorization.ts";
 import { captureReview, faculty, reviewRecord } from "./exam_review.ts";
 
-export function reviewRequired(id: string) {
+export function reviewRequired(id: string, standard = false) {
   return Response.json(
     {
       error: "ExamReviewRequired",
-      message: "This exam requires faculty sign-off.",
-      reviewUrl: reviewHref(id),
+      message: standard
+        ? "Review and approve the passing standard on the saved exam."
+        : "This exam requires faculty sign-off.",
+      reviewUrl: standard ? "/items/standard?exam=" + id : reviewHref(id),
     },
     { status: 409 },
   );
@@ -39,12 +44,26 @@ export async function publicationReview(ctx: RequestContext, exam: AssessmentRec
   if (groups.some((g) => g.hold)) return { status: "held" } as const;
   const rules = await restrictions(db, ctx.tenantId);
   if ((await blockedPlacements(db, ctx, exam, rules)).length) return { status: "held" } as const;
+  const book = await standardRecord(db, ctx.tenantId, exam.id);
+  if (book && (book.active || book.copy || book.proposal || book.rounds.length)) {
+    const edition = book.history.find((e) => e.edition === book.active);
+    if (
+      !edition ||
+      !(await faculty(db, ctx))[edition.approver] ||
+      !(await loadAssessmentItemExports(db, ctx, toAssessmentExportSelectionDocument(exam)))
+        .approvedStandard
+    )
+      return { status: "required", standard: true } as const;
+  }
   const saved = await reviewRecord(db, ctx, exam.id);
   // A resumed upload may carry a different form than today's draft.
   if (
     !saved &&
     !exam.adaptivePlan &&
-    (groups.length || rules.length || (await programsForExam(db, ctx.tenantId, exam.id)).length)
+    (book ||
+      groups.length ||
+      rules.length ||
+      (await programsForExam(db, ctx.tenantId, exam.id)).length)
   )
     return {
       status: "optional",

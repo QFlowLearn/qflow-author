@@ -226,6 +226,9 @@ export default function FacultyReview({ bank, assessmentId, onClose }: Props) {
                   </a>
                 </p>
               ))}
+              <a class="link" href={"/items/standard?exam=" + assessmentId}>
+                {i.t("assessments.standard.open")}
+              </a>
               {view.current.programMaps?.map((m) => (
                 <details key={m.program}>
                   <summary>

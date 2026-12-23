@@ -1,3 +1,6 @@
+import { marker, standardRecord } from "../services/standard_bindings.ts";
+import { sha256Hex } from "../sha256.ts";
+import { canonicalJsonStringify, projectJsonPersistenceObject } from "../canonical_json.ts";
 import { bindings as groupBindings, intact } from "../services/group_bindings.ts";
 import { embed, groupResource } from "../question_groups.ts";
 import { bindPrograms, programsForExam } from "../services/program_bindings.ts";
@@ -20,6 +23,8 @@ import { parseQuestionTags, type TagsByItem } from "../question_tags.ts";
 /** Revision-resolved assessment document and item resources ready for package construction. */
 export type AssessmentItemExportMapResult = {
   readonly programMaps?: import("../program_map.ts").Mapping[];
+  readonly standardSignature?: string;
+  readonly approvedStandard?: string;
   readonly groupWarnings?: string[];
   readonly programWarnings?: string[];
   readonly document: AssessmentExportDocument;
@@ -55,6 +60,7 @@ export async function loadAssessmentItemExports(
   connection: DbReadConnection,
   auth: RequestContext,
   selectionDocument: AssessmentExportSelectionDocument,
+  signing = false,
 ): Promise<AssessmentItemExportMapResult> {
   const groups = await groupBindings(connection, auth.tenantId, selectionDocument.assessment.id);
   if (groups.length && (selectionDocument.adaptivePlan || !intact(groups, selectionDocument.parts)))
@@ -122,7 +128,11 @@ export async function loadAssessmentItemExports(
         const resourceId = group
           ? groupResource(group, index)
           : assessmentItemResourceId(row.itemId, row.revision);
-        const xml = group ? embed(row.qtiXml, group, index, resourceId) : row.qtiXml;
+        // An imported question can retain comments from its original exam.
+        // Only the approval for this exact form can supply an executable standard.
+        const source = row.qtiXml.replace(/<!--qflow-standard:[\s\S]*?-->/g, "");
+        if (source !== row.qtiXml) programWarnings.add("qflow.export.unapproved_standard");
+        const xml = group ? embed(source, group, index, resourceId) : source;
         if (omittedRevisionIds.includes(row.revisionId)) omittedOrganizationItemIds.add(resourceId);
         const existingXml = itemsXml[resourceId];
         if (existingXml !== undefined && existingXml !== xml) {
@@ -151,7 +161,41 @@ export async function loadAssessmentItemExports(
     })),
   };
 
+  const book = await standardRecord(connection, auth.tenantId, document.assessment.id);
+  const standardSignature =
+    book || signing
+      ? await sha256Hex(
+          new TextEncoder().encode(
+            canonicalJsonStringify(
+              projectJsonPersistenceObject({ document, itemsXml, placements, maps: bindings.maps }),
+            ),
+          ),
+        )
+      : undefined;
+  const approved = book?.history.find(
+    (e) => e.edition === book.active && e.signature === standardSignature,
+  );
+  if (approved) {
+    const resources = document.parts.flatMap((p) =>
+      p.placements.flatMap((s) => ("itemId" in s ? [s.itemId] : [])),
+    );
+    const key = resources[0];
+    const policy = marker(
+      approved,
+      resources.map((id) => "items/" + id + ".xml"),
+    );
+    itemsXml[key] = itemsXml[key].replace(
+      "</qti-assessment-item>",
+      policy + "</qti-assessment-item>",
+    );
+    if (!itemsXml[key].includes(policy))
+      throw new AssessmentExportError("Cannot bind the passing standard to this item.");
+    programWarnings.add("qflow.export.passing_standard_requires_deliver");
+  } else if (book?.active || book?.proposal || book?.copy || book?.rounds.length)
+    programWarnings.add("qflow.export.unapproved_standard");
   return {
+    ...(standardSignature ? { standardSignature } : {}),
+    ...(approved ? { approvedStandard: approved.edition } : {}),
     document,
     itemsXml,
     ...(groups.length
@@ -164,9 +208,8 @@ export async function loadAssessmentItemExports(
           ],
         }
       : {}),
-    ...(programs.length
-      ? { programMaps: bindings.maps, programWarnings: [...programWarnings] }
-      : {}),
+    ...(programs.length ? { programMaps: bindings.maps } : {}),
+    ...(programs.length || programWarnings.size ? { programWarnings: [...programWarnings] } : {}),
     standardsByItem,
     tagsByItem,
     organizationByItem,

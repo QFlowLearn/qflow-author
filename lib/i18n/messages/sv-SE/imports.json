@@ -531,5 +531,6 @@
   "imports.request.open": "Beställ frågor",
   "imports.program.open": "Programkarta",
   "imports.group.open": "Frågegrupper",
-  "imports.group.reused": "Återanvänt material"
+  "imports.group.reused": "Återanvänt material",
+  "imports.standard.open": "Godkäntgräns"
 }

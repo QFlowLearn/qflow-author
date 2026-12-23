@@ -20508,5 +20508,340 @@
     "screen": "Question groups",
     "meaning": "This question also appears in a group. Check whether it needs the shared material.",
     "interpolation": "none"
+  },
+  "items.standard.title": {
+    "screen": "Passing standard",
+    "meaning": "Passing standard",
+    "interpolation": "none"
+  },
+  "assessments.standard.open": {
+    "screen": "Passing standard",
+    "meaning": "Passing standard",
+    "interpolation": "none"
+  },
+  "imports.standard.open": {
+    "screen": "Passing standard",
+    "meaning": "Passing standard",
+    "interpolation": "none"
+  },
+  "assessments.standard.export": {
+    "screen": "Passing standard",
+    "meaning": "Only compatible Deliver versions enforce approved standards. Other destinations receive scores only. Open the faculty record.",
+    "interpolation": "none"
+  },
+  "items.standard.none": {
+    "screen": "Passing standard",
+    "meaning": "No passing standard",
+    "interpolation": "none"
+  },
+  "items.standard.overall": {
+    "screen": "Passing standard",
+    "meaning": "Overall",
+    "interpolation": "none"
+  },
+  "items.standard.points": {
+    "screen": "Passing standard",
+    "meaning": "Points",
+    "interpolation": "none"
+  },
+  "items.standard.percent": {
+    "screen": "Passing standard",
+    "meaning": "Percentage",
+    "interpolation": "none"
+  },
+  "items.standard.maximum": {
+    "screen": "Passing standard",
+    "meaning": "Maximum",
+    "interpolation": "none"
+  },
+  "items.standard.minimum": {
+    "screen": "Passing standard",
+    "meaning": "Minimum",
+    "interpolation": "none"
+  },
+  "items.standard.required": {
+    "screen": "Passing standard",
+    "meaning": "Required sections and objectives",
+    "interpolation": "none"
+  },
+  "items.standard.reasonLabel": {
+    "screen": "Passing standard",
+    "meaning": "Rationale",
+    "interpolation": "none"
+  },
+  "items.standard.propose": {
+    "screen": "Passing standard",
+    "meaning": "Submit for approval",
+    "interpolation": "none"
+  },
+  "items.standard.approve": {
+    "screen": "Passing standard",
+    "meaning": "Approve standard",
+    "interpolation": "none"
+  },
+  "items.standard.approver": {
+    "screen": "Passing standard",
+    "meaning": "Approver",
+    "interpolation": "none"
+  },
+  "items.standard.proposed": {
+    "screen": "Passing standard",
+    "meaning": "Proposed",
+    "interpolation": "none"
+  },
+  "items.standard.approved": {
+    "screen": "Passing standard",
+    "meaning": "Approved",
+    "interpolation": "none"
+  },
+  "items.standard.superseded": {
+    "screen": "Passing standard",
+    "meaning": "Superseded",
+    "interpolation": "none"
+  },
+  "items.standard.withdraw": {
+    "screen": "Passing standard",
+    "meaning": "Remove standard and end panel",
+    "interpolation": "none"
+  },
+  "items.standard.panel": {
+    "screen": "Passing standard",
+    "meaning": "Faculty panel",
+    "interpolation": "none"
+  },
+  "items.standard.description": {
+    "screen": "Passing standard",
+    "meaning": "Minimally competent student",
+    "interpolation": "none"
+  },
+  "items.standard.calibration": {
+    "screen": "Passing standard",
+    "meaning": "Calibration example outside the exam",
+    "interpolation": "none"
+  },
+  "items.standard.judge": {
+    "screen": "Passing standard",
+    "meaning": "Judges",
+    "interpolation": "none"
+  },
+  "items.standard.quorum": {
+    "screen": "Passing standard",
+    "meaning": "Required ratings per question",
+    "interpolation": "none"
+  },
+  "items.standard.round": {
+    "screen": "Passing standard",
+    "meaning": "Open independent round",
+    "interpolation": "none"
+  },
+  "items.standard.close": {
+    "screen": "Passing standard",
+    "meaning": "Close round",
+    "interpolation": "none"
+  },
+  "items.standard.rate": {
+    "screen": "Passing standard",
+    "meaning": "Save judgment",
+    "interpolation": "none"
+  },
+  "items.standard.probability": {
+    "screen": "Passing standard",
+    "meaning": "How many of 100 such students would answer correctly?",
+    "interpolation": "none"
+  },
+  "items.standard.conflict": {
+    "screen": "Passing standard",
+    "meaning": "Conflict of interest",
+    "interpolation": "none"
+  },
+  "items.standard.note": {
+    "screen": "Passing standard",
+    "meaning": "Concern or conflict explanation",
+    "interpolation": "none"
+  },
+  "items.standard.key": {
+    "screen": "Passing standard",
+    "meaning": "Show answer and rationale",
+    "interpolation": "none"
+  },
+  "items.standard.use": {
+    "screen": "Passing standard",
+    "meaning": "Use panel evidence",
+    "interpolation": "none"
+  },
+  "items.standard.recommend": {
+    "screen": "Passing standard",
+    "meaning": "Recommended points",
+    "interpolation": "none"
+  },
+  "items.standard.distribution": {
+    "screen": "Passing standard",
+    "meaning": "Ratings",
+    "interpolation": "none"
+  },
+  "items.standard.contribution": {
+    "screen": "Passing standard",
+    "meaning": "Expected points",
+    "interpolation": "none"
+  },
+  "items.standard.question": {
+    "screen": "Passing standard",
+    "meaning": "Question",
+    "interpolation": "none"
+  },
+  "items.standard.record": {
+    "screen": "Passing standard",
+    "meaning": "Faculty record",
+    "interpolation": "none"
+  },
+  "items.standard.appendix": {
+    "screen": "Passing standard",
+    "meaning": "Confidential appendix",
+    "interpolation": "none"
+  },
+  "items.standard.print": {
+    "screen": "Passing standard",
+    "meaning": "Print or save PDF",
+    "interpolation": "none"
+  },
+  "items.standard.saved": {
+    "screen": "Passing standard",
+    "meaning": "Saved",
+    "interpolation": "none"
+  },
+  "items.standard.invalid": {
+    "screen": "Passing standard",
+    "meaning": "Check the selected question and values.",
+    "interpolation": "none"
+  },
+  "items.standard.denied": {
+    "screen": "Passing standard",
+    "meaning": "You need an active faculty assignment.",
+    "interpolation": "none"
+  },
+  "items.standard.fixed": {
+    "screen": "Passing standard",
+    "meaning": "Use a saved fixed form with positive maxima and distinct question resources.",
+    "interpolation": "none"
+  },
+  "items.standard.rule": {
+    "screen": "Passing standard",
+    "meaning": "Enter a positive minimum within the available points or 100%, up to six decimal places.",
+    "interpolation": "none"
+  },
+  "items.standard.reason": {
+    "screen": "Passing standard",
+    "meaning": "Enter the rationale or missing explanation.",
+    "interpolation": "none"
+  },
+  "items.standard.separate": {
+    "screen": "Passing standard",
+    "meaning": "Select another faculty member to approve.",
+    "interpolation": "none"
+  },
+  "items.standard.judges": {
+    "screen": "Passing standard",
+    "meaning": "Choose judges and a valid participation minimum.",
+    "interpolation": "none"
+  },
+  "items.standard.incomplete": {
+    "screen": "Passing standard",
+    "meaning": "Resolve missing ratings or close the current round first.",
+    "interpolation": "none"
+  },
+  "items.standard.stale": {
+    "screen": "Passing standard",
+    "meaning": "Form changed. Review affected questions and submit again.",
+    "interpolation": "none"
+  },
+  "items.standard.binary": {
+    "screen": "Passing standard",
+    "meaning": "Panel requires all-or-nothing choice questions. Set points or percentage directly.",
+    "interpolation": "none"
+  },
+  "items.standard.pilot": {
+    "screen": "Passing standard",
+    "meaning": "Pilot still counts in scoring",
+    "interpolation": "none"
+  },
+  "items.standard.ambiguous": {
+    "screen": "Passing standard",
+    "meaning": "Conflicting mapping",
+    "interpolation": "none"
+  },
+  "items.standard.exclude": {
+    "screen": "Passing standard",
+    "meaning": "After exclusion",
+    "interpolation": "none"
+  },
+  "items.standard.restore": {
+    "screen": "Passing standard",
+    "meaning": "Restore or award full credit",
+    "interpolation": "none"
+  },
+  "items.standard.below": {
+    "screen": "Passing standard",
+    "meaning": "Below",
+    "interpolation": "none"
+  },
+  "items.standard.meets": {
+    "screen": "Passing standard",
+    "meaning": "Meets",
+    "interpolation": "none"
+  },
+  "items.standard.changes": {
+    "screen": "Passing standard",
+    "meaning": "Changes from prior form",
+    "interpolation": "none"
+  },
+  "items.standard.scope": {
+    "screen": "Passing standard",
+    "meaning": "All requirements apply to new publications of this saved form. Compare before rounding. Percentages use counted points.",
+    "interpolation": "none"
+  },
+  "items.standard.pending": {
+    "screen": "Passing standard",
+    "meaning": "Decision pending",
+    "interpolation": "none"
+  },
+  "items.standard.loading": {
+    "screen": "Passing standard",
+    "meaning": "Loading…",
+    "interpolation": "none"
+  },
+  "items.standard.back": {
+    "screen": "Passing standard",
+    "meaning": "Exam",
+    "interpolation": "none"
+  },
+  "items.standard.history": {
+    "screen": "Passing standard",
+    "meaning": "Previous editions",
+    "interpolation": "none"
+  },
+  "items.standard.discussion": {
+    "screen": "Passing standard",
+    "meaning": "Round notes and exceptions",
+    "interpolation": "none"
+  },
+  "items.standard.anonymous": {
+    "screen": "Passing standard",
+    "meaning": "Unassigned",
+    "interpolation": "none"
+  },
+  "items.standard.draft": {
+    "screen": "Passing standard",
+    "meaning": "Draft",
+    "interpolation": "none"
+  },
+  "items.standard.attainable": {
+    "screen": "Passing standard",
+    "meaning": "Lowest attainable score meeting this requirement",
+    "interpolation": "none"
+  },
+  "items.standard.adopt": {
+    "screen": "Passing standard",
+    "meaning": "Explain the adopted score, any rounding and any departure from the recommendation.",
+    "interpolation": "none"
   }
 }

@@ -47,7 +47,7 @@ export function createCanvasPublishHandler(
     }
     const gate = await publicationReview(auth, assessment);
     if (gate.status === "held") return reuseBlocked(assessment.id);
-    if (gate.status === "required") return reviewRequired(assessment.id);
+    if (gate.status === "required") return reviewRequired(assessment.id, gate.standard);
     const requestFingerprint = await createCanvasPublishRequestFingerprint({
       tenantId: auth.tenantId,
       assessmentId: assessment.id,

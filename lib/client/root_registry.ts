@@ -8,6 +8,7 @@ import {
 
 /** Only names, wrapper tags and dynamic imports belong in the bootstrap's static graph. */
 export const ROOTS = {
+  PassingStandard: { tag: "div", load: () => import("../../islands/PassingStandard.tsx") },
   QuestionGroups: { tag: "div", load: () => import("../../islands/QuestionGroups.tsx") },
   ProgramMap: { tag: "div", load: () => import("../../islands/ProgramMap.tsx") },
   QuestionRequests: { tag: "div", load: () => import("../../islands/QuestionRequests.tsx") },

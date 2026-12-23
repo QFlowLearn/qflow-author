@@ -31,7 +31,7 @@ export const canvasPublishResumeApiRoute = defineHttpRoute(
       if (!assessment) return new Response(null, { status: 404 });
       const gate = await publicationReview(auth, assessment);
       if (gate.status === "held") return reuseBlocked(assessment.id);
-      if (gate.status === "required") return reviewRequired(assessment.id);
+      if (gate.status === "required") return reviewRequired(assessment.id, gate.standard);
       if (gate.canonical) {
         const found = await findCanvasPublishAttempt(auth, assessment.id, publishId, ctx);
         if (!found.ok || !(await bindSignedExport(auth, gate, found.attempt.exportReceiptId)))
