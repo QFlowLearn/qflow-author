@@ -1,3 +1,5 @@
+import { blockedPlacements } from "../../../services/post_exam_identity.ts";
+import { db as evidenceDb } from "../../../db.ts";
 import { publicationReview } from "../../../services/exam_review_publication.ts";
 import AssessmentBuilderView from "../../../../islands/AssessmentBuilder.tsx";
 import { mountIsland } from "../../../rendering/mount_island.ts";
@@ -120,7 +122,9 @@ async function get(ctx: HttpRequest) {
     facultyStatus:
       parsedTool.tool === ASSESSMENT_TOOL_IDS.export
         ? (await publicationReview(auth, record)).status
-        : undefined,
+        : (await blockedPlacements(evidenceDb, auth, record)).length
+          ? "held"
+          : undefined,
     adaptivePlan: record.adaptivePlan,
     title: record.title,
     brief: record.brief ?? undefined,

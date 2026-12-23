@@ -667,5 +667,7 @@
   "list.actions.publish.notFound": "Esta evaluación ya no está disponible. Vuelve a Evaluaciones y elige una evaluación existente.",
   "list.actions.publish.connectionFailed": "QFlow no pudo conectarse para publicar esta evaluación. Comprueba tu conexión y vuelve a intentarlo.",
   "assessments.faculty.signed": "Aprobación del profesorado completada",
-  "assessments.faculty.required": "Se requiere aprobación del profesorado para publicar"
+  "assessments.faculty.required": "Se requiere aprobación del profesorado para publicar",
+  "assessments.follow.open": "Revisar resultados de Deliver",
+  "assessments.follow.hold": "Resolver bloqueos antes de publicar"
 }

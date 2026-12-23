@@ -1,3 +1,5 @@
+import { followUpHref } from "../../lib/post_exam.ts";
+import { EvidenceSummary } from "./EvidenceSummary.tsx";
 import { useEffect, useRef, useState } from "preact/hooks";
 import { useI18n } from "../../lib/i18n/context.tsx";
 import { uiEvent } from "../../lib/client/ui_event.ts";
@@ -30,6 +32,7 @@ export default function BlueprintBankChooser({
 }: BlueprintChooserProps) {
   const i18n = useI18n();
   const modal = useRef<HTMLDialogElement>(null);
+  const [showHeld, setShowHeld] = useState(false);
   const [query, setQuery] = useState("");
   const [submitted, setSubmitted] = useState("");
   const [page, setPage] = useState(0);
@@ -127,6 +130,7 @@ export default function BlueprintBankChooser({
     initialSearch.current();
   }, []);
   const statuses = {
+    held: i18n.t("imports.follow.held"),
     verified: i18n.t("imports.blueprint.verified"),
     review: i18n.t("imports.blueprint.review"),
     duplicate: i18n.t("imports.blueprint.duplicate"),
@@ -192,45 +196,67 @@ export default function BlueprintBankChooser({
               {!results.candidates.length && (
                 <p class="py-5">{i18n.t("imports.blueprint.empty")}</p>
               )}
-              {(["verified", "review", "duplicate", "incompatible"] as const).map((status) => {
-                const group = results.candidates.filter((c) => c.status === status);
-                return (
-                  group.length > 0 && (
-                    <section key={status} class="my-4">
-                      <h4 class="font-semibold">{statuses[status]}</h4>
-                      <ul class="divide-y divide-base-200">
-                        {group.map((c) => (
-                          <li
-                            class="flex items-center justify-between gap-3 py-2"
-                            key={c.itemId + c.revision}
-                          >
-                            <span>
-                              {c.title} ·{" "}
-                              {i18n.t("imports.blueprint.typeLabel", { type: c.questionType })} · v
-                              {c.revision}
-                            </span>
-                            {(status === "verified" || status === "review") && (
-                              <Button
-                                type="button"
-                                size="sm"
-                                onClick={() => {
-                                  setCandidate(c);
-                                  setPreviewReady(false);
-                                  setChoice("");
-                                  setConfirmed(false);
-                                  modal.current?.scrollTo(0, 0);
-                                }}
-                              >
-                                {i18n.t("imports.blueprint.preview")}
-                              </Button>
-                            )}
-                          </li>
-                        ))}
-                      </ul>
-                    </section>
-                  )
-                );
-              })}
+              {results.candidates.some((c) => c.status === "held") && (
+                <label>
+                  <Checkbox
+                    checked={showHeld}
+                    onChange={(e) => setShowHeld(e.currentTarget.checked)}
+                  />{" "}
+                  {statuses.held} ({results.candidates.filter((c) => c.status === "held").length})
+                </label>
+              )}
+              {(["verified", "review", "duplicate", "incompatible", "held"] as const).map(
+                (status) => {
+                  if (status === "held" && !showHeld) return null;
+                  const group = results.candidates.filter((c) => c.status === status);
+                  return (
+                    group.length > 0 && (
+                      <section key={status} class="my-4">
+                        <h4 class="font-semibold">{statuses[status]}</h4>
+                        <ul class="divide-y divide-base-200">
+                          {group.map((c) => (
+                            <li
+                              class="flex items-center justify-between gap-3 py-2"
+                              key={c.itemId + c.revision}
+                            >
+                              <span>
+                                {c.title} ·{" "}
+                                {i18n.t("imports.blueprint.typeLabel", { type: c.questionType })} ·
+                                v{c.revision}
+                              </span>
+                              {status === "held" && (
+                                <a
+                                  class="underline"
+                                  target="_blank"
+                                  rel="noopener"
+                                  href={followUpHref(undefined, c.itemId, c.revision)}
+                                >
+                                  {statuses.held}
+                                </a>
+                              )}
+                              {(status === "verified" || status === "review") && (
+                                <Button
+                                  type="button"
+                                  size="sm"
+                                  onClick={() => {
+                                    setCandidate(c);
+                                    setPreviewReady(false);
+                                    setChoice("");
+                                    setConfirmed(false);
+                                    modal.current?.scrollTo(0, 0);
+                                  }}
+                                >
+                                  {i18n.t("imports.blueprint.preview")}
+                                </Button>
+                              )}
+                            </li>
+                          ))}
+                        </ul>
+                      </section>
+                    )
+                  );
+                },
+              )}
               {page > 0 && (
                 <Button
                   type="button"
@@ -265,6 +291,7 @@ export default function BlueprintBankChooser({
           <h4 ref={heading} tabIndex={-1} class="font-medium">
             {candidate.title} · v{candidate.revision}
           </h4>
+          <EvidenceSummary item={candidate.itemId} revision={candidate.revision} />
           <BankQuestionPreview
             onReady={setPreviewReady}
             itemId={candidate.itemId}

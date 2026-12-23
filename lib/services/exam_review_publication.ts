@@ -1,3 +1,15 @@
+import { restrictions, examCanonical, blockedPlacements } from "./post_exam_identity.ts";
+import { followUpHref } from "../post_exam.ts";
+export function reuseBlocked(id: string) {
+  return Response.json(
+    {
+      error: "QuestionReuseBlocked",
+      reviewUrl: followUpHref(id),
+      message: "Resolve post-exam holds before publishing.",
+    },
+    { status: 409 },
+  );
+}
 import { and, eq } from "drizzle-orm";
 import { parseAssessmentExportFinalReceiptId } from "../export/assessment_export_http.ts";
 import { findAssessmentExportReceipt } from "../export/assessment_export_receipt_store.ts";
@@ -21,7 +33,16 @@ export function reviewRequired(id: string) {
   );
 }
 export async function publicationReview(ctx: RequestContext, exam: AssessmentRecord) {
+  const rules = await restrictions(db, ctx.tenantId);
+  if ((await blockedPlacements(db, ctx, exam, rules)).length) return { status: "held" } as const;
   const saved = await reviewRecord(db, ctx, exam.id);
+  // A resumed upload may carry a different form than today's draft.
+  if (!saved && rules.length && !exam.adaptivePlan)
+    return {
+      status: "optional",
+      assessmentId: exam.id,
+      canonical: await examCanonical(db, ctx, exam),
+    } as const;
   if (!saved) return { status: "optional" } as const;
   if (
     !exam.adaptivePlan &&
@@ -47,8 +68,9 @@ export async function bindSignedExport(
   gate: Awaited<ReturnType<typeof publicationReview>>,
   receiptId: string,
 ) {
-  if (gate.status !== "signed") return gate.status === "optional";
-  const { assessmentId, formId, roundNumber } = gate;
+  if (gate.status === "held" || gate.status === "required") return false;
+  if (!gate.canonical) return gate.status === "optional";
+  const { assessmentId } = gate;
   const parsed = parseAssessmentExportFinalReceiptId(receiptId);
   if (!parsed.ok) return false;
   const stored = await findAssessmentExportReceipt(ctx, assessmentId, parsed.receiptId);
@@ -58,6 +80,8 @@ export async function bindSignedExport(
       gate.canonical
   )
     return false;
+  if (gate.status === "optional") return true;
+  const { formId, roundNumber } = gate;
   const [existing] = await db
     .select()
     .from(examReviewExports)

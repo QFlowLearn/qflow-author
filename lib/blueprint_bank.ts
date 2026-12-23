@@ -20,7 +20,7 @@ export type BlueprintBankCommand = { targetId: string } & (
 export type BlueprintCandidate = Pick<BlueprintPlacement, "itemId" | "questionType" | "points"> & {
   revision: number;
   title: string;
-  status: "verified" | "review" | "duplicate" | "incompatible";
+  status: "held" | "verified" | "review" | "duplicate" | "incompatible";
 };
 export type BlueprintSearch = {
   placements: BlueprintPlacement[];

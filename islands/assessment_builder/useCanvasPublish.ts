@@ -1,3 +1,4 @@
+import { followUpHref } from "../../lib/post_exam.ts";
 import { reviewHref } from "../../lib/exam_review.ts";
 import { useEffect, useRef, useState } from "preact/hooks";
 
@@ -178,6 +179,10 @@ export function useCanvasPublish(input: Input) {
         { signal: lease.signal },
       );
       if (lease.signal.aborted) return;
+      if (!result.ok && result.error.code === "QuestionReuseBlocked") {
+        location.assign(followUpHref(input.assessmentId));
+        return;
+      }
       if (!result.ok && result.error.code === "ExamReviewRequired") {
         location.assign(reviewHref(input.assessmentId));
         return;
@@ -210,6 +215,10 @@ export function useCanvasPublish(input: Input) {
         signal: lease.signal,
       });
       if (lease.signal.aborted) return;
+      if (!result.ok && result.error.code === "QuestionReuseBlocked") {
+        location.assign(followUpHref(input.assessmentId));
+        return;
+      }
       if (!result.ok && result.error.code === "ExamReviewRequired") {
         location.assign(reviewHref(input.assessmentId));
         return;

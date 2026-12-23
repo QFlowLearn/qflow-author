@@ -1,5 +1,6 @@
 import { sql } from "drizzle-orm";
 import {
+  primaryKey,
   bigint,
   boolean,
   check,
@@ -503,3 +504,22 @@ export const examReviewExports = pgTable("exam_review_exports", {
   roundNumber: integer("round_number").notNull(),
   formId: text("form_id").notNull(),
 });
+
+export const postExamPublications = pgTable("post_exam_publications", {
+  receiptId: text("receipt_id")
+    .primaryKey()
+    .references(() => assessmentExportReceipts.id, { onDelete: "cascade" }),
+  uses: jsonb("uses").$type<import("../post_exam.ts").Use[]>().notNull(),
+});
+export const postExamReviews = pgTable(
+  "post_exam_reviews",
+  {
+    tenantId: uuid("tenant_id")
+      .notNull()
+      .references(() => tenants.id, { onDelete: "cascade" }),
+    assignmentId: text("assignment_id").notNull(),
+    versionId: text("version_id").notNull(),
+    document: jsonb("document").$type<import("../post_exam.ts").RecordBook>().notNull(),
+  },
+  (t) => [primaryKey({ columns: [t.tenantId, t.assignmentId, t.versionId] })],
+);

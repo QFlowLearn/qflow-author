@@ -1,3 +1,4 @@
+import { followUpHref } from "../../lib/post_exam.ts";
 import { mountIsland } from "../../lib/rendering/mount_island.ts";
 import Button from "../ui/Button.tsx";
 import Textarea from "../ui/Textarea.tsx";
@@ -64,6 +65,11 @@ export default function ItemBankDetailView(data: ItemBankDetailViewData) {
           <span aria-hidden="true">←</span>
           {i18n.t("items.detail.back")}
         </Button>
+        {data.canManageContent && (
+          <Button href={followUpHref(undefined, data.id, data.detail.revision)}>
+            {i18n.t("items.follow.history")}
+          </Button>
+        )}
         <Button href="/items/reviews" variant="ghost">
           {i18n.t("items.reviews.title")}
         </Button>

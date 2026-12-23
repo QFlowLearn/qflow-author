@@ -45,7 +45,7 @@ export type DeliverySummary = {
 };
 
 export type AssessmentView = {
-  facultyStatus?: "signed" | "optional" | "required";
+  facultyStatus?: "held" | "signed" | "optional" | "required";
   adaptivePlan?: AdaptiveAssessmentPlan;
   id: string;
   title: string;

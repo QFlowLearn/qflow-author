@@ -1,3 +1,4 @@
+import { followUpHref } from "../../lib/post_exam.ts";
 import { reviewHref } from "../../lib/exam_review.ts";
 import { labelForTypeId } from "../../lib/types/registry.ts";
 import { useAssessmentPlacementRecovery } from "../../components/assessment_builder/useAssessmentPlacementRecovery.ts";
@@ -447,6 +448,10 @@ export function useAssessmentItemActions(options: Options) {
       });
       if (result._tag === "Cancelled") return;
       if (result._tag === "Failed") {
+        if (result.payload.error === "QuestionReuseBlocked") {
+          location.assign(followUpHref(assessmentId));
+          return;
+        }
         if (result.payload.error === "ExamReviewRequired") {
           location.assign(reviewHref(assessmentId));
           return;

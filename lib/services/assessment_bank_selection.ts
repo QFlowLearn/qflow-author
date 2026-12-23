@@ -1,3 +1,5 @@
+import { restrictions } from "./post_exam_identity.ts";
+import { held } from "../post_exam.ts";
 import { reserveAssessmentPositions } from "./assessment_insertion.ts";
 import { and, eq, inArray, sql } from "drizzle-orm";
 import { db, type QflowDatabaseTransaction } from "../db.ts";
@@ -104,6 +106,9 @@ export async function appendBankSelection(
           );
         if (active.length !== pending.length) return { ok: false, code: "unavailable" } as const;
       }
+      const rules = await restrictions(tx, ctx.tenantId);
+      if (pending.some((item) => rules.some((t) => held(t, item.itemId, item.revision))))
+        return { ok: false, code: "unavailable" } as const;
       const rows = await loadPlacementQuestionRevisionRows(tx, ctx.tenantId, {
         latestItemIds: [],
         pinnedRevisions: command.items,

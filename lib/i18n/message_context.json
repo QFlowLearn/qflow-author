@@ -18478,5 +18478,395 @@
     "screen": "Faculty exam review",
     "meaning": "Exact match required for credit",
     "interpolation": "none"
+  },
+  "assessments.follow.open": {
+    "screen": "Post-exam follow-up",
+    "meaning": "Review results from Deliver",
+    "interpolation": "none"
+  },
+  "assessments.follow.hold": {
+    "screen": "Post-exam follow-up",
+    "meaning": "Resolve question holds before publication",
+    "interpolation": "none"
+  },
+  "imports.follow.held": {
+    "screen": "Post-exam follow-up",
+    "meaning": "On hold",
+    "interpolation": "none"
+  },
+  "imports.follow.show": {
+    "screen": "Post-exam follow-up",
+    "meaning": "Previous results",
+    "interpolation": "none"
+  },
+  "imports.follow.none": {
+    "screen": "Post-exam follow-up",
+    "meaning": "No linked results",
+    "interpolation": "none"
+  },
+  "imports.follow.earlier": {
+    "screen": "Post-exam follow-up",
+    "meaning": "Results for another revision only",
+    "interpolation": "none"
+  },
+  "imports.follow.private": {
+    "screen": "Post-exam follow-up",
+    "meaning": "Results withheld",
+    "interpolation": "none"
+  },
+  "imports.follow.offline": {
+    "screen": "Post-exam follow-up",
+    "meaning": "Evidence unavailable",
+    "interpolation": "none"
+  },
+  "imports.follow.retire": {
+    "screen": "Post-exam follow-up",
+    "meaning": "Retire",
+    "interpolation": "none"
+  },
+  "imports.follow.revise": {
+    "screen": "Post-exam follow-up",
+    "meaning": "Revise",
+    "interpolation": "none"
+  },
+  "imports.follow.reteach": {
+    "screen": "Post-exam follow-up",
+    "meaning": "Reteach",
+    "interpolation": "none"
+  },
+  "imports.follow.retain": {
+    "screen": "Post-exam follow-up",
+    "meaning": "Retain",
+    "interpolation": "none"
+  },
+  "items.follow.title": {
+    "screen": "Post-exam follow-up",
+    "meaning": "Post-exam follow-up",
+    "interpolation": "none"
+  },
+  "items.follow.history": {
+    "screen": "Post-exam follow-up",
+    "meaning": "Question performance history",
+    "interpolation": "none"
+  },
+  "items.follow.account": {
+    "screen": "Post-exam follow-up",
+    "meaning": "Your Author account ID",
+    "interpolation": "none"
+  },
+  "items.follow.share": {
+    "screen": "Post-exam follow-up",
+    "meaning": "In Deliver, open Review exam and share the assignment with this ID.",
+    "interpolation": "none"
+  },
+  "items.follow.source": {
+    "screen": "Post-exam follow-up",
+    "meaning": "Administration",
+    "interpolation": "none"
+  },
+  "items.follow.open": {
+    "screen": "Post-exam follow-up",
+    "meaning": "Open",
+    "interpolation": "none"
+  },
+  "items.follow.all": {
+    "screen": "Post-exam follow-up",
+    "meaning": "All",
+    "interpolation": "none"
+  },
+  "items.follow.preview": {
+    "screen": "Post-exam follow-up",
+    "meaning": "Preview results",
+    "interpolation": "none"
+  },
+  "items.follow.import": {
+    "screen": "Post-exam follow-up",
+    "meaning": "Save findings",
+    "interpolation": "none"
+  },
+  "items.follow.refresh": {
+    "screen": "Post-exam follow-up",
+    "meaning": "Refresh from Deliver",
+    "interpolation": "none"
+  },
+  "items.follow.checked": {
+    "screen": "Post-exam follow-up",
+    "meaning": "Last checked",
+    "interpolation": "none"
+  },
+  "items.follow.reopened": {
+    "screen": "Post-exam follow-up",
+    "meaning": "Review incomplete. Previous restrictions remain in effect.",
+    "interpolation": "none"
+  },
+  "items.follow.unavailable": {
+    "screen": "Post-exam follow-up",
+    "meaning": "Deliver unavailable. Known restrictions still apply.",
+    "interpolation": "none"
+  },
+  "items.follow.error": {
+    "screen": "Post-exam follow-up",
+    "meaning": "Could not complete the action. Check your permissions and refresh the review.",
+    "interpolation": "none"
+  },
+  "items.follow.private": {
+    "screen": "Post-exam follow-up",
+    "meaning": "Results withheld",
+    "interpolation": "none"
+  },
+  "items.follow.none": {
+    "screen": "Post-exam follow-up",
+    "meaning": "No linked evidence",
+    "interpolation": "none"
+  },
+  "items.follow.earlier": {
+    "screen": "Post-exam follow-up",
+    "meaning": "No results for this revision. See other revisions below.",
+    "interpolation": "none"
+  },
+  "items.follow.matched": {
+    "screen": "Post-exam follow-up",
+    "meaning": "Matched uses",
+    "interpolation": "none"
+  },
+  "items.follow.unmatched": {
+    "screen": "Post-exam follow-up",
+    "meaning": "Unmatched",
+    "interpolation": "none"
+  },
+  "items.follow.missing": {
+    "screen": "Post-exam follow-up",
+    "meaning": "No verified revision. Check the original publication and package.",
+    "interpolation": "none"
+  },
+  "items.follow.ambiguous": {
+    "screen": "Post-exam follow-up",
+    "meaning": "Ambiguous resource. Check the published question references.",
+    "interpolation": "none"
+  },
+  "items.follow.held": {
+    "screen": "Post-exam follow-up",
+    "meaning": "On hold",
+    "interpolation": "none"
+  },
+  "items.follow.retired": {
+    "screen": "Post-exam follow-up",
+    "meaning": "Retired",
+    "interpolation": "none"
+  },
+  "items.follow.reteach": {
+    "screen": "Post-exam follow-up",
+    "meaning": "Reteach",
+    "interpolation": "none"
+  },
+  "items.follow.revise": {
+    "screen": "Post-exam follow-up",
+    "meaning": "Revise",
+    "interpolation": "none"
+  },
+  "items.follow.retire": {
+    "screen": "Post-exam follow-up",
+    "meaning": "Retire",
+    "interpolation": "none"
+  },
+  "items.follow.retain": {
+    "screen": "Post-exam follow-up",
+    "meaning": "Retain",
+    "interpolation": "none"
+  },
+  "items.follow.decision": {
+    "screen": "Post-exam follow-up",
+    "meaning": "Recommendation",
+    "interpolation": "none"
+  },
+  "items.follow.attempts": {
+    "screen": "Post-exam follow-up",
+    "meaning": "Scored attempts",
+    "interpolation": "none"
+  },
+  "items.follow.original": {
+    "screen": "Post-exam follow-up",
+    "meaning": "Original",
+    "interpolation": "none"
+  },
+  "items.follow.current": {
+    "screen": "Post-exam follow-up",
+    "meaning": "After scoring review",
+    "interpolation": "none"
+  },
+  "items.follow.statistics": {
+    "screen": "Post-exam follow-up",
+    "meaning": "Full credit / scored · corrected point-biserial (sample size)",
+    "interpolation": "none"
+  },
+  "items.follow.question": {
+    "screen": "Post-exam follow-up",
+    "meaning": "Question",
+    "interpolation": "none"
+  },
+  "items.follow.change": {
+    "screen": "Post-exam follow-up",
+    "meaning": "Scoring change",
+    "interpolation": "none"
+  },
+  "items.follow.exclude-from-score": {
+    "screen": "Post-exam follow-up",
+    "meaning": "Excluded from score",
+    "interpolation": "none"
+  },
+  "items.follow.set-correct-response": {
+    "screen": "Post-exam follow-up",
+    "meaning": "Key changed",
+    "interpolation": "none"
+  },
+  "items.follow.accept-additional-response": {
+    "screen": "Post-exam follow-up",
+    "meaning": "Another response accepted",
+    "interpolation": "none"
+  },
+  "items.follow.award-full-credit": {
+    "screen": "Post-exam follow-up",
+    "meaning": "Full credit awarded",
+    "interpolation": "none"
+  },
+  "items.follow.print": {
+    "screen": "Post-exam follow-up",
+    "meaning": "Print follow-up record",
+    "interpolation": "none"
+  },
+  "items.follow.assign": {
+    "screen": "Post-exam follow-up",
+    "meaning": "Assign",
+    "interpolation": "none"
+  },
+  "items.follow.owner": {
+    "screen": "Post-exam follow-up",
+    "meaning": "Owner",
+    "interpolation": "none"
+  },
+  "items.follow.due": {
+    "screen": "Post-exam follow-up",
+    "meaning": "Due date",
+    "interpolation": "none"
+  },
+  "items.follow.outcome": {
+    "screen": "Post-exam follow-up",
+    "meaning": "Outcome",
+    "interpolation": "none"
+  },
+  "items.follow.state": {
+    "screen": "Post-exam follow-up",
+    "meaning": "Status",
+    "interpolation": "none"
+  },
+  "items.follow.closed": {
+    "screen": "Post-exam follow-up",
+    "meaning": "Completed",
+    "interpolation": "none"
+  },
+  "items.follow.note": {
+    "screen": "Post-exam follow-up",
+    "meaning": "Action taken or reason",
+    "interpolation": "none"
+  },
+  "items.follow.teach": {
+    "screen": "Post-exam follow-up",
+    "meaning": "Record teaching action",
+    "interpolation": "none"
+  },
+  "items.follow.decline": {
+    "screen": "Post-exam follow-up",
+    "meaning": "Decline recommendation",
+    "interpolation": "none"
+  },
+  "items.follow.approve": {
+    "screen": "Post-exam follow-up",
+    "meaning": "Approve replacement",
+    "interpolation": "none"
+  },
+  "items.follow.reinstate": {
+    "screen": "Post-exam follow-up",
+    "meaning": "Reinstate question",
+    "interpolation": "none"
+  },
+  "items.follow.exception": {
+    "screen": "Post-exam follow-up",
+    "meaning": "Allow this placement only",
+    "interpolation": "none"
+  },
+  "items.follow.compare": {
+    "screen": "Post-exam follow-up",
+    "meaning": "Compare revisions",
+    "interpolation": "none"
+  },
+  "items.follow.edit": {
+    "screen": "Post-exam follow-up",
+    "meaning": "Edit latest revision",
+    "interpolation": "none"
+  },
+  "items.follow.latest": {
+    "screen": "Post-exam follow-up",
+    "meaning": "Latest revision",
+    "interpolation": "none"
+  },
+  "items.follow.selected": {
+    "screen": "Post-exam follow-up",
+    "meaning": "Selected",
+    "interpolation": "none"
+  },
+  "items.follow.exam": {
+    "screen": "Post-exam follow-up",
+    "meaning": "Open saved exam",
+    "interpolation": "none"
+  },
+  "items.follow.next": {
+    "screen": "Post-exam follow-up",
+    "meaning": "Next finding",
+    "interpolation": "none"
+  },
+  "items.follow.review": {
+    "screen": "Post-exam follow-up",
+    "meaning": "Review finding",
+    "interpolation": "none"
+  },
+  "items.follow.independent": {
+    "screen": "Post-exam follow-up",
+    "meaning": "A different faculty member must verify the replacement.",
+    "interpolation": "none"
+  },
+  "items.follow.contact": {
+    "screen": "Post-exam follow-up",
+    "meaning": "Contact a workspace administrator to resolve a hold.",
+    "interpolation": "none"
+  },
+  "items.follow.saved": {
+    "screen": "Post-exam follow-up",
+    "meaning": "Saved",
+    "interpolation": "none"
+  },
+  "items.follow.superseded": {
+    "screen": "Post-exam follow-up",
+    "meaning": "Previous review",
+    "interpolation": "none"
+  },
+  "items.follow.uses": {
+    "screen": "Post-exam follow-up",
+    "meaning": "Published positions",
+    "interpolation": "none"
+  },
+  "items.follow.combined": {
+    "screen": "Post-exam follow-up",
+    "meaning": "Combined result for repeated placements",
+    "interpolation": "none"
+  },
+  "items.follow.empty": {
+    "screen": "Post-exam follow-up",
+    "meaning": "No matching findings",
+    "interpolation": "none"
+  },
+  "items.follow.sourceAccess": {
+    "screen": "Post-exam follow-up",
+    "meaning": "Assignees need access from Deliver to open findings.",
+    "interpolation": "none"
   }
 }

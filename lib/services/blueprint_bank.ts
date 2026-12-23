@@ -1,3 +1,5 @@
+import { restrictions } from "./post_exam_identity.ts";
+import { held } from "../post_exam.ts";
 import { isCanonicalUuid } from "../uuid.ts";
 import { and, asc, inArray, desc, eq, ilike, or, sql } from "drizzle-orm";
 import { db } from "../db.ts";
@@ -109,6 +111,7 @@ export function blueprintBank(
     const signature = confirmationSignature(assessmentId, target);
     const prior = exam.metadata.blueprintConfirmations;
     const confirmations = prior && typeof prior === "object" && !Array.isArray(prior) ? prior : {};
+    const rules = await restrictions(tx, ctx.tenantId);
     const { bank, scope } = activeBankRevisions(tx, ctx.tenantId);
     if (command.action === "search") {
       const verified = new Set(
@@ -139,13 +142,15 @@ export function blueprintBank(
             title: draft.title,
             questionType: draft.type,
             points: revisionPoints(draft),
-            status: existing.has(row.itemId)
-              ? "duplicate"
-              : draft.type !== target.questionType
-                ? "incompatible"
-                : verified.has(row.id)
-                  ? "verified"
-                  : "review",
+            status: rules.some((t) => held(t, row.itemId, row.revision))
+              ? "held"
+              : existing.has(row.itemId)
+                ? "duplicate"
+                : draft.type !== target.questionType
+                  ? "incompatible"
+                  : verified.has(row.id)
+                    ? "verified"
+                    : "review",
           };
         });
       return { status: 200, value: { candidates, more: rows.length > pageSize, placements } };
@@ -158,6 +163,7 @@ export function blueprintBank(
       ),
     );
     if (!row) return { status: 404 };
+    if (rules.some((t) => held(t, row.itemId, row.revision))) return { status: 409 };
     const draft = parseValidPersistedDraft(row.body);
     const { partId, replaceId, beforePlacementId } = command.destination;
     const item = {

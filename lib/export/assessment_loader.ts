@@ -199,6 +199,6 @@ function findSelectedRevision(
     : rows.find((row) => row.revision === revision);
 }
 
-function assessmentItemResourceId(itemId: string, revision: number): string {
+export function assessmentItemResourceId(itemId: string, revision: number): string {
   return toPackageIdentifier(`item-${itemId}-r${revision}`, "item");
 }

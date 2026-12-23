@@ -1,3 +1,4 @@
+import { followUpHref } from "../../lib/post_exam.ts";
 import { useEffect, useRef, useState } from "preact/hooks";
 import { uiEvent } from "../../lib/client/ui_event.ts";
 import Button from "../../components/ui/Button.tsx";
@@ -225,6 +226,11 @@ export default function FacultyReview({ bank, assessmentId, onClose }: Props) {
                   </a>
                 </p>
               ))}
+              {!!view.held?.length && (
+                <a class="block font-medium underline" href={followUpHref(assessmentId)}>
+                  {i.t("assessments.follow.hold")} · {view.held.join(", ")}
+                </a>
+              )}
               {!eligible && <p role="alert">{t("inactive")}</p>}
               {last.signature ? (
                 <p>
@@ -235,7 +241,7 @@ export default function FacultyReview({ bank, assessmentId, onClose }: Props) {
                 last.plan.approver === view.user && (
                   <Button
                     type="button"
-                    disabled={dirty || !progress.ready || !eligible}
+                    disabled={!!view.held?.length || dirty || !progress.ready || !eligible}
                     onClick={() => send({ action: "sign", round })}
                   >
                     {t("sign")}

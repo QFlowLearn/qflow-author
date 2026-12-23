@@ -1,3 +1,5 @@
+import { followUpHref } from "../../lib/post_exam.ts";
+import { EvidenceSummary } from "./EvidenceSummary.tsx";
 import { assessBlueprintCoverage } from "../../lib/assessment_blueprint.ts";
 import { assessmentQuestionAnchor } from "../../lib/assessment_content.ts";
 import { useEffect, useMemo, useRef, useState } from "preact/hooks";
@@ -68,7 +70,10 @@ export default function MakeupExam({
   const comparison = useMemo(() => view && compareMakeup(view), [view]);
   const available = useMemo(() => {
     const chosen = [...choices.values()];
-    return bankPage?.items.filter((item) => !chosen.some((c) => sameQuestion(item, c))) ?? [];
+    return (
+      bankPage?.items.filter((item) => !item.held && !chosen.some((c) => sameQuestion(item, c))) ??
+      []
+    );
   }, [bankPage, choices]);
   const target = comparison?.targets.find((t) => t.id === group);
   const rows = target?.matched ?? [];
@@ -480,6 +485,27 @@ export default function MakeupExam({
                 <p role="status">
                   {i.t("imports.makeup.proposed", { count: choices.size, selected: selected.size })}
                 </p>
+                {bankPage.items.some((c) => c.held) && (
+                  <details>
+                    <summary>
+                      {i.t("imports.follow.held")} ({bankPage.items.filter((c) => c.held).length})
+                    </summary>
+                    {bankPage.items
+                      .filter((c) => c.held)
+                      .map((c) => (
+                        <p key={c.revisionId}>
+                          <a
+                            class="underline"
+                            target="_blank"
+                            rel="noopener"
+                            href={followUpHref(undefined, c.itemId, c.revision)}
+                          >
+                            {label(c)}
+                          </a>
+                        </p>
+                      ))}
+                  </details>
+                )}
                 {!bankPage.items.length && <p>{i.t("imports.blueprint.empty")}</p>}
                 {bankPage.page > 0 && (
                   <Button
@@ -539,6 +565,11 @@ export default function MakeupExam({
                     {invalid === r.id && <p role="alert">{i.t("imports.makeup.unavailable")}</p>}
                     {candidate && (
                       <>
+                        <EvidenceSummary
+                          lazy
+                          item={candidate.itemId}
+                          revision={candidate.revision}
+                        />
                         <p>
                           {candidate.verified
                             ? i.t("imports.blueprint.verified")

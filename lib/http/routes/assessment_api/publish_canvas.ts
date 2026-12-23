@@ -1,6 +1,7 @@
 import {
   publicationReview,
   bindSignedExport,
+  reuseBlocked,
   reviewRequired,
 } from "../../../services/exam_review_publication.ts";
 import { defineHttpRoute, type HttpRequest } from "../../route.ts";
@@ -45,6 +46,7 @@ export function createCanvasPublishHandler(
       );
     }
     const gate = await publicationReview(auth, assessment);
+    if (gate.status === "held") return reuseBlocked(assessment.id);
     if (gate.status === "required") return reviewRequired(assessment.id);
     const requestFingerprint = await createCanvasPublishRequestFingerprint({
       tenantId: auth.tenantId,
@@ -60,7 +62,9 @@ export function createCanvasPublishHandler(
         existing.attempt.state._tag === "Prepared" &&
         !(await bindSignedExport(auth, gate, existing.attempt.exportReceiptId))
       )
-        return reviewRequired(assessment.id);
+        return gate.status === "optional"
+          ? reuseBlocked(assessment.id)
+          : reviewRequired(assessment.id);
       return existing.attempt.state._tag === "Prepared"
         ? await advanceAndRespond(ctx, auth, assessment.id, parsed.publishId, serviceOptions)
         : publishResponse(existing.attempt, ctx.url.origin);
@@ -132,7 +136,9 @@ export function createCanvasPublishHandler(
           : persistenceFailure(prepared.error, assessment.id);
       }
       if (!(await bindSignedExport(auth, gate, prepared.attempt.exportReceiptId)))
-        return reviewRequired(assessment.id);
+        return gate.status === "optional"
+          ? reuseBlocked(assessment.id)
+          : reviewRequired(assessment.id);
       return prepared.attempt.state._tag === "Prepared"
         ? await advanceAndRespond(ctx, auth, assessment.id, parsed.publishId, serviceOptions)
         : publishResponse(prepared.attempt, ctx.url.origin);

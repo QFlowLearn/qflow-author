@@ -1,3 +1,5 @@
+import { restrictions } from "./post_exam_identity.ts";
+import { held } from "../post_exam.ts";
 import { parseTimestamp } from "../persistence_parse.ts";
 import { and, desc, eq, inArray } from "drizzle-orm";
 import type { QflowDatabase, QflowDatabaseTransaction } from "../db.ts";
@@ -96,10 +98,36 @@ export class BankQuestionProposals {
             ctx.tenantId,
             categorized.map((c) => c.revisionId),
           );
+          const rules = await restrictions(tx, ctx.tenantId);
+          const heldIds = rules.length
+            ? new Set(
+                (
+                  await tx
+                    .select({
+                      question: questionRevisions.questionId,
+                      revision: questionRevisions.revision,
+                      id: questionRevisions.id,
+                    })
+                    .from(questionRevisions)
+                    .where(
+                      and(
+                        eq(questionRevisions.tenantId, ctx.tenantId),
+                        inArray(
+                          questionRevisions.questionId,
+                          rules.map((t) => t.question),
+                        ),
+                      ),
+                    )
+                )
+                  .filter((r) => rules.some((t) => held(t, r.question, r.revision)))
+                  .map((r) => r.id),
+              )
+            : new Set<string>();
           const candidates: Candidate[] = [];
           const unsupported = new Map<string, Set<string>>();
           for (const candidate of categorized) {
-            if (excluded.itemIds.has(candidate.itemId)) continue;
+            if (heldIds.has(candidate.revisionId) || excluded.itemIds.has(candidate.itemId))
+              continue;
             const identity = identities.get(candidate.revisionId);
             if (!identity) {
               const ids = unsupported.get(candidate.versionId) ?? new Set<string>();

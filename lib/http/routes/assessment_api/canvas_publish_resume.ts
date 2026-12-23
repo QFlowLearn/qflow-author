@@ -3,6 +3,7 @@ import { findCanvasPublishAttempt } from "../../../lms/canvas_publish_store.ts";
 import {
   publicationReview,
   bindSignedExport,
+  reuseBlocked,
   reviewRequired,
 } from "../../../services/exam_review_publication.ts";
 import { defineHttpRoute } from "../../route.ts";
@@ -29,11 +30,14 @@ export const canvasPublishResumeApiRoute = defineHttpRoute(
       const assessment = await getAssessment(auth, ctx.params.id);
       if (!assessment) return new Response(null, { status: 404 });
       const gate = await publicationReview(auth, assessment);
+      if (gate.status === "held") return reuseBlocked(assessment.id);
       if (gate.status === "required") return reviewRequired(assessment.id);
-      if (gate.status === "signed") {
+      if (gate.canonical) {
         const found = await findCanvasPublishAttempt(auth, assessment.id, publishId, ctx);
         if (!found.ok || !(await bindSignedExport(auth, gate, found.attempt.exportReceiptId)))
-          return reviewRequired(assessment.id);
+          return gate.status === "optional"
+            ? reuseBlocked(assessment.id)
+            : reviewRequired(assessment.id);
       }
       const result = await advanceCanvasPublish(
         requireAuthContext(ctx.state),

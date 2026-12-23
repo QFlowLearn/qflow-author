@@ -517,5 +517,15 @@
   "imports.faculty.default": "Use the question preview to verify scoring",
   "imports.faculty.custom": "Custom scoring · check responses in the preview",
   "imports.faculty.partial": "Partial credit",
-  "imports.faculty.all_or_nothing": "Exact match required for credit"
+  "imports.faculty.all_or_nothing": "Exact match required for credit",
+  "imports.follow.held": "On hold",
+  "imports.follow.show": "Previous results",
+  "imports.follow.none": "No linked results",
+  "imports.follow.earlier": "Results for another revision only",
+  "imports.follow.private": "Results withheld",
+  "imports.follow.offline": "Evidence unavailable",
+  "imports.follow.retire": "Retire",
+  "imports.follow.revise": "Revise",
+  "imports.follow.reteach": "Reteach",
+  "imports.follow.retain": "Retain"
 }

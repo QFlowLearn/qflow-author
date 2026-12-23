@@ -7,6 +7,7 @@ import {
 import { isCanonicalUuid } from "./uuid.ts";
 
 export type Revision = {
+  held?: boolean;
   itemId: string;
   revision: number;
   revisionId: string;
@@ -210,6 +211,7 @@ export function suggestMakeup(
       if (choices.has(slot.id)) continue;
       const match = bank.find(
         (c) =>
+          !c.held &&
           c.questionType === slot.questionType &&
           (!exact || (c.points !== null && c.points === slot.points)) &&
           !used.some((r) => sameQuestion(c, r)),

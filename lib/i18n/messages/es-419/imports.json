@@ -517,5 +517,15 @@
   "imports.faculty.default": "Comprueba la puntuación en la vista previa",
   "imports.faculty.custom": "Puntuación personalizada · revisa las respuestas en la vista previa",
   "imports.faculty.partial": "Crédito parcial",
-  "imports.faculty.all_or_nothing": "Se exige una coincidencia exacta para obtener puntos"
+  "imports.faculty.all_or_nothing": "Se exige una coincidencia exacta para obtener puntos",
+  "imports.follow.held": "En espera",
+  "imports.follow.show": "Resultados previos",
+  "imports.follow.none": "Sin resultados vinculados",
+  "imports.follow.earlier": "Solo hay resultados de otra versión",
+  "imports.follow.private": "Resultados reservados",
+  "imports.follow.offline": "Datos no disponibles",
+  "imports.follow.retire": "Retirar",
+  "imports.follow.revise": "Revisar",
+  "imports.follow.reteach": "Volver a enseñar",
+  "imports.follow.retain": "Conservar"
 }

@@ -1,3 +1,4 @@
+import { EvidenceSummary } from "./EvidenceSummary.tsx";
 import SafeHtml from "../../components/ui/SafeHtml.tsx";
 import { useI18n } from "../../lib/i18n/context.tsx";
 import { sanitizeInlineHtml } from "../../lib/sanitize.ts";
@@ -121,7 +122,7 @@ export function FacultyQuestion({
                       ? "self"
                       : "none",
                 )}{" "}
-                · {t("evidence")}
+                · <EvidenceSummary item={slot.itemId} revision={slot.revision} />
               </p>
             </div>
           )}

@@ -517,5 +517,15 @@
   "imports.faculty.default": "Kontrollera poängen i förhandsvisningen",
   "imports.faculty.custom": "Anpassad poängsättning · kontrollera svaren i förhandsvisningen",
   "imports.faculty.partial": "Delpoäng",
-  "imports.faculty.all_or_nothing": "Exakt svar krävs för poäng"
+  "imports.faculty.all_or_nothing": "Exakt svar krävs för poäng",
+  "imports.follow.held": "Spärrade",
+  "imports.follow.show": "Tidigare resultat",
+  "imports.follow.none": "Inga länkade resultat",
+  "imports.follow.earlier": "Resultat endast för annan version",
+  "imports.follow.private": "Resultat dolda",
+  "imports.follow.offline": "Underlag saknas",
+  "imports.follow.retire": "Ta ur bruk",
+  "imports.follow.revise": "Omarbeta",
+  "imports.follow.reteach": "Repetera",
+  "imports.follow.retain": "Behåll"
 }

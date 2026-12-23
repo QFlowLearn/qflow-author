@@ -1,3 +1,4 @@
+import { followUpPage, followUpApi } from "./routes/bank_pages/post_exam.tsx";
 import { printPackRoutes } from "./routes/assessment_api/print_packs.ts";
 import { adaptivePlanApiRoute } from "./routes/assessment_api/adaptive_plan.ts";
 import { adaptivePreviewApiRoute } from "./routes/assessment_api/adaptive_preview.ts";
@@ -155,6 +156,7 @@ export const httpRoutes = [
   itemRevisionApiRoute,
   blueprintApiRoute,
   makeupApiRoute,
+  followUpApi,
   examReviewApiRoute,
   proposalsApiRoute,
   restoreApiRoute,
@@ -216,6 +218,7 @@ export const httpRoutes = [
   bankOrganizationCorrectPageRoute,
   bankOrganizationPageRoute,
   bankOrganizationStatusPageRoute,
+  followUpPage,
   bankReviewsPageRoute,
   bankEditPageRoute,
   bankDetailPageRoute,

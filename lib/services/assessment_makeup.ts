@@ -1,3 +1,5 @@
+import { restrictions } from "./post_exam_identity.ts";
+import { held } from "../post_exam.ts";
 import { and, eq, desc, inArray, notInArray, sql } from "drizzle-orm";
 import { db, type QflowDatabaseTransaction } from "../db.ts";
 import {
@@ -176,6 +178,7 @@ export function makeupExam(
         .where(eq(assessmentMakeups.assessmentId, assessmentId));
       return success({ kind: "view", view: { ...view, decisions: next } });
     }
+    const rules = await restrictions(tx, ctx.tenantId);
     const { bank, scope } = activeBankRevisions(tx, ctx.tenantId);
     const targets = assessBlueprintCoverage(current.blueprint, current.slots).targets;
     const prior = exam.metadata.blueprintConfirmations;
@@ -206,7 +209,11 @@ export function makeupExam(
       );
       const signature = confirmationSignature(assessmentId, target);
       const items = page
-        .map((r) => ({ ...revision(r, r.id, ids), verified: confirmations[r.id] === signature }))
+        .map((r) => ({
+          ...revision(r, r.id, ids),
+          ...(rules.some((t) => held(t, r.itemId, r.revision)) ? { held: true } : {}),
+          verified: confirmations[r.id] === signature,
+        }))
         .filter((c) => !blocked.some((row) => sameQuestion(row, c)))
         .sort((a, b) => Number(b.verified) - Number(a.verified));
       return success({ kind: "bank", items, more: rows.length > size });
@@ -236,6 +243,7 @@ export function makeupExam(
         return invalid(change.id);
       const candidate = revision(row, row.id, ids);
       if (
+        rules.some((t) => held(t, candidate.itemId, candidate.revision)) ||
         candidate.questionType !== target.questionType ||
         blocked.some((r) => sameQuestion(r, candidate))
       )

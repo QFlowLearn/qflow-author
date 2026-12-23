@@ -667,5 +667,7 @@
   "list.actions.publish.notFound": "Bedömningen är inte längre tillgänglig. Gå tillbaka till Bedömningar och välj en befintlig bedömning.",
   "list.actions.publish.connectionFailed": "QFlow kunde inte ansluta för att publicera bedömningen. Kontrollera anslutningen och försök igen.",
   "assessments.faculty.signed": "Godkänt av lärarna",
-  "assessments.faculty.required": "Lärargodkännande krävs före publicering"
+  "assessments.faculty.required": "Lärargodkännande krävs före publicering",
+  "assessments.follow.open": "Granska resultat från Deliver",
+  "assessments.follow.hold": "Åtgärda spärrade frågor före publicering"
 }

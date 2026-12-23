@@ -75,6 +75,7 @@ export type ReviewHistory = {
   names: Record<string, string>;
 };
 export type ExamReviewView = {
+  held?: number[];
   user: string;
   members: Record<string, string>;
   current: ReviewForm;

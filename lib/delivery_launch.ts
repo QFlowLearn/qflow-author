@@ -200,3 +200,28 @@ export async function fetchDeliveryAssessmentStatus(
   if (!status) throw new DeliveryLaunchConfigurationError("Delivery status response is invalid.");
   return status;
 }
+
+export async function fetchReviewEvidence(
+  ctx: { tenantId: string; userId: string },
+  selection?: { assignment: string; publish: string },
+): Promise<unknown> {
+  const body = JSON.stringify({
+    scope: "review-evidence-v1",
+    qflowTenantId: ctx.tenantId,
+    actorId: ctx.userId,
+    assignment: selection?.assignment,
+    publish: selection?.publish,
+  });
+  const response = await fetch(getDeliveryStateUrl(), {
+    method: "POST",
+    headers: {
+      "content-type": "application/json",
+      "x-harbor-qflow-signature": await signDeliveryValue(body, getDeliveryLaunchSigningSecret()),
+    },
+    body,
+    redirect: "manual",
+    signal: AbortSignal.timeout(10000),
+  });
+  if (!response.ok) throw new DeliveryLaunchConfigurationError("Review evidence unavailable");
+  return response.json();
+}

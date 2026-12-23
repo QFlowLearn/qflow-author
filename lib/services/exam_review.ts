@@ -1,3 +1,4 @@
+import { examCanonical, blockedPlacements } from "./post_exam_identity.ts";
 import { parseAssessmentPartOptions } from "../assessment_arrangement.ts";
 import { and, eq, inArray, desc, arrayContains, sql } from "drizzle-orm";
 import { db, type DbReadConnection } from "../db.ts";
@@ -35,12 +36,6 @@ import { parseValidPersistedDraft } from "../persisted_draft.ts";
 import { revisionPoints } from "./blueprint_bank.ts";
 import { sha256Hex } from "../sha256.ts";
 import { canonicalJsonStringify, projectJsonPersistenceObject } from "../canonical_json.ts";
-import {
-  buildValidatedQti3Assessment,
-  toAssessmentExportSelectionDocument,
-} from "../export/assessment.ts";
-import { loadAssessmentItemExports } from "../export/assessment_loader.ts";
-import { createAssessmentCanonicalRevisionId } from "../export/assessment_export_preflight.ts";
 import { readAssessmentPublicationReview } from "./assessment_publication_status.ts";
 import type { ObjectReader } from "../storage_contract.ts";
 
@@ -180,17 +175,7 @@ export async function captureReview(
       });
     }
   }
-  const exports = await loadAssessmentItemExports(
-    database,
-    ctx,
-    toAssessmentExportSelectionDocument(exam),
-  );
-  const test = await buildValidatedQti3Assessment(exports.document);
-  const canonical = await createAssessmentCanonicalRevisionId({
-    assessmentId: exam.id,
-    assessmentXml: test.xml,
-    itemsXml: exports.itemsXml,
-  });
+  const canonical = await examCanonical(database, ctx, exam);
   const fingerprint = await digest({
     canonical,
     blueprint,
@@ -299,6 +284,8 @@ export async function examReview(
       threads: [],
       names: {},
     };
+    const blocked = await blockedPlacements(tx, ctx, exam);
+    if (command.action === "sign" && blocked.length) return 409;
     const current = await captureReview(tx, ctx, exam);
     if (command.action !== "inspect") {
       if (
@@ -318,7 +305,13 @@ export async function examReview(
       else
         await tx.insert(examReviews).values({ ...data, assessmentId: id, tenantId: ctx.tenantId });
     }
-    return { exam, members, current, history: history.rounds.length ? history : null };
+    return {
+      exam,
+      members,
+      current,
+      held: blocked.map((b) => b.position),
+      history: history.rounds.length ? history : null,
+    };
   });
   if (typeof result === "number") return { status: result };
   const { exam, ...view } = result;
