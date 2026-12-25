@@ -1,3 +1,4 @@
+import { assertPilotSelection } from "./pilot_inventory.ts";
 import {
   authorizeBankIntakeInTransaction,
   canStartBankIntake,
@@ -171,6 +172,8 @@ export async function commitMigrationRun(
         opts.approvedItemIds,
         opts.approval,
       );
+      if (currentRun.destination._tag === "WorkspaceBank")
+        await assertPilotSelection(tx, ctx.tenantId, currentRun.batchId, [...currentApprovedIds]);
       const currentAssetRows = await tx
         .select()
         .from(migrationAssets)

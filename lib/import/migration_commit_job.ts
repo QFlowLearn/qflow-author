@@ -1,3 +1,4 @@
+import { assertPilotSelection } from "./pilot_inventory.ts";
 import { and, eq, inArray, sql } from "drizzle-orm";
 import { db, type QflowDatabase, type QflowDatabaseTransaction } from "../db.ts";
 import {
@@ -85,6 +86,7 @@ export async function enqueueMigrationCommit(
         .set({ state: "queued", updatedAt: new Date() })
         .where(eq(migrationCommitJobs.id, runId));
     } else {
+      await assertPilotSelection(tx, ctx.tenantId, run.batchId, approvedIds);
       const [batch] = await tx
         .select({ purpose: migrationBatches.purpose })
         .from(migrationBatches)

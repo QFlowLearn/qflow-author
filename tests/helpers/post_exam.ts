@@ -6,7 +6,11 @@ import {
   assessmentPlacements,
 } from "../../lib/db/schema.ts";
 import { getAssessment } from "../../lib/services/assessment_records.ts";
-import { buildDeliveryPublishRequest } from "../../lib/delivery_publish.ts";
+import {
+  type DeliveryPublishRequest,
+  type DeliveryPublishResponse,
+  buildDeliveryPublishRequest,
+} from "../../lib/delivery_publish.ts";
 import { preserveUses } from "../../lib/services/post_exam_identity.ts";
 import { buildAssessmentPackage } from "../../lib/export/assessment_package.ts";
 import { createMaterializedAssessmentExport } from "../../lib/export/authorized_assessment_export_service.ts";
@@ -27,6 +31,13 @@ import { testAssessmentBlueprint } from "../assessment_blueprint_fixture.ts";
 import { createAssessmentDraft, deleteAssessment } from "../assessment_fixture.ts";
 import { addEnrichmentQuestions } from "./enrichment_workspace.ts";
 
+type BankSample = {
+  ids: string[];
+  handoff?: (
+    request: DeliveryPublishRequest,
+    bytes: Uint8Array,
+  ) => Promise<DeliveryPublishResponse>;
+};
 type Setup = (exam: NonNullable<Awaited<ReturnType<typeof getAssessment>>>) => Promise<void>;
 export async function withPublishedExam(
   ctx: RequestContext,
@@ -34,14 +45,17 @@ export async function withPublishedExam(
   run: (fixture: Awaited<ReturnType<typeof publish>>) => Promise<void>,
   before?: Setup,
   maxima?: Record<number, number>,
+  sample?: BankSample,
 ) {
   const exam = await createAssessmentDraft(ctx, {
     title: "Systems II",
     targetCount: count,
-    blueprint: testAssessmentBlueprint([{ id: "systems", questionType: "single_select", count }]),
+    blueprint: sample
+      ? undefined
+      : testAssessmentBlueprint([{ id: "systems", questionType: "single_select", count }]),
   });
   try {
-    await run(await publish(ctx, exam.id, count, before, maxima));
+    await run(await publish(ctx, exam.id, count, before, maxima, sample));
   } finally {
     await db
       .delete(assessmentDeliveryPublishAttempts)
@@ -58,16 +72,19 @@ async function publish(
   count: number,
   before?: Setup,
   maxima?: Record<number, number>,
+  sample?: BankSample,
 ) {
   const partId = (await getAssessment(ctx, id))?.parts[0].id;
   if (!partId) throw Error("Missing part");
-  const questions = await addEnrichmentQuestions(ctx, count, db, { distinctContent: true, maxima });
+  const questions =
+    sample?.ids ??
+    (await addEnrichmentQuestions(ctx, count, db, { distinctContent: true, maxima }));
   const rows = questions.map((questionId, n) => ({
     id: crypto.randomUUID(),
     questionId,
     assessmentPartId: partId,
     position: n + 1,
-    blueprintTargetId: "systems",
+    blueprintTargetId: sample ? null : "systems",
     pinnedRevision: 1,
   }));
   await db.insert(assessmentPlacements).values(rows);
@@ -114,12 +131,27 @@ async function publish(
   await preserveUses(ctx, exam, receipt.receiptId);
   const claim = await claimDeliveryPublishAttempt(ctx, id, attemptId);
   if (claim._tag !== "Claimed") throw Error("Missing attempt");
-  const version = { assessmentId: "deliver-test", assessmentVersionId: crypto.randomUUID() };
+  const response: DeliveryPublishResponse = sample?.handoff
+    ? await sample.handoff(request, built.artifact.bytes)
+    : {
+        publishId,
+        status: "published",
+        version: {
+          assessmentId: "deliver-test",
+          assessmentVersionId: crypto.randomUUID(),
+          sourcePackageSha256: receipt.package.sha256,
+        },
+      };
+  if (
+    response.version.sourcePackageSha256 &&
+    response.version.sourcePackageSha256 !== receipt.package.sha256
+  )
+    throw Error("Deliver package mismatch");
   await completeDeliveryPublishAttempt(ctx, {
     assessmentId: id,
     attemptId,
     leaseToken: claim.attempt.leaseToken,
-    response: { publishId, status: "published", version },
+    response,
   });
   const source: Source = {
     title: "Systems II · Spring",
@@ -128,7 +160,7 @@ async function publish(
     digest: receipt.package.sha256,
     minimum: 5,
     assessment: id,
-    version: version.assessmentVersionId,
+    version: response.version.assessmentVersionId,
     publish: publishId,
   };
   const stat = {

@@ -164,6 +164,7 @@ export async function updateMigrationItems(
   itemIds: string[],
   action: ConversionItemAction,
   expectedVersions: Readonly<Record<string, ConversionItemVersion>>,
+  afterReview?: (tx: MigrationTransaction) => Promise<void>,
 ): Promise<void> {
   const uniqueIds = [...new Set(itemIds.filter(Boolean))];
   if (!uniqueIds.length) throw new Error("Select at least one item.");
@@ -210,6 +211,14 @@ export async function updateMigrationItems(
       .where(eq(migrationCommitJobs.id, runId))
       .limit(1);
     if (commit) throw new Error("This selection is frozen for background import.");
+    if (run[0].destination === "WorkspaceBank") {
+      const [pilot] = await tx.execute(
+        sql`select p.signed_at,p.withdrawn_at from migration_pilots p join migration_runs r on r.batch_id=p.batch_id where r.id=${runId} and r.tenant_id=${ctx.tenantId}`,
+      );
+      if (pilot?.signed_at || pilot?.withdrawn_at) throw new Error("This course pilot is closed.");
+      if (pilot && action.kind === "reject" && !action.reviewNote?.trim())
+        throw new Error("Record a reason for deferral or exclusion in the course pilot.");
+    }
     if (run[0].status !== "analyzed") {
       throw new Error("Only analyzed conversions can be reviewed or edited.");
     }
@@ -484,6 +493,7 @@ export async function updateMigrationItems(
                 : undefined,
       },
     });
+    await afterReview?.(tx);
   });
 }
 

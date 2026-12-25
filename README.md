@@ -8,6 +8,8 @@ Use Author independently or connect it to
 [QTI library](https://github.com/LongsightGroup/qti3) provides the reusable standards
 implementation.
 
+See the [course migration guide](docs/course-migration-pilot.md) to reconcile a trial import, verify a practice exam in Deliver and withdraw an unused pilot.
+
 ## Run locally
 
 Use Node 26.13.1 and pnpm 12.21.0. Install PostgreSQL 17, mkcert, and xmllint. For native HTTPS,

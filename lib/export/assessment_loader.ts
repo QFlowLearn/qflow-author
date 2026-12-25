@@ -9,7 +9,16 @@ import { assessmentQuestionPlacements } from "../assessment_content.ts";
 import { loadOrganizationTransfers } from "../services/question_organization_transfer.ts";
 import type { OrganizationByItem } from "../organization_transfer.ts";
 import { and, eq, inArray, or } from "drizzle-orm";
-import { inspectQtiBinaryChoice } from "@longsightgroup/qti3-core";
+import {
+  QflowQti3WriterExportError,
+  exportQti3AssessmentItemXml,
+} from "../types/qti3_authoring.ts";
+import { parsePersistedDraft } from "../persisted_draft.ts";
+import {
+  inspectQtiBinaryChoice,
+  parseQtiXml,
+  scoreQtiItemServerSide,
+} from "@longsightgroup/qti3-core";
 
 import type { DbReadConnection } from "../db.ts";
 import { questionRevisions, questions } from "../db/schema.ts";
@@ -73,6 +82,9 @@ export async function loadAssessmentItemExports(
   );
   const selection = normalizePlacementRevisionSelectors(references);
   const rows = await loadAssessmentItemRevisionRows(connection, auth.tenantId, selection);
+  const mixedPoints =
+    !selectionDocument.adaptivePlan &&
+    rows.some((row) => typeof row.body.maximumScore === "number");
   const rowsByItemId = new Map<string, AssessmentItemRevisionRow[]>();
   for (const row of rows) {
     const itemRows = rowsByItemId.get(row.itemId) ?? [];
@@ -132,7 +144,13 @@ export async function loadAssessmentItemExports(
         // Only the approval for this exact form can supply an executable standard.
         const source = row.qtiXml.replace(/<!--qflow-standard:[\s\S]*?-->/g, "");
         if (source !== row.qtiXml) programWarnings.add("qflow.export.unapproved_standard");
-        const xml = group ? embed(source, group, index, resourceId) : source;
+        const xml = group
+          ? embed(source, group, index, resourceId)
+          : mixedPoints
+            ? explicitBinaryMaximum(row, source)
+            : source;
+        if (!group && xml !== source)
+          programWarnings.add("qflow.export.explicit_one_point_maximum." + resourceId);
         if (omittedRevisionIds.includes(row.revisionId)) omittedOrganizationItemIds.add(resourceId);
         const existingXml = itemsXml[resourceId];
         if (existingXml !== undefined && existingXml !== xml) {
@@ -294,4 +312,50 @@ function findSelectedRevision(
 
 export function assessmentItemResourceId(itemId: string, revision: number): string {
   return toPackageIdentifier(`item-${itemId}-r${revision}`, "item");
+}
+
+/** Deliver totals declared maxima. Only rewrite exact writer output with proven 0/1 scoring.
+ * Preserve custom programs, media rewrites and noncanonical source XML byte for byte. */
+function explicitBinaryMaximum(row: AssessmentItemRevisionRow, source: string) {
+  try {
+    return verifiedBinaryMaximum(row, source);
+  } catch (error) {
+    if (error instanceof QflowQti3WriterExportError) return source;
+    throw error;
+  }
+}
+function verifiedBinaryMaximum(row: AssessmentItemRevisionRow, source: string) {
+  if (
+    row.body.type !== "single_select" ||
+    row.body.maximumScore !== undefined ||
+    row.body.preserveSourceXml ||
+    row.body.customResponseProcessingXml ||
+    row.body.responseMode === "custom" ||
+    !inspectQtiBinaryChoice(source).ok
+  )
+    return source;
+  const parsed = parseQtiXml(source);
+  if (!parsed.ok || !parsed.document) return source;
+  const identifier = parsed.document.item.identifier;
+  const saved = parsePersistedDraft(row.body, "single_select");
+  // The importer may synthesize an empty body paragraph for prompt-only sources.
+  const draft = [saved, { ...saved, bodyHtml: "" }].find(
+    (candidate) =>
+      exportQti3AssessmentItemXml("single_select", candidate, { identifier }) === source,
+  );
+  if (!draft) return source;
+  const weighted = exportQti3AssessmentItemXml(
+    "single_select",
+    { ...draft, maximumScore: 1 },
+    { identifier },
+  );
+  const choice = parsed.document.item.interactions[0];
+  if (choice.type !== "choice" || !choice.responseIdentifier) return source;
+  for (const value of [null, ...choice.choices.map((c) => c.identifier)]) {
+    const trustedResponses = { [choice.responseIdentifier]: value };
+    const before = scoreQtiItemServerSide({ itemXml: source, trustedResponses });
+    const after = scoreQtiItemServerSide({ itemXml: weighted, trustedResponses });
+    if (!before.ok || !after.ok || before.score !== after.score) return source;
+  }
+  return weighted;
 }

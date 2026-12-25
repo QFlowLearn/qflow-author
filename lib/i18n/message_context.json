@@ -20843,5 +20843,230 @@
     "screen": "Passing standard",
     "meaning": "Explain the adopted score, any rounding and any departure from the recommendation.",
     "interpolation": "none"
+  },
+  "imports.pilot.start": {
+    "screen": "Course migration pilot",
+    "meaning": "Start a course pilot",
+    "interpolation": "none"
+  },
+  "imports.pilot.course": {
+    "screen": "Course migration pilot",
+    "meaning": "Course code",
+    "interpolation": "none"
+  },
+  "imports.pilot.categories": {
+    "screen": "Course migration pilot",
+    "meaning": "Source categories and bank tags",
+    "interpolation": "none"
+  },
+  "imports.pilot.framework": {
+    "screen": "Course migration pilot",
+    "meaning": "Source and target framework editions",
+    "interpolation": "none"
+  },
+  "imports.pilot.steward": {
+    "screen": "Course migration pilot",
+    "meaning": "Course steward",
+    "interpolation": "none"
+  },
+  "imports.pilot.manifest": {
+    "screen": "Course migration pilot",
+    "meaning": "Download reconciliation (JSON)",
+    "interpolation": "none"
+  },
+  "imports.pilot.withdraw": {
+    "screen": "Course migration pilot",
+    "meaning": "Withdraw unused pilot",
+    "interpolation": "none"
+  },
+  "imports.pilot.withdrawn": {
+    "screen": "Course migration pilot",
+    "meaning": "Withdrawn",
+    "interpolation": "none"
+  },
+  "imports.pilot.signed": {
+    "screen": "Course migration pilot",
+    "meaning": "Practice verified",
+    "interpolation": "none"
+  },
+  "imports.pilot.ready": {
+    "screen": "Course migration pilot",
+    "meaning": "Ready as supplied",
+    "interpolation": "none"
+  },
+  "imports.pilot.converted": {
+    "screen": "Course migration pilot",
+    "meaning": "Converted with changes",
+    "interpolation": "none"
+  },
+  "imports.pilot.decision": {
+    "screen": "Course migration pilot",
+    "meaning": "Faculty decision",
+    "interpolation": "none"
+  },
+  "imports.pilot.duplicates": {
+    "screen": "Course migration pilot",
+    "meaning": "Possible duplicates",
+    "interpolation": "none"
+  },
+  "imports.pilot.created": {
+    "screen": "Course migration pilot",
+    "meaning": "Created",
+    "interpolation": "none"
+  },
+  "imports.pilot.reused": {
+    "screen": "Course migration pilot",
+    "meaning": "Reused",
+    "interpolation": "none"
+  },
+  "imports.pilot.outstanding": {
+    "screen": "Course migration pilot",
+    "meaning": "Outstanding",
+    "interpolation": "none"
+  },
+  "imports.pilot.unchanged": {
+    "screen": "Course migration pilot",
+    "meaning": "Unchanged",
+    "interpolation": "none"
+  },
+  "imports.pilot.changed": {
+    "screen": "Course migration pilot",
+    "meaning": "Changed",
+    "interpolation": "none"
+  },
+  "imports.pilot.new": {
+    "screen": "Course migration pilot",
+    "meaning": "New",
+    "interpolation": "none"
+  },
+  "imports.pilot.all": {
+    "screen": "Course migration pilot",
+    "meaning": "All sources",
+    "interpolation": "none"
+  },
+  "imports.pilot.review": {
+    "screen": "Course migration pilot",
+    "meaning": "Review source and conversion",
+    "interpolation": "none"
+  },
+  "imports.pilot.local": {
+    "screen": "Course migration pilot",
+    "meaning": "Edited in the bank",
+    "interpolation": "none"
+  },
+  "imports.pilot.copy": {
+    "screen": "Course migration pilot",
+    "meaning": "Accept as a separate copy",
+    "interpolation": "none"
+  },
+  "imports.pilot.reuse": {
+    "screen": "Course migration pilot",
+    "meaning": "Use existing revision",
+    "interpolation": "none"
+  },
+  "imports.pilot.defer": {
+    "screen": "Course migration pilot",
+    "meaning": "Defer for later review",
+    "interpolation": "none"
+  },
+  "imports.pilot.exclude": {
+    "screen": "Course migration pilot",
+    "meaning": "Exclude from this pilot",
+    "interpolation": "none"
+  },
+  "imports.pilot.reason": {
+    "screen": "Course migration pilot",
+    "meaning": "Reason",
+    "interpolation": "none"
+  },
+  "imports.pilot.save": {
+    "screen": "Course migration pilot",
+    "meaning": "Record decision",
+    "interpolation": "none"
+  },
+  "imports.pilot.previous": {
+    "screen": "Course migration pilot",
+    "meaning": "Previous",
+    "interpolation": "none"
+  },
+  "imports.pilot.next": {
+    "screen": "Course migration pilot",
+    "meaning": "Next",
+    "interpolation": "none"
+  },
+  "imports.pilot.sign": {
+    "screen": "Course migration pilot",
+    "meaning": "Verify Deliver practice exam",
+    "interpolation": "none"
+  },
+  "imports.pilot.publish": {
+    "screen": "Course migration pilot",
+    "meaning": "Publish a practice exam to Deliver using only revisions from this pilot.",
+    "interpolation": "none"
+  },
+  "imports.pilot.reference": {
+    "screen": "Course migration pilot",
+    "meaning": "Practice attempt references",
+    "interpolation": "none"
+  },
+  "imports.pilot.maximum": {
+    "screen": "Course migration pilot",
+    "meaning": "Expected full score",
+    "interpolation": "none"
+  },
+  "imports.pilot.correct": {
+    "screen": "Course migration pilot",
+    "meaning": "Observed with all correct",
+    "interpolation": "none"
+  },
+  "imports.pilot.incorrect": {
+    "screen": "Course migration pilot",
+    "meaning": "Observed with all incorrect",
+    "interpolation": "none"
+  },
+  "imports.pilot.partial": {
+    "screen": "Course migration pilot",
+    "meaning": "Expected partial credit if applicable",
+    "interpolation": "none"
+  },
+  "imports.pilot.observed": {
+    "screen": "Course migration pilot",
+    "meaning": "Observed partial credit",
+    "interpolation": "none"
+  },
+  "imports.pilot.practice": {
+    "screen": "Course migration pilot",
+    "meaning": "I tried correct and incorrect responses in practice mode.",
+    "interpolation": "none"
+  },
+  "imports.pilot.media": {
+    "screen": "Course migration pilot",
+    "meaning": "Media and accessibility match the source.",
+    "interpolation": "none"
+  },
+  "imports.pilot.exhibits": {
+    "screen": "Course migration pilot",
+    "meaning": "I checked all linked exhibits.",
+    "interpolation": "none"
+  },
+  "imports.pilot.privacy": {
+    "screen": "Course migration pilot",
+    "meaning": "Students could not see keys or restricted explanations.",
+    "interpolation": "none"
+  },
+  "imports.pilot.error": {
+    "screen": "Course migration pilot",
+    "meaning": "Pilot change declined. Check the selection, review status and practice scores.",
+    "interpolation": "none"
+  },
+  "imports.pilot.displayed": {
+    "screen": "Course migration pilot",
+    "meaning": "Maximum shown in Deliver",
+    "interpolation": "none"
+  },
+  "imports.pilot.template": {
+    "screen": "Course migration pilot",
+    "meaning": "Reuse a verified course mapping",
+    "interpolation": "none"
   }
 }

@@ -1,5 +1,8 @@
 import { defineHttpRoute, type HttpHandler } from "../../route.ts";
 
+import { CoursePilot } from "../../../../components/imports/course_pilot.tsx";
+import { pilotWorkspace, type PilotWorkspace } from "../../../import/pilot_inventory.ts";
+import { pilotAction } from "../../../import/pilot_actions.ts";
 import Button from "../../../../components/ui/Button.tsx";
 import Select from "../../../../components/ui/Select.tsx";
 import { safeErrorSummary } from "../../../error_summary.ts";
@@ -18,6 +21,8 @@ import { requireAuthContext } from "../../../tenants.ts";
 import type { I18n } from "../../../i18n/messages.ts";
 
 type Data = {
+  pilot?: PilotWorkspace | null;
+  url?: URL;
   batch: MigrationBatchRecord;
   members: MemberRecord[];
   error: BatchFeedback | null;
@@ -31,13 +36,53 @@ export function parseBatchFeedback(raw: string | null): BatchFeedback | null {
   return raw === "reviewer_assignment_failed" ? raw : null;
 }
 
+/** Emit the full ledger without allocating a second batch-sized JSON string. */
+export function manifestResponse<
+  T extends Pick<
+    Extract<PilotWorkspace, { stage: "review" }>,
+    "batch" | "records" | "totals" | "exceptions"
+  >,
+>(view: T) {
+  const { records, ...header } = view;
+  const encoder = new TextEncoder();
+  let offset = 0;
+  const body = new ReadableStream<Uint8Array>({
+    start(controller) {
+      controller.enqueue(encoder.encode(JSON.stringify(header).slice(0, -1) + ',"records":['));
+    },
+    pull(controller) {
+      const chunk = records.slice(offset, offset + 250);
+      if (!chunk.length) {
+        controller.enqueue(encoder.encode("]}"));
+        controller.close();
+        return;
+      }
+      controller.enqueue(encoder.encode((offset ? "," : "") + JSON.stringify(chunk).slice(1, -1)));
+      offset += chunk.length;
+    },
+  });
+  return new Response(body, {
+    headers: {
+      "content-type": "application/json; charset=utf-8",
+      "content-disposition": 'attachment; filename="course-' + view.batch + '.json"',
+      "cache-control": "private, no-store",
+    },
+  });
+}
 const methods = {
   async GET(ctx) {
     const auth = requireAuthContext(ctx.state);
     const batch = await getMigrationBatch(auth, ctx.params.id);
     if (!batch) return new Response(ctx.state.i18n.t("imports.batch.notFound"), { status: 404 });
+    const pilot = await pilotWorkspace(auth, batch);
+    if (ctx.url.searchParams.has("manifest")) {
+      if (pilot?.stage !== "review") return new Response(null, { status: 404 });
+      return manifestResponse(pilot);
+    }
     return ctx.render(
       <MigrationBatchPage
+        pilot={pilot}
+        url={ctx.url}
         batch={batch}
         members={await listMembers(auth.tenantId)}
         error={parseBatchFeedback(ctx.url.searchParams.get("error"))}
@@ -51,6 +96,24 @@ const methods = {
     if (denied) return denied;
 
     const form = await ctx.req.formData();
+    if (String(form.get("action")).startsWith("pilot-")) {
+      try {
+        await pilotAction(auth, ctx.params.id, form);
+        const params = new URLSearchParams();
+        if (form.get("action") === "pilot-decide") params.set("ledger", "1");
+        for (const key of ["ledger", "cause"])
+          if (ctx.url.searchParams.has(key)) params.set(key, ctx.url.searchParams.get(key) ?? "");
+        return new Response(null, {
+          status: 303,
+          headers: { location: ctx.url.pathname + (params.size ? "?" + params + "#ledger" : "") },
+        });
+      } catch (cause) {
+        console.error(
+          JSON.stringify({ event: "pilot_action_failed", cause: safeErrorSummary(cause) }),
+        );
+        return new Response(ctx.state.i18n.t("imports.pilot.error"), { status: 400 });
+      }
+    }
     if (form.get("action") !== "assign-reviewer") {
       return new Response(ctx.state.i18n.t("imports.batch.invalidAction"), { status: 400 });
     }
@@ -87,7 +150,7 @@ export const importBatchPageRoute = defineHttpRoute("/imports/batches/:id", {
   HEAD: methods.GET,
 });
 
-export default function MigrationBatchPage({ batch, members, error, i18n }: Data) {
+export default function MigrationBatchPage({ batch, members, error, i18n, pilot, url }: Data) {
   const progress = batch.progress;
   return (
     <main class="max-w-6xl space-y-6" aria-labelledby="batch-title">
@@ -116,6 +179,7 @@ export default function MigrationBatchPage({ batch, members, error, i18n }: Data
           </div>
         </div>
       </header>
+      {pilot && url && <CoursePilot view={pilot} members={members} i18n={i18n} url={url} />}
 
       {error && (
         <div class="ds-alert ds-alert-error text-sm" role="alert">
@@ -184,7 +248,7 @@ export default function MigrationBatchPage({ batch, members, error, i18n }: Data
         </p>
         <form method="post" class="mt-4 flex flex-wrap items-end gap-3">
           <input type="hidden" name="action" value="assign-reviewer" />
-          <label class="grid min-w-64 gap-1 text-sm font-medium">
+          <label class="grid w-full min-w-0 grid-cols-1 gap-1 sm:max-w-md text-sm font-medium">
             {i18n.t("imports.batch.workspaceMember")}
             <Select name="reviewerId" required defaultValue={batch.assignedReviewerId ?? ""}>
               <option value="" disabled>
@@ -207,7 +271,7 @@ export default function MigrationBatchPage({ batch, members, error, i18n }: Data
         <h2 id="sources-heading" class="text-xl font-semibold">
           {i18n.t("imports.batch.sources")}
         </h2>
-        <div class="overflow-x-auto rounded-lg border border-base-300">
+        <div class="relative overflow-x-auto rounded-lg border border-base-300">
           <table class="w-full text-left text-sm">
             <thead class="bg-base-200 text-xs uppercase tracking-wide text-base-content/60">
               <tr>

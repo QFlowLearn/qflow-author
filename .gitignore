@@ -8,6 +8,7 @@ docs/*
 !docs/architecture-map.md
 !docs/authoring-text-assistance.md
 !docs/canvas-direct-publishing.md
+!docs/course-migration-pilot.md
 !docs/testing-harbor-delivery.md
 !docs/development.md
 !docs/configuration.md

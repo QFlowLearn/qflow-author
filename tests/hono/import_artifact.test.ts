@@ -54,6 +54,7 @@ it("artifact route preserves source bytes and Unicode download headers with tena
         }
         const response = await artifactImportRoute.handle(request(auth));
         expect(response.status).toBe(200);
+        expect(response.headers.get("cache-control")).toBe("private, no-store");
         expect(new Uint8Array(await response.arrayBuffer())).toEqual(bytes);
         expect(response.headers.get("content-type")).toBe("text/plain");
         expect(response.headers.get("content-length")).toBe(String(bytes.byteLength));

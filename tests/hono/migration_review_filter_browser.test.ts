@@ -12,7 +12,7 @@ import { createInitialUserSettings } from "../../lib/settings.ts";
 import { type LocalAppBrowser, openLocalAppBrowser } from "../../tools/local_app_browser.ts";
 import { withBankReviewImport } from "../helpers/bank_review_import.ts";
 
-it("bank import review filters with keyboard navigation, retains editor context and returns after rejection", async () => {
+it("bank review preserves keyboard filters and supports mobile pilot decisions, export and withdrawal", async () => {
   const databaseUrl = requireQaDatabaseUrl(process.env.DATABASE_URL);
   try {
     await withBankReviewImport(async (ctx, runId) => {
@@ -89,6 +89,31 @@ it("bank import review filters with keyboard navigation, retains editor context 
         await page.getByRole("link", { name: "All questions (121)", exact: true }).click();
         await page.waitForURL((url) => !url.searchParams.has("review"));
         expect(await page.locator('article[id^="item-"]').count()).toStrictEqual(50);
+        await page.getByRole("link", { name: "Batch progress" }).click();
+        await page.locator("summary").filter({ hasText: "Start a course pilot" }).click();
+        await page.getByLabel("Course code").fill("BIO 314");
+        await page.getByLabel("Source categories and bank tags").fill("Week 1 → Cells");
+        await page.getByLabel("Source and target framework editions").fill("2025 → 2026");
+        await page.getByLabel("Course steward").selectOption(ctx.userId);
+        await page.getByRole("button", { name: "Start a course pilot" }).click();
+        await page.getByRole("heading", { name: "BIO 314" }).waitFor();
+        await page.locator("#ledger summary").click();
+        const row = page.locator("#ledger li").first();
+        await row.getByLabel("Faculty decision").selectOption("defer");
+        await row.getByLabel("Reason").fill("Verify course ownership");
+        await row.getByRole("button", { name: "Record decision" }).click();
+        await row.getByText(/Verify course ownership/).waitFor();
+        expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(
+          390,
+        );
+        const [download] = await Promise.all([
+          page.waitForEvent("download"),
+          page.getByRole("link", { name: "Download reconciliation (JSON)" }).click(),
+        ]);
+        expect(await download.failure()).toBeNull();
+        await page.getByRole("button", { name: "Withdraw unused pilot" }).click();
+        await page.getByText(/^Withdrawn ·/).waitFor();
+        expect(await page.getByRole("button", { name: "Record decision" }).count()).toBe(0);
       } finally {
         await app?.close();
         await db.delete(authSessions).where(eq(authSessions.userId, ctx.userId));
