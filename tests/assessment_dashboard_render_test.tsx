@@ -46,10 +46,10 @@ testCase("assessment dashboard exposes one new-assessment entry point", () => {
     </>,
   );
 
-  expect(html).toContain("Authoring Dashboard");
-  expect(html).toContain("Bring your files");
+  expect(html).toContain("Assessments");
+  expect(html).toContain("Import");
   expect(html).toContain('href="/assessments/new"');
-  expect(html).toContain("New blank assessment");
+  expect(html).toContain("New assessment");
   if (html.includes('href="/demo/presidents"')) {
     expect.unreachable("Expected !html.includes('href=\"/demo/presidents\"')");
   }
@@ -104,6 +104,10 @@ testCase("assessment table renders localized catalogs across all supported local
   for (const [index, html] of outputs.entries()) {
     const locale = (["en-US", "en-GB", "es-ES", "es-419"] as const)[index];
     const i18n = createI18n(locale, catalogForLocale(locale));
+    expect(html).toContain('name="sort"');
+    expect(html).toContain('name="q"');
+    expect(html).not.toContain(i18n.t("list.readiness.title"));
+    expect(html).not.toContain(i18n.t("list.importGuide.title"));
     for (const header of headers) {
       const text = i18n.t(`list.table.headers.${header}`);
       expect(html).toContain(text);

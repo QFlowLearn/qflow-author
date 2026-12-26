@@ -554,6 +554,11 @@
     "meaning": "Parts sort",
     "interpolation": "none"
   },
+  "list.filters.sort": {
+    "screen": "Assessments",
+    "meaning": "Label for the assessment sort order",
+    "interpolation": "none"
+  },
   "list.filters.label": {
     "screen": "assessment list",
     "meaning": "Filter control",

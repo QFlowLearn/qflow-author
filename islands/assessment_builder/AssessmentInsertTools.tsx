@@ -50,7 +50,7 @@ export default function AssessmentInsertTools(
         label={i18n.t("items.standard.title")}
         expanded={false}
         onClick={() =>
-          window.open("/items/standard?exam=" + props.assessment.id, "_blank", "noopener")
+          window.location.assign("/items/standard?exam=" + encodeURIComponent(props.assessment.id))
         }
       >
         <svg
@@ -68,7 +68,7 @@ export default function AssessmentInsertTools(
         label={i18n.t("items.group.title")}
         expanded={false}
         onClick={() =>
-          window.open("/items/groups?exam=" + props.assessment.id, "_blank", "noopener")
+          window.location.assign("/items/groups?exam=" + encodeURIComponent(props.assessment.id))
         }
       >
         <svg
