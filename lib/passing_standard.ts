@@ -1,7 +1,12 @@
 import type { ReviewForm, ReviewSlot } from "./exam_review.ts";
 import { conflicts } from "./program_map.ts";
 
-export type Rule = { scope: string; unit: "percent" | "points"; value: string };
+export type Rule = {
+  followUp?: import("./follow_up.ts").Activity;
+  scope: string;
+  unit: "percent" | "points";
+  value: string;
+};
 export type Scope = { scope: string; label: string; members: number[] };
 export type Rating = {
   value: number | null;
@@ -41,6 +46,7 @@ export type Edition = Proposal & {
   rounds: Round[];
 };
 export type RecordBook = {
+  privateNote?: string;
   rounds: Round[];
   history: Edition[];
   proposal?: Proposal;
@@ -49,6 +55,7 @@ export type RecordBook = {
   withdrawals?: { at: string; reason: string; by: string }[];
 };
 export type StandardView = {
+  checks?: import("./follow_up.ts").CheckOption[];
   form: ReviewForm;
   user: string;
   faculty: Record<string, string>;

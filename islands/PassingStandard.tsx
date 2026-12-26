@@ -1,3 +1,4 @@
+import { Editor, Preview } from "./FollowUp.tsx";
 import { useRef, useState, useEffect } from "preact/hooks";
 import { I18nProvider } from "../lib/i18n/context.tsx";
 import { uiEvent } from "../lib/client/ui_event.ts";
@@ -36,6 +37,7 @@ function Workspace(props: Props) {
   const [view, set] = useState<StandardView>(),
     [busy, wait] = useState(false),
     [status, tell] = useState("loading");
+  const [privateNote, setPrivate] = useState("");
   const [rules, edit] = useState<Rule[]>([blank]),
     [reason, explain] = useState(""),
     [approver, assign] = useState(""),
@@ -67,6 +69,7 @@ function Workspace(props: Props) {
       const b = v.book,
         prior = b.proposal ?? b.copy ?? b.history.find((e) => e.edition === b.active);
       if (action === "read" || action === "withdraw") {
+        setPrivate(b.privateNote ?? "");
         edit(prior?.rules ?? [blank]);
         const r = b.rounds.at(-1) ?? b.history.at(-1)?.rounds.at(-1);
         if (r) {
@@ -395,6 +398,16 @@ function Workspace(props: Props) {
                         )}
                       </p>
                     ))}
+                  <p>
+                    {t("question")} {option?.members.map((x) => x + 1).join(", ")}
+                  </p>
+                  <Editor
+                    rules={rules}
+                    index={n}
+
+                    checks={view.checks ?? []}
+                    change={(followUp) => update(n, { followUp })}
+                  />
                   {n > 0 && (
                     <Button onClick={() => edit(rules.filter((x) => x !== r))}>
                       − {label(r.scope)}
@@ -403,6 +416,23 @@ function Workspace(props: Props) {
                 </section>
               );
             })}
+            <Preview rules={rules} form={form} />
+            {rules.some((r) => r.followUp) &&
+              (view.director || user === (p?.author ?? book.history.at(-1)?.author)) && (
+                <div>
+                  <label>
+                    {t("tasknote")}
+                    <textarea
+                      class="block w-full"
+                      value={privateNote}
+                      onInput={(e) => setPrivate(e.currentTarget.value)}
+                    />
+                  </label>
+                  <Button onClick={() => run("privateNote", { note: privateNote })}>
+                    {t("tasksave")}
+                  </Button>
+                </div>
+              )}
             <label class="block">
               {t("required")}
               <Select

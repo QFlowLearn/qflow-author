@@ -1,3 +1,5 @@
+import { availableChecks } from "./follow_up.ts";
+import { plans, activity } from "../follow_up.ts";
 import { standardRecord } from "./standard_bindings.ts";
 import { loadAssessmentItemExports } from "../export/assessment_loader.ts";
 import { toAssessmentExportSelectionDocument } from "../export/assessment.ts";
@@ -54,6 +56,11 @@ export async function publicationReview(ctx: RequestContext, exam: AssessmentRec
         .approvedStandard
     )
       return { status: "required", standard: true } as const;
+    if (plans(edition.rules).some((p) => p.activity.check)) {
+      const checks = await availableChecks(db, ctx, exam.id);
+      if (!plans(edition.rules).every((p) => activity(p.activity, edition.form, checks)))
+        return { status: "required", standard: true } as const;
+    }
   }
   const saved = await reviewRecord(db, ctx, exam.id);
   // A resumed upload may carry a different form than today's draft.

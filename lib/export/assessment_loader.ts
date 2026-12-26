@@ -197,6 +197,19 @@ export async function loadAssessmentItemExports(
     const resources = document.parts.flatMap((p) =>
       p.placements.flatMap((s) => ("itemId" in s ? [s.itemId] : [])),
     );
+    // Deliver needs declared maxima even when every question was written as
+    // an implicit one-point choice. Preserve the signed source for comparison.
+    if (!mixedPoints)
+      for (const row of rows) {
+        const id = assessmentItemResourceId(row.itemId, row.revision);
+        const xml = itemsXml[id];
+        if (!xml) continue;
+        const weighted = explicitBinaryMaximum(row, xml);
+        if (weighted !== xml) {
+          itemsXml[id] = weighted;
+          programWarnings.add("qflow.export.explicit_one_point_maximum." + id);
+        }
+      }
     const key = resources[0];
     const policy = marker(
       approved,
@@ -209,6 +222,8 @@ export async function loadAssessmentItemExports(
     if (!itemsXml[key].includes(policy))
       throw new AssessmentExportError("Cannot bind the passing standard to this item.");
     programWarnings.add("qflow.export.passing_standard_requires_deliver");
+    if (approved.rules.some((r) => r.followUp))
+      programWarnings.add("qflow.export.follow_up_requires_deliver." + approved.edition);
   } else if (book?.active || book?.proposal || book?.copy || book?.rounds.length)
     programWarnings.add("qflow.export.unapproved_standard");
   return {

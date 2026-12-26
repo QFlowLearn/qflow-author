@@ -20724,6 +20724,141 @@
     "meaning": "Use a saved fixed form with positive maxima and distinct question resources.",
     "interpolation": "none"
   },
+  "items.standard.task": {
+    "screen": "Passing standard",
+    "meaning": "Follow-up",
+    "interpolation": "none"
+  },
+  "items.standard.tasktitle": {
+    "screen": "Passing standard",
+    "meaning": "Student title",
+    "interpolation": "none"
+  },
+  "items.standard.taskwhy": {
+    "screen": "Passing standard",
+    "meaning": "Why this matters",
+    "interpolation": "none"
+  },
+  "items.standard.taskaction": {
+    "screen": "Passing standard",
+    "meaning": "What to do",
+    "interpolation": "none"
+  },
+  "items.standard.taskresource": {
+    "screen": "Passing standard",
+    "meaning": "HTTPS resource or course reference",
+    "interpolation": "none"
+  },
+  "items.standard.taskcontact": {
+    "screen": "Passing standard",
+    "meaning": "Who to contact",
+    "interpolation": "none"
+  },
+  "items.standard.taskverifier": {
+    "screen": "Passing standard",
+    "meaning": "Verifier role",
+    "interpolation": "none"
+  },
+  "items.standard.taskretry": {
+    "screen": "Passing standard",
+    "meaning": "If another attempt is needed",
+    "interpolation": "none"
+  },
+  "items.standard.taskdays": {
+    "screen": "Passing standard",
+    "meaning": "Days from release",
+    "interpolation": "none"
+  },
+  "items.standard.taskmode": {
+    "screen": "Passing standard",
+    "meaning": "Completion evidence",
+    "interpolation": "none"
+  },
+  "items.standard.taskobserved": {
+    "screen": "Passing standard",
+    "meaning": "Faculty observation",
+    "interpolation": "none"
+  },
+  "items.standard.tasklatest": {
+    "screen": "Passing standard",
+    "meaning": "Latest eligible released result",
+    "interpolation": "none"
+  },
+  "items.standard.taskcriteria": {
+    "screen": "Passing standard",
+    "meaning": "Faculty verification criteria",
+    "interpolation": "none"
+  },
+  "items.standard.taskexternal": {
+    "screen": "Passing standard",
+    "meaning": "Check accessibility, answer keys and shared material. External links cannot be inspected automatically.",
+    "interpolation": "none"
+  },
+  "items.standard.taskreview": {
+    "screen": "Passing standard",
+    "meaning": "Record the material review",
+    "interpolation": "none"
+  },
+  "items.standard.taskreuse": {
+    "screen": "Passing standard",
+    "meaning": "Reuse activity",
+    "interpolation": "none"
+  },
+  "items.standard.taskhandout": {
+    "screen": "Passing standard",
+    "meaning": "Download faculty handout",
+    "interpolation": "none"
+  },
+  "items.standard.taskone": {
+    "screen": "Passing standard",
+    "meaning": "One miss",
+    "interpolation": "none"
+  },
+  "items.standard.taskall": {
+    "screen": "Passing standard",
+    "meaning": "Multiple misses",
+    "interpolation": "none"
+  },
+  "items.standard.taskboundary": {
+    "screen": "Passing standard",
+    "meaning": "Exact boundary",
+    "interpolation": "none"
+  },
+  "items.standard.taskpending": {
+    "screen": "Passing standard",
+    "meaning": "Pending grading",
+    "interpolation": "none"
+  },
+  "items.standard.taskhide": {
+    "screen": "Passing standard",
+    "meaning": "Hide scores",
+    "interpolation": "none"
+  },
+  "items.standard.tasknone": {
+    "screen": "Passing standard",
+    "meaning": "No work assigned",
+    "interpolation": "none"
+  },
+  "items.standard.tasknote": {
+    "screen": "Passing standard",
+    "meaning": "Private staff note",
+    "interpolation": "none"
+  },
+  "items.standard.tasksave": {
+    "screen": "Passing standard",
+    "meaning": "Save note",
+    "interpolation": "none"
+  },
+  "items.standard.followUp": {
+    "screen": "Passing standard",
+    "meaning": "Complete the follow-up fields and check the resource and assessment for secure material.",
+    "interpolation": "none"
+  },
+  "items.standard.taskexport": {
+    "screen": "Export",
+    "meaning": "Downloaded exams omit follow-up assignment, verification and history. Get the faculty handout under Passing standard or publish to Deliver.",
+    "interpolation": "none"
+  },
   "items.standard.rule": {
     "screen": "Passing standard",
     "meaning": "Enter a positive minimum within the available points or 100%, up to six decimal places.",

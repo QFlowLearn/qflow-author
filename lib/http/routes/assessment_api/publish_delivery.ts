@@ -1,3 +1,6 @@
+import { db } from "../../../db.ts";
+import { standardRecord } from "../../../services/standard_bindings.ts";
+import { handoff } from "../../../follow_up.ts";
 import { preserveUses } from "../../../services/post_exam_identity.ts";
 import {
   publicationReview,
@@ -136,6 +139,24 @@ export const publishDeliveryApiRoute = defineHttpRoute("/api/assessments/:id/pub
         },
         409,
       );
+    const tag = receipt.packageDiagnosticCodes.find((d) =>
+      d.startsWith("qflow.export.follow_up_requires_deliver."),
+    );
+    const book = tag ? await standardRecord(db, auth.tenantId, assessment.id) : undefined;
+    const edition = book?.history.find(
+      (e) =>
+        e.edition === book.active && tag === "qflow.export.follow_up_requires_deliver." + e.edition,
+    );
+    const followUp = edition ? handoff(edition) : undefined;
+    if (tag && (!followUp || capability.followUp !== 1))
+      return json(
+        {
+          error: "follow_up_unsupported",
+          message:
+            "Verify the approved follow-up and update Deliver. A downloaded exam omits assignment, verification and history.",
+        },
+        409,
+      );
     const grouped = receipt.packageDiagnosticCodes.includes("qflow.export.shared_material_inline");
     if (grouped && capability.questionGroups !== 1)
       return json(
@@ -204,7 +225,9 @@ export const publishDeliveryApiRoute = defineHttpRoute("/api/assessments/:id/pub
       if (claim._tag === "NotFound") throw new Error("Prepared delivery publish was not found.");
 
       claimedAttempt = claim.attempt;
-      const result = await publishAssessmentToDelivery(claim.attempt.request);
+      const result = await publishAssessmentToDelivery(
+        followUp ? { ...claim.attempt.request, followUp } : claim.attempt.request,
+      );
       if ((standard || grouped) && result.version.sourcePackageSha256 !== receipt.package.sha256)
         throw Error(
           standard

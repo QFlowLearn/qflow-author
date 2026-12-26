@@ -276,6 +276,9 @@ export default function AssessmentExportPreflight({
 
           {readyPreflight.packageDiagnosticCodes.length > 0 && (
             <div class="space-y-3">
+              {readyPreflight.packageDiagnosticCodes.some((code) =>
+                code.includes("follow_up_requires_deliver"),
+              ) && <p>{i18n.t("items.standard.taskexport")}</p>}
               {readyPreflight.packageDiagnosticCodes.some((code) => code.includes("_standard")) && (
                 <a class="link" href={"/items/standard?exam=" + assessmentId}>
                   {i18n.t("assessments.standard.export")}

@@ -1,3 +1,5 @@
+import { activity, plans, overlap } from "../follow_up.ts";
+import { availableChecks, safeCopy } from "./follow_up.ts";
 import { db } from "../db.ts";
 import { passingStandards } from "../db/schema.ts";
 import type { RequestContext } from "../tenants.ts";
@@ -90,6 +92,7 @@ export async function standardWorkspace(ctx: RequestContext, command: unknown) {
         history: [],
         rounds: [],
       };
+      const checks = await availableChecks(tx, ctx, id);
       const round = book.rounds.at(-1),
         proposal = book.proposal;
       const owner = proposal?.author ?? round?.chair;
@@ -106,6 +109,14 @@ export async function standardWorkspace(ctx: RequestContext, command: unknown) {
         } else {
           check(eligible(form), "fixed");
           switch (c.action) {
+            case "privateNote": {
+              check(
+                director || user === (proposal?.author ?? book.history.at(-1)?.author),
+                "denied",
+              );
+              book.privateNote = text(c.note);
+              break;
+            }
             case "round": {
               check(chair, "denied");
               check(form.slots.every(binary), "binary");
@@ -216,8 +227,17 @@ export async function standardWorkspace(ctx: RequestContext, command: unknown) {
                     Number(r.value) <= (r.unit === "percent" ? 100 : maximum(form, target)),
                   "rule",
                 );
-                return { scope: r.scope, unit: r.unit, value: r.value };
+                const followUp =
+                  r.followUp === undefined ? undefined : activity(r.followUp, form, checks);
+                check(followUp !== null, "followUp");
+                return {
+                  ...(followUp ? { followUp } : {}),
+                  scope: r.scope,
+                  unit: r.unit,
+                  value: r.value,
+                };
               });
+              check(await safeCopy(tx, ctx, id, valid, checks), "followUp");
               check(!round || round.closed || round.signature !== signature, "incomplete");
               if (c.panel === true)
                 check(
@@ -249,6 +269,10 @@ export async function standardWorkspace(ctx: RequestContext, command: unknown) {
                 "separate",
               );
               check(proposal.signature === signature && proposal.at === c.proposedAt, "stale");
+              check(
+                plans(proposal.rules).every((p) => activity(p.activity, form, checks)),
+                "followUp",
+              );
               if (proposal.panel)
                 check(round?.closed && round.judges.every((j) => names[j]), "incomplete");
               const edition = crypto.randomUUID();
@@ -280,11 +304,19 @@ export async function standardWorkspace(ctx: RequestContext, command: unknown) {
       return {
         user,
         director,
+        checks: checks.map(({ form: target, ...info }) => ({
+          ...info,
+          conflicts: overlap(form, target),
+        })),
         faculty: names,
         form,
         signature,
         book: {
           ...book,
+          privateNote:
+            director || user === (book.proposal?.author ?? book.history.at(-1)?.author)
+              ? book.privateNote
+              : undefined,
           rounds: book.rounds.map((r) => visible(r, user, director, book.proposal?.approver)),
           history: book.history.map((e) => ({
             ...e,

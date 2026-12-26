@@ -1,3 +1,4 @@
+import { Preview } from "./FollowUp.tsx";
 import { useI18n } from "../lib/i18n/context.tsx";
 import {
   type Edition,
@@ -84,6 +85,12 @@ export function Wording({ proposal: p }: { proposal: Proposal }) {
         );
       })}
       <p>{p.reason}</p>
+      <Preview
+        rules={p.rules}
+        form={p.form}
+        edition={"edition" in p ? String(p.edition) : undefined}
+        staff
+      />
     </div>
   );
 }
