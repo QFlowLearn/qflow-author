@@ -223,7 +223,7 @@ export default function AssessmentsIndex({
           <div class="mt-6 h-2 overflow-hidden rounded-full bg-base-200">
             <div
               class="h-full rounded-full bg-success"
-              style={{ width: `${Math.max(readyPercent, totalQuestions > 0 ? 3 : 0)}%` }}
+              style={{ width: `${readyPercent}%` }}
             />
           </div>
           <div class="mt-5 grid grid-cols-3 gap-3 text-sm">
