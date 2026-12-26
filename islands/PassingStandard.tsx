@@ -423,7 +423,7 @@ function Workspace(props: Props) {
                   <label>
                     {t("tasknote")}
                     <textarea
-                      class="block w-full"
+                      class="ds-textarea block w-full"
                       value={privateNote}
                       onInput={(e) => setPrivate(e.currentTarget.value)}
                     />

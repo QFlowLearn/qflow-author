@@ -4,6 +4,7 @@ import { type Activity, type CheckOption, plans } from "../lib/follow_up.ts";
 import type { ReviewForm } from "../lib/exam_review.ts";
 import { scopes, boundary, maximum, type Rule } from "../lib/passing_standard.ts";
 import { useLabels } from "./StandardRecord.tsx";
+import Input from "../components/ui/Input.tsx";
 import Button from "../components/ui/Button.tsx";
 
 const blank: Activity = {
@@ -37,20 +38,34 @@ export function Editor({
   const options = checks;
   const selected = options.find((c) => c.version === a?.check);
   const field = (k: (typeof fields)[number] | "criteria" | "review") => (
-    <label class="block">
+    <label key={k} class="grid min-w-0 gap-1 text-sm font-medium">
       {t("task" + k)}
-      <textarea
-        class="block w-full rounded border p-2"
-        value={a?.[k]}
-        maxLength={1000}
-        onInput={(e) => a && change({ ...a, [k]: e.currentTarget.value })}
-      />
+      {["title", "contact", "resource", "verifier"].includes(k) && !a?.[k]?.includes("\n") ? (
+        <Input
+          value={a?.[k]}
+          maxLength={1000}
+          onInput={(e) => a && change({ ...a, [k]: e.currentTarget.value })}
+        />
+      ) : (
+        <textarea
+          rows={k === "action" ? 4 : 2}
+          class="ds-textarea w-full font-normal"
+          value={a?.[k]}
+          maxLength={1000}
+          onInput={(e) => a && change({ ...a, [k]: e.currentTarget.value })}
+        />
+      )}
     </label>
   );
   return (
-    <fieldset class="space-y-2">
+    <fieldset class="min-w-0 space-y-4 rounded-lg border border-base-300 p-4">
       <label>
-        <input type="checkbox" checked={!!a} onChange={() => change(a ? undefined : blank)} />{" "}
+        <input
+          class="ds-checkbox ds-checkbox-sm"
+          type="checkbox"
+          checked={!!a}
+          onChange={() => change(a ? undefined : blank)}
+        />{" "}
         {t("task")}
       </label>
       {a && (
@@ -62,32 +77,41 @@ export function Editor({
                 {t("taskreuse")} · {p.index + 1} {p.activity.title}
               </Button>
             ))}
-          {fields.map(field)}
-          <label class="block">
-            {t("taskdays")}{" "}
-            <input
-              type="number"
-              min={1}
-              max={365}
-              value={a.days}
-              onInput={(e) => change({ ...a, days: Number(e.currentTarget.value) })}
-            />
-          </label>
-          <label class="block">
-            {t("taskmode")}
-            <select
-              class="block max-w-full"
-              value={a.check ?? ""}
-              onChange={(e) => change({ ...a, check: e.currentTarget.value || undefined })}
-            >
-              <option value="">{t("taskobserved")}</option>
-              {options.map((c) => (
-                <option key={c.version} disabled={!!c.conflicts.length} value={c.version}>
-                  {c.title} · {c.version} {c.conflicts.join(", ")}
-                </option>
-              ))}
-            </select>
-          </label>
+          <div class="grid gap-3">
+            {fields.slice(0, 4).map(field)}
+            <div class="grid gap-3 lg:grid-cols-2">
+              {field("contact")}
+              {field("verifier")}
+            </div>
+            {field("retry")}
+          </div>
+          <div class="grid gap-3 border-t border-base-300 pt-4 text-sm font-medium lg:grid-cols-[10rem_1fr]">
+            <label class="block">
+              {t("taskdays")}{" "}
+              <Input
+                type="number"
+                min={1}
+                max={365}
+                value={a.days}
+                onInput={(e) => change({ ...a, days: Number(e.currentTarget.value) })}
+              />
+            </label>
+            <label class="block">
+              {t("taskmode")}
+              <select
+                class="ds-select block w-full"
+                value={a.check ?? ""}
+                onChange={(e) => change({ ...a, check: e.currentTarget.value || undefined })}
+              >
+                <option value="">{t("taskobserved")}</option>
+                {options.map((c) => (
+                  <option key={c.version} disabled={!!c.conflicts.length} value={c.version}>
+                    {c.title} · {c.version} {c.conflicts.join(", ")}
+                  </option>
+                ))}
+              </select>
+            </label>
+          </div>
           {a.check && (
             <p>
               {t("tasklatest")}{" "}
@@ -102,7 +126,7 @@ export function Editor({
             <p role="alert">{t("followUp")}</p>
           )}
           {field("criteria")}
-          <p>{t("taskexternal")}</p>
+          <p class="text-sm">{t("taskexternal")}</p>
           {field("review")}
         </>
       )}
@@ -173,7 +197,12 @@ export function Preview({
         <Button onClick={handout}>{t("taskhandout")}</Button>
       ) : (
         <>
-          <select aria-label={t("task")} value={mode} onChange={(e) => set(e.currentTarget.value)}>
+          <select
+            class="ds-select max-w-full"
+            aria-label={t("task")}
+            value={mode}
+            onChange={(e) => set(e.currentTarget.value)}
+          >
             {["one", "all", "boundary", "pending"].map((k) => (
               <option key={k} value={k}>
                 {t("task" + k)}
@@ -181,7 +210,13 @@ export function Preview({
             ))}
           </select>
           <label>
-            <input type="checkbox" checked={hide} onChange={() => mask(!hide)} /> {t("taskhide")}
+            <input
+              class="ds-checkbox ds-checkbox-sm"
+              type="checkbox"
+              checked={hide}
+              onChange={() => mask(!hide)}
+            />{" "}
+            {t("taskhide")}
           </label>
         </>
       )}
