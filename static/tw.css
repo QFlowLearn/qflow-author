@@ -2650,9 +2650,6 @@
   .h-10 {
     height: calc(var(--spacing) * 10);
   }
-  .h-12 {
-    height: calc(var(--spacing) * 12);
-  }
   .h-16 {
     height: calc(var(--spacing) * 16);
   }
@@ -2787,9 +2784,6 @@
   }
   .w-10 {
     width: calc(var(--spacing) * 10);
-  }
-  .w-12 {
-    width: calc(var(--spacing) * 12);
   }
   .w-20 {
     width: calc(var(--spacing) * 20);
@@ -5428,6 +5422,10 @@
   }
 }
 @layer base {
+  :focus-visible {
+    outline: 2px solid var(--color-secondary);
+    outline-offset: 3px;
+  }
   :root {
     --ds-page-has-backdrop: var(--ds-page-scroll-lock) 1;
     --ds-page-scroll-bg: var(--ds-page-scroll-lock)
@@ -5578,10 +5576,10 @@
   :where(:root),:root:has(input.theme-controller[value="wireframe"]:checked),[data-theme="wireframe"] {
     color-scheme: light;
     --color-base-100: #ffffff;
-    --color-base-200: #eff4ff;
+    --color-base-200: #f1f4f8;
     --color-base-300: #c6c6cd;
     --color-base-content: #0b1c30;
-    --color-primary: #000000;
+    --color-primary: #122f6e;
     --color-primary-content: #ffffff;
     --color-secondary: #445c9d;
     --color-secondary-content: #ffffff;
@@ -5591,7 +5589,7 @@
     --color-neutral-content: #eaf1ff;
     --color-info: #445c9d;
     --color-info-content: #ffffff;
-    --color-success: #445c9d;
+    --color-success: #08675b;
     --color-success-content: #ffffff;
     --color-warning: #ffb95f;
     --color-warning-content: #2a1700;

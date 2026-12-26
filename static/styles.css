@@ -248,7 +248,7 @@ html[data-theme='dark'] {
   --brand: #b3c5ff;
   --brand-ink: #001849;
   --warning: #ffb95f;
-  --success-soft: #dae1ff;
+  --success-soft: #e5f5ef;
   --success: #b3c5ff;
   --error-soft: #ffdad6;
   --error: #ffdad6;
@@ -259,21 +259,21 @@ html[data-theme='dark'] {
 }
 
 html[data-theme='wireframe'] {
-  --bg: #f8f9ff;
-  --bg-soft: #eff4ff;
+  --bg: #f8fafc;
+  --bg-soft: #f1f4f8;
   --fg: #0b1c30;
   --muted: #45464d;
   --card: #ffffff;
   --card-raised: #ffffff;
   --qf-border: #c6c6cd;
-  --toolbar: #eff4ff;
+  --toolbar: #f1f4f8;
   --accent: #445c9d;
   --accent-strong: #2d4686;
-  --brand: #445c9d;
+  --brand: #122f6e;
   --brand-ink: #ffffff;
   --warning: #ffb95f;
-  --success-soft: #dae1ff;
-  --success: #445c9d;
+  --success-soft: #e5f5ef;
+  --success: #08675b;
   --error-soft: #ffdad6;
   --error: #ba1a1a;
   --qflow-wordmark: #122f6e;
