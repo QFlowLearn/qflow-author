@@ -1,3 +1,4 @@
+import { reviewHref } from "../../../exam_review.ts";
 import { mountIsland } from "../../../rendering/mount_island.ts";
 import LocalizedTimestampView from "../../../../islands/LocalizedTimestamp.tsx";
 import Button from "../../../../components/ui/Button.tsx";
@@ -121,7 +122,7 @@ export default function AssessmentsIndex({
   const showGettingStarted = rows.length === 0 && activeFilters === 0;
   const rowCountLabel = i18n.t("list.count", { count: rows.length });
   return (
-    <section class="space-y-7">
+    <section class="space-y-4">
       <div class="flex flex-col gap-4 md:flex-row md:items-end md:justify-between">
         <h1 class="text-2xl font-semibold">{i18n.t("list.title")}</h1>
         <div class="flex flex-wrap gap-3">
@@ -140,15 +141,12 @@ export default function AssessmentsIndex({
       </div>
 
       {!showGettingStarted && (
-        <form
-          method="get"
-          class="grid items-end gap-3 sm:grid-cols-2 lg:grid-cols-[2fr_1fr_1fr_auto]"
-        >
-          <label class="flex flex-col gap-1">
+        <form method="get" class="grid grid-cols-2 items-end gap-3 lg:grid-cols-[2fr_1fr_1fr_auto]">
+          <label class="flex min-w-0 flex-col gap-1">
             <span class="text-sm font-medium">{i18n.t("list.filters.titleLabel")}</span>
             <Input name="q" value={q} placeholder={i18n.t("list.filters.titlePlaceholder")} />
           </label>
-          <label class="flex flex-col gap-1">
+          <label class="flex min-w-0 flex-col gap-1">
             <span class="text-sm font-medium">{i18n.t("list.filters.keywordsLabel")}</span>
             <Input
               name="tags"
@@ -156,7 +154,7 @@ export default function AssessmentsIndex({
               placeholder={i18n.t("list.filters.keywordsPlaceholder")}
             />
           </label>
-          <label class="flex flex-col gap-1 text-sm font-medium">
+          <label class="flex min-w-0 flex-col gap-1 text-sm font-medium">
             {i18n.t("list.filters.sort")}
             <select name="sort" class="ds-select w-full bg-base-100">
               {Array.from(sortKeys).map((key) => (
@@ -166,7 +164,7 @@ export default function AssessmentsIndex({
               ))}
             </select>
           </label>
-          <div class="flex gap-2">
+          <div class="flex flex-wrap gap-2">
             <Button type="submit">{i18n.t("list.filters.apply")}</Button>
             {activeFilters > 0 && (
               <Button href={buildAssessmentsHref({ sort })} variant="ghost">
@@ -190,6 +188,11 @@ export default function AssessmentsIndex({
                 ? i18n.t("list.empty.filteredBody")
                 : i18n.t("list.empty.unfilteredBody")}
             </p>
+            {showGettingStarted && (
+              <a href="/help/qti-fidelity" class="inline-block py-2 text-secondary underline">
+                {i18n.t("list.importGuide.link")}
+              </a>
+            )}
             {activeFilters > 0 && (
               <div class="flex flex-wrap gap-2">
                 <Button href={buildAssessmentsHref({ sort })}>
@@ -265,6 +268,7 @@ export default function AssessmentsIndex({
                       <div class="min-w-0 space-y-1.5">
                         <a
                           href={`/assessments/${r.id}`}
+                          id={"title-" + r.id}
                           class="block wrap-anywhere text-base font-medium text-base-content underline-offset-4 group-hover:underline"
                         >
                           {r.title}
@@ -291,11 +295,20 @@ export default function AssessmentsIndex({
                               {i18n.t("list.table.published")}
                             </span>
                             <span>{formatTableDate(r.delivery.publishedAt, i18n)}</span>
-                            <span class="font-mono text-[11px]">
-                              {r.delivery.assessmentVersionId}
-                            </span>
+                            <details>
+                              <summary class="cursor-pointer">ID</summary>
+                              <code class="wrap-anywhere">{r.delivery.assessmentVersionId}</code>
+                            </details>
                           </div>
                         )}
+                        <a
+                          href={reviewHref(r.id)}
+                          id={"review-" + r.id}
+                          aria-labelledby={"review-" + r.id + " title-" + r.id}
+                          class="inline-block py-1 text-sm text-secondary underline underline-offset-4"
+                        >
+                          {i18n.t("imports.faculty.open")}
+                        </a>
                       </div>
                     </td>
                     <td class="hidden px-3 py-4 text-right align-top text-base-content/70 sm:table-cell">

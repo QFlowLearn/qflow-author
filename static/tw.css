@@ -2243,6 +2243,9 @@
   .order-2 {
     order: 2;
   }
+  .order-last {
+    order: 9999;
+  }
   .col-span-2 {
     grid-column: span 2 / span 2;
   }
@@ -3162,9 +3165,6 @@
   .gap-6 {
     gap: calc(var(--spacing) * 6);
   }
-  .gap-7 {
-    gap: calc(var(--spacing) * 7);
-  }
   .gap-8 {
     gap: calc(var(--spacing) * 8);
   }
@@ -3208,11 +3208,6 @@
     --tw-space-y-reverse: 0;
     margin-block-start: calc(calc(var(--spacing) * 6) * var(--tw-space-y-reverse));
     margin-block-end: calc(calc(var(--spacing) * 6) * calc(1 - var(--tw-space-y-reverse)));
-  }
-  :where(.space-y-7 > :not(:last-child)) {
-    --tw-space-y-reverse: 0;
-    margin-block-start: calc(calc(var(--spacing) * 7) * var(--tw-space-y-reverse));
-    margin-block-end: calc(calc(var(--spacing) * 7) * calc(1 - var(--tw-space-y-reverse)));
   }
   :where(.space-y-8 > :not(:last-child)) {
     --tw-space-y-reverse: 0;
@@ -4020,9 +4015,6 @@
   .text-\[13px\] {
     font-size: 13px;
   }
-  .text-\[15px\] {
-    font-size: 15px;
-  }
   .text-\[clamp\(3rem\,9vw\,6\.2rem\)\] {
     font-size: clamp(3rem, 9vw, 6.2rem);
   }
@@ -4776,9 +4768,6 @@
     .sm\:-mb-6 {
       margin-bottom: calc(var(--spacing) * -6);
     }
-    .sm\:block {
-      display: block;
-    }
     .sm\:flex {
       display: flex;
     }
@@ -4918,9 +4907,6 @@
     }
   }
   @media (width >= 48rem) {
-    .md\:flex {
-      display: flex;
-    }
     .md\:table-cell {
       display: table-cell;
     }
@@ -5042,6 +5028,9 @@
     .lg\:z-30 {
       z-index: 30;
     }
+    .lg\:order-none {
+      order: 0;
+    }
     .lg\:col-start-1 {
       grid-column-start: 1;
     }
@@ -5066,8 +5055,14 @@
     .lg\:w-96 {
       width: calc(var(--spacing) * 96);
     }
+    .lg\:w-auto {
+      width: auto;
+    }
     .lg\:w-fit {
       width: fit-content;
+    }
+    .lg\:flex-1 {
+      flex: 1;
     }
     .lg\:grid-cols-2 {
       grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -5127,6 +5122,9 @@
     .lg\:border-t-0 {
       border-top-style: var(--tw-border-style);
       border-top-width: 0px;
+    }
+    .lg\:px-2 {
+      padding-inline: calc(var(--spacing) * 2);
     }
     .lg\:ps-5 {
       padding-inline-start: calc(var(--spacing) * 5);

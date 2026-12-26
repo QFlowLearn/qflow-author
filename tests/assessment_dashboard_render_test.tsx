@@ -107,6 +107,8 @@ testCase("assessment table renders localized catalogs across all supported local
     expect(html).toContain('name="sort"');
     expect(html).toContain('name="q"');
     expect(html).not.toContain(i18n.t("list.readiness.title"));
+    expect(html).toContain("tool=assessment-plan#faculty-review");
+    expect(html).not.toContain('href="/help/qti-fidelity"');
     expect(html).not.toContain(i18n.t("list.importGuide.title"));
     for (const header of headers) {
       const text = i18n.t(`list.table.headers.${header}`);
@@ -151,6 +153,7 @@ testCase("assessment list renders localized filtered and unfiltered empty states
     const common = { rows: [], tags: "", sort: "updated", i18n, catalog };
     const empty = renderToString(<AssessmentsIndex {...common} q="" />);
     expect(empty).toContain(i18n.t("list.empty.title"));
+    expect(empty).toContain('href="/help/qti-fidelity"');
     expect(empty).toContain(i18n.t("list.empty.unfilteredBody"));
     if (empty.includes(i18n.t("list.empty.filteredBody"))) {
       expect.unreachable("Expected !empty.includes(i18n.t('list.empty.filteredBody'))");

@@ -25,7 +25,7 @@ export function HeaderLayout({
   accountMenu,
 }: Omit<HeaderProps, "payload"> & { readonly accountMenu: ComponentChildren }) {
   const navItems = [
-    { label: i18n.t("nav.dashboard"), href: "/assessments" },
+    { label: i18n.t("list.title"), href: "/assessments" },
     { label: i18n.t("nav.analytics"), href: "/settings/migrations" },
     { label: i18n.t("nav.library"), href: "/items" },
   ];
@@ -33,14 +33,14 @@ export function HeaderLayout({
 
   return (
     <header class="sticky top-0 z-30 border-b border-base-300/80 bg-base-100/95 backdrop-blur">
-      <div class="qf-shell flex min-h-16 items-center justify-between gap-5 py-2">
-        <div class="flex min-w-0 items-center gap-7">
+      <div class="qf-shell flex min-h-16 flex-wrap items-center justify-between gap-x-3 py-2">
+        <div class="contents">
           <a class="inline-flex items-center py-2 no-underline" href="/">
             <QFlowLearnLogo />
           </a>
           {showAccountMenu && (
             <nav
-              class="hidden h-16 shrink-0 items-center gap-1 md:flex"
+              class="order-last flex w-full flex-wrap items-center gap-x-3 lg:order-none lg:w-auto lg:flex-1"
               aria-label={i18n.t("nav.primary")}
             >
               {navItems.map((item) => (
@@ -48,7 +48,7 @@ export function HeaderLayout({
                   key={item.label}
                   href={item.href}
                   aria-current={isActiveNavItem(currentPath, item.href) ? "page" : undefined}
-                  class={`qf-label inline-flex h-full whitespace-nowrap items-center border-b-2 px-3 text-[15px] transition-colors ${
+                  class={`qf-label inline-flex min-h-10 items-center border-b-2 text-sm lg:px-2 transition-colors ${
                     isActiveNavItem(currentPath, item.href)
                       ? "border-secondary text-secondary"
                       : "border-transparent text-base-content/70 hover:text-base-content"
@@ -62,7 +62,7 @@ export function HeaderLayout({
         </div>
         <div class="flex min-w-0 items-center justify-end gap-3">
           {showCreateCta && (
-            <NewAssessmentButton class="hidden sm:block" buttonClass="gap-2">
+            <NewAssessmentButton class="hidden lg:block" buttonClass="gap-2">
               {i18n.t("nav.create")}
             </NewAssessmentButton>
           )}

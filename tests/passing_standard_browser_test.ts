@@ -37,8 +37,31 @@ test(
           page.setDefaultTimeout(6000);
           const press = (name: string) =>
             page.getByRole("button", { name, exact: true }).first().press("Enter");
+          await page.goto(app.baseUrl + "/assessments");
+          await page.getByRole("link", { name: "Question bank", exact: true }).first().waitFor();
+          const firstRow = page.locator("tbody tr").first();
+          await firstRow.waitFor();
+          expect((await firstRow.boundingBox())?.y).toBeLessThan(700);
+          expect(
+            await page.evaluate(() => document.documentElement.scrollWidth),
+          ).toBeLessThanOrEqual(390);
+          await page.locator('input[name="q"]').fill("Systems II");
+          await page.getByLabel("Sort by").selectOption("title");
+          await Promise.all([page.waitForURL(/sort=title/), press("Apply")]);
+          await firstRow.getByRole("link", { name: "Systems II", exact: true }).waitFor();
           const url = app.baseUrl + "/items/standard?exam=" + exam;
           await page.goto(url);
+          const follow = page.getByRole("checkbox", { name: "Follow-up", exact: true }).first();
+          await follow.press("Space");
+          await page.getByLabel("Student title").first().fill("Practice exercise");
+          await page
+            .getByLabel("Faculty verification criteria")
+            .first()
+            .fill("Explain the process");
+          expect(
+            await page.evaluate(() => document.documentElement.scrollWidth),
+          ).toBeLessThanOrEqual(390);
+          await follow.press("Space");
           await page.getByLabel("Minimum · Overall").fill("70,5");
           await page.getByLabel("Approver").selectOption(actors[0].userId);
           await page.getByLabel("Rationale").fill("Department policy");
