@@ -27,6 +27,7 @@ import { validateApiRoute } from "./routes/assessment_api/validate.ts";
 import { bankSearchApiRoute } from "./routes/assessment_api/bank_search.ts";
 import { itemPreviewApiRoute } from "./routes/assessment_api/item_preview.ts";
 import { itemRevisionApiRoute } from "./routes/assessment_api/item_revision.ts";
+import { accessReviewApiRoute } from "./routes/assessment_api/access_review.ts";
 import { examReviewApiRoute } from "./routes/assessment_api/exam_review.ts";
 import { makeupApiRoute } from "./routes/assessment_api/makeup.ts";
 import { blueprintApiRoute } from "./routes/assessment_api/blueprint.ts";
@@ -166,6 +167,7 @@ export const httpRoutes = [
   programApi,
   requestApi,
   followUpApi,
+  accessReviewApiRoute,
   examReviewApiRoute,
   proposalsApiRoute,
   restoreApiRoute,

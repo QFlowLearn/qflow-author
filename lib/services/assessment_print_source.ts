@@ -1,3 +1,7 @@
+import { accessBook } from "./access_bindings.ts";
+import { replaceImages, paperDescription } from "../access_content.ts";
+import { loadAssessmentItemExports } from "../export/assessment_loader.ts";
+import { toAssessmentExportSelectionDocument } from "../export/assessment.ts";
 import { bindings, intact } from "./group_bindings.ts";
 import { embed, groupResource } from "../question_groups.ts";
 import { and, eq, inArray, or, sql } from "drizzle-orm";
@@ -36,6 +40,15 @@ export async function readPrintSourceInTransaction(
   if (!assessment) return { ok: false, code: "not_found" };
   const groups = await bindings(connection, ctx.tenantId, assessmentId);
   if (!intact(groups, assessment.parts)) return { ok: false, code: "not_found" };
+  const reviewed = (await accessBook(connection, ctx, assessmentId))
+    ? await loadAssessmentItemExports(
+        connection,
+        ctx,
+        toAssessmentExportSelectionDocument(assessment),
+        false,
+        "printable-pack",
+      )
+    : undefined;
   const references = assessment.parts.flatMap((part) =>
     part.placements.flatMap((placement) => ("itemId" in placement ? [placement] : [])),
   );
@@ -77,12 +90,29 @@ export async function readPrintSourceInTransaction(
       : [];
   const parts: PrintSource["parts"][number][] = [];
   for (const part of assessment.parts) {
-    const options = parseAssessmentPartOptions(part.options);
+    const options = parseAssessmentPartOptions(
+      reviewed?.document.parts.find((p) => p.id === part.id)?.options ?? part.options,
+    );
     if (!options.ok) return { ok: false, code: "snapshot_corrupt" };
     const placements: PrintSource["parts"][number]["placements"][number][] = [];
     for (const placement of part.placements) {
+      const candidate = reviewed?.access?.rows.find((r) => r.id === placement.id);
+      const edits =
+        candidate?.status === "approved" ? (candidate.decision?.resolution.images ?? []) : [];
       if ("content" in placement) {
-        placements.push({ kind: "content", id: placement.id, content: placement.content });
+        placements.push({
+          kind: "content",
+          id: placement.id,
+          content:
+            placement.content.kind === "image" && edits.length
+              ? {
+                  ...placement.content,
+                  alt: edits[0].alt,
+                  longDescription:
+                    paperDescription(edits[0].table) || placement.content.longDescription,
+                }
+              : placement.content,
+        });
         continue;
       }
       const row = rows.find(
@@ -126,7 +156,11 @@ export async function readPrintSourceInTransaction(
         questionId: row.questionId,
         revisionId: row.revisionId,
         revision: row.revision,
-        xml: group ? embed(row.xml, group, index, groupResource(group, index), true) : row.xml,
+        xml: replaceImages(
+          group ? embed(row.xml, group, index, groupResource(group, index), true) : row.xml,
+          edits,
+          true,
+        ),
         staffTitle,
       });
     }
@@ -137,7 +171,12 @@ export async function readPrintSourceInTransaction(
     value: {
       assessmentId: assessment.id,
       assessmentTitle: assessment.title,
-      assessmentMetadata: assessment.metadata,
+      assessmentMetadata: {
+        ...assessment.metadata,
+        ...(reviewed?.access
+          ? { paperAccess: reviewed.access.ready ? "transformed" : "pending" }
+          : {}),
+      },
       adaptive: assessment.adaptivePlan !== undefined,
       parts,
     },

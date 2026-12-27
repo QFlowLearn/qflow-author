@@ -274,6 +274,32 @@ export default function AssessmentExportPreflight({
             </div>
           )}
 
+          {readyPreflight.packageDiagnosticCodes.some((c) => c.startsWith("qflow.access.")) && (
+            <div class="space-y-1">
+              <a
+                class="link"
+                href={"/assessments/" + assessmentId + "?tool=assessment-plan#access-review"}
+              >
+                {i18n.t("imports.access.open")}
+              </a>
+              {Array.from(
+                new Set(
+                  readyPreflight.packageDiagnosticCodes
+                    .filter((c) => c.startsWith("qflow.access."))
+                    .map((c) => c.split(".")[2])
+                    .map((k) =>
+                      k === "pending"
+                        ? "pendingExport"
+                        : ["preserved", "transformed", "omitted"].includes(k)
+                          ? k
+                          : "unverified",
+                    ),
+                ),
+              ).map((k) => (
+                <p key={k}>{i18n.t("imports.access." + k)}</p>
+              ))}
+            </div>
+          )}
           {readyPreflight.packageDiagnosticCodes.length > 0 && (
             <div class="space-y-3">
               {readyPreflight.packageDiagnosticCodes.some((code) =>
@@ -330,7 +356,12 @@ export default function AssessmentExportPreflight({
                 </ul>
               )}
               <Disclosure summary={i18n.t("delivery.preflight.packageEvidence")}>
-                <DiagnosticList i18n={i18n} codes={readyPreflight.packageDiagnosticCodes} />
+                <DiagnosticList
+                  i18n={i18n}
+                  codes={readyPreflight.packageDiagnosticCodes.filter(
+                    (c) => !c.startsWith("qflow.access."),
+                  )}
+                />
               </Disclosure>
             </div>
           )}

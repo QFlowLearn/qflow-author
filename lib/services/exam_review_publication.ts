@@ -1,3 +1,4 @@
+import { accessBook } from "./access_bindings.ts";
 import { availableChecks } from "./follow_up.ts";
 import { plans, activity } from "../follow_up.ts";
 import { standardRecord } from "./standard_bindings.ts";
@@ -67,7 +68,8 @@ export async function publicationReview(ctx: RequestContext, exam: AssessmentRec
   if (
     !saved &&
     !exam.adaptivePlan &&
-    (book ||
+    ((await accessBook(db, ctx, exam.id)) ||
+      book ||
       groups.length ||
       rules.length ||
       (await programsForExam(db, ctx.tenantId, exam.id)).length)

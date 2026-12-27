@@ -1,3 +1,4 @@
+import { artifactEvidence } from "../access_artifact.ts";
 import { requireAssessmentAnswerFeedbackRelease } from "./assessment.ts";
 import { AssessmentExportError } from "./assessment_export_error.ts";
 import type { QtiTranscodeDiagnostic } from "@longsightgroup/qti3-transcoder";
@@ -123,7 +124,7 @@ export async function buildAssessmentPackage(
 
   let prepared: PreparedAssessmentExport;
   try {
-    prepared = await prepareAssessmentExport(input.auth, input.assessment);
+    prepared = await prepareAssessmentExport(input.auth, input.assessment, target);
   } catch (cause: unknown) {
     if (cause instanceof AssessmentExportError) {
       return {
@@ -234,6 +235,13 @@ export async function buildAssessmentPackage(
     transcodeEvidence: converted.transcodeEvidence,
     accessibility: validateQti3Accessibility(rewrittenXml),
     additionalPackageDiagnosticCodes: [
+      ...(prepared.itemExports.access
+        ? artifactEvidence(
+            artifact.bytes,
+            prepared.itemExports.access,
+            target.id === "qti3-conformant",
+          )
+        : []),
       ...(prepared.itemExports.omittedOrganizationItemIds.length
         ? ["qflow.export.stale_organization_omitted"]
         : []),
@@ -310,9 +318,16 @@ function buildArtifactFilename(
 async function prepareAssessmentExport(
   auth: RequestContext,
   assessment: AssessmentRecord,
+  target: SelectableAssessmentExportTarget,
 ): Promise<PreparedAssessmentExport> {
   const selectionDocument = toAssessmentExportSelectionDocument(assessment);
-  const itemExports = await loadAssessmentItemExports(db, auth, selectionDocument);
+  const itemExports = await loadAssessmentItemExports(
+    db,
+    auth,
+    selectionDocument,
+    false,
+    target.id === "qti3-conformant" ? "Deliver" : target.id,
+  );
   requireAssessmentAnswerFeedbackRelease(itemExports.document, itemExports.itemsXml);
   const assessmentTest = await buildValidatedQti3Assessment(itemExports.document);
   return {

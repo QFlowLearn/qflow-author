@@ -265,6 +265,7 @@ export async function createAssessmentExportPreflight(
 function requiresExportAcknowledgement(code: string): boolean {
   // Evidence status stays visible in the receipt. It describes verification, not a loss
   // of question content, scoring or learner behavior, so it does not gate download.
+  if (code.startsWith("qflow.access.preserved.")) return false;
   return ![
     "product_import_evidence.not_recorded",
     "profile_release_evidence.not_recorded",

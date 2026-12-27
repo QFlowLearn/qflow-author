@@ -1,3 +1,8 @@
+import { inventory } from "../access_content.ts";
+import { handoff } from "../follow_up.ts";
+import { accessBook, currentReview, applyAccess } from "../services/access_bindings.ts";
+import { faculty } from "../services/exam_review.ts";
+import type { AccessTarget } from "../access_review.ts";
 import { marker, standardRecord } from "../services/standard_bindings.ts";
 import { sha256Hex } from "../sha256.ts";
 import { canonicalJsonStringify, projectJsonPersistenceObject } from "../canonical_json.ts";
@@ -31,6 +36,7 @@ import { parseQuestionTags, type TagsByItem } from "../question_tags.ts";
 
 /** Revision-resolved assessment document and item resources ready for package construction. */
 export type AssessmentItemExportMapResult = {
+  readonly access?: Awaited<ReturnType<typeof currentReview>>;
   readonly programMaps?: import("../program_map.ts").Mapping[];
   readonly standardSignature?: string;
   readonly approvedStandard?: string;
@@ -70,6 +76,8 @@ export async function loadAssessmentItemExports(
   auth: RequestContext,
   selectionDocument: AssessmentExportSelectionDocument,
   signing = false,
+  target: AccessTarget = "Deliver",
+  inspect = false,
 ): Promise<AssessmentItemExportMapResult> {
   const groups = await groupBindings(connection, auth.tenantId, selectionDocument.assessment.id);
   if (groups.length && (selectionDocument.adaptivePlan || !intact(groups, selectionDocument.parts)))
@@ -112,7 +120,11 @@ export async function loadAssessmentItemExports(
   );
   const omittedOrganizationItemIds = new Set<string>();
   const organizationByItem: Record<string, OrganizationByItem[string]> = {};
+  const saved = await accessBook(connection, auth, selectionDocument.assessment.id);
+  const resourceFor = placementResource(Boolean(saved || inspect));
   const itemsXml: Record<string, string> = {};
+  const resourcesByRevision = new Map<string, string[]>();
+
   const standardsByItem: StandardsByItem = {};
   const tagsByItem: Record<string, readonly string[]> = {};
   const document: AssessmentExportDocument = {
@@ -122,7 +134,7 @@ export async function loadAssessmentItemExports(
       id: part.id,
       title: part.title,
       placements: part.placements.map((placement) => {
-        if ("content" in placement) return placement;
+        if ("content" in placement) return { ...placement, content: { ...placement.content } };
         const row = findSelectedRevision(rowsByItemId, placement.itemId, placement.snapshotRev);
         if (!row) {
           throw new AssessmentExportError(`Missing revision for item ${placement.itemId}`);
@@ -139,17 +151,28 @@ export async function loadAssessmentItemExports(
         const index = group?.placements.indexOf(placement.id) ?? -1;
         const resourceId = group
           ? groupResource(group, index)
-          : assessmentItemResourceId(row.itemId, row.revision);
+          : resourceFor(row.itemId, row.revision, placement.id);
+        if (!group)
+          resourcesByRevision.set(row.revisionId, [
+            ...(resourcesByRevision.get(row.revisionId) ?? []),
+            resourceId,
+          ]);
         // An imported question can retain comments from its original exam.
         // Only the approval for this exact form can supply an executable standard.
         const source = row.qtiXml.replace(/<!--qflow-standard:[\s\S]*?-->/g, "");
         if (source !== row.qtiXml) programWarnings.add("qflow.export.unapproved_standard");
-        const xml = group
+        const assembled = group
           ? embed(source, group, index, resourceId)
           : mixedPoints
             ? explicitBinaryMaximum(row, source)
             : source;
-        if (!group && xml !== source)
+        const xml = resourceId.startsWith("placement-")
+          ? assembled.replace(
+              /(<qti-assessment-item\b[^>]*?\sidentifier=)["'][^"']*["']/,
+              '$1"' + resourceId + '"',
+            )
+          : assembled;
+        if (!group && assembled !== source)
           programWarnings.add("qflow.export.explicit_one_point_maximum." + resourceId);
         if (omittedRevisionIds.includes(row.revisionId)) omittedOrganizationItemIds.add(resourceId);
         const existingXml = itemsXml[resourceId];
@@ -201,13 +224,14 @@ export async function loadAssessmentItemExports(
     // an implicit one-point choice. Preserve the signed source for comparison.
     if (!mixedPoints)
       for (const row of rows) {
-        const id = assessmentItemResourceId(row.itemId, row.revision);
-        const xml = itemsXml[id];
-        if (!xml) continue;
-        const weighted = explicitBinaryMaximum(row, xml);
-        if (weighted !== xml) {
-          itemsXml[id] = weighted;
-          programWarnings.add("qflow.export.explicit_one_point_maximum." + id);
+        for (const id of resourcesByRevision.get(row.revisionId) ?? []) {
+          const xml = itemsXml[id];
+          if (!xml) continue;
+          const weighted = explicitBinaryMaximum(row, xml);
+          if (weighted !== xml) {
+            itemsXml[id] = weighted;
+            programWarnings.add("qflow.export.explicit_one_point_maximum." + id);
+          }
         }
       }
     const key = resources[0];
@@ -226,7 +250,25 @@ export async function loadAssessmentItemExports(
       programWarnings.add("qflow.export.follow_up_requires_deliver." + approved.edition);
   } else if (book?.active || book?.proposal || book?.copy || book?.rounds.length)
     programWarnings.add("qflow.export.unapproved_standard");
+
+  let access: AssessmentItemExportMapResult["access"];
+  if (saved || inspect) {
+    const slots = await inventory(
+      document,
+      itemsXml,
+      new Map(placements.map((p) => [p.id, p.revisionId])),
+      approved ? handoff(approved) : undefined,
+    );
+    access = await currentReview(
+      slots,
+      target,
+      saved ?? { events: [] },
+      await faculty(connection, auth),
+    );
+    if (!inspect) applyAccess(document, itemsXml, access.rows);
+  }
   return {
+    ...(access ? { access } : {}),
     ...(standardSignature ? { standardSignature } : {}),
     ...(approved ? { approvedStandard: approved.edition } : {}),
     document,
@@ -373,4 +415,15 @@ function verifiedBinaryMaximum(row: AssessmentItemRevisionRow, source: string) {
     if (!before.ok || !after.ok || before.score !== after.score) return source;
   }
   return weighted;
+}
+
+// Preserve existing identities until a reviewed form needs distinct uses of one revision.
+export function placementResource(reviewing: boolean) {
+  const used = new Set<string>();
+  return (question: string, revision: number, placement: string) => {
+    const id = assessmentItemResourceId(question, revision);
+    if (reviewing && used.has(id)) return "placement-" + placement;
+    used.add(id);
+    return id;
+  };
 }

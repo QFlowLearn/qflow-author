@@ -6,6 +6,7 @@ import type { AssessmentRecord } from "./services/assessment_records.ts";
 import type { RequestContext } from "./tenants.ts";
 
 export type DeliveryPublishRequest = {
+  readonly accessibleForm?: { version: 1; edition: string; packageSha256: string };
   readonly followUp?: ReturnType<typeof import("./follow_up.ts").handoff>;
   publishId: string;
   qflowTenantId: string;
@@ -51,6 +52,7 @@ export type DeliveryMetadata = {
 };
 
 type DeliveryPublishCapabilityContext = {
+  readonly accessibleForm?: 1;
   readonly followUp?: 1;
   readonly passingStandard?: 1;
   readonly questionGroups?: 1;
@@ -75,6 +77,7 @@ type DeliveryPublishConfig = {
 type DeliveryCapabilityConfig = DeliveryPublishConfig;
 
 type HarborDeliveryCapabilityResponse = {
+  accessibleForm?: unknown;
   followUp?: unknown;
   passingStandard?: unknown;
   questionGroups?: unknown;
@@ -337,6 +340,7 @@ async function fetchDeliveryCapability(
 
   if (response.ok && bodyObject.enabled === true) {
     return {
+      ...(bodyObject.accessibleForm === 1 ? { accessibleForm: 1 as const } : {}),
       ...(bodyObject.followUp === 1 ? { followUp: 1 as const } : {}),
       ...(bodyObject.passingStandard === 1 ? { passingStandard: 1 as const } : {}),
       ...(bodyObject.questionGroups === 1 ? { questionGroups: 1 as const } : {}),

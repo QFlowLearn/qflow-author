@@ -1,3 +1,6 @@
+import { readFile } from "node:fs/promises";
+import { facultyAccounts } from "./helpers/exam_faculty.ts";
+import { accessReview } from "../lib/services/access_review.ts";
 import { saveAssessmentArrangementFixture } from "./helpers/assessment_arrangement.ts";
 import { extractText, getDocumentProxy } from "unpdf";
 import { expect, test } from "vitest";
@@ -31,6 +34,7 @@ test(
     let app: LocalAppBrowser | undefined;
     try {
       await withEnrichmentWorkspace(async (ctx) => {
+        const faculty = await facultyAccounts(ctx);
         const assessment = await createAssessmentDraft(ctx, { title: "Print browser proof" });
         try {
           const initial = await getAssessment(ctx, assessment.id);
@@ -82,6 +86,86 @@ test(
             headless: true,
           });
           const appBase = app.baseUrl;
+          await saveUserSettings(ctx.userId, createInitialUserSettings("en-US"));
+          const setup = await app.newContext({ authSession: await createSession(ctx) });
+          try {
+            const editor = await setup.newPage();
+            await editor.goto(appBase + "/assessments/" + assessment.id);
+            const src = await editor.evaluate(
+              async (data) => {
+                const file = new File([new Uint8Array(data)], "pixels.png", { type: "image/png" });
+                const body = new FormData();
+                body.append("file", file, file.name);
+                const response = await fetch("/api/uploads", { method: "POST", body });
+                if (!response.ok) throw Error("Image upload failed " + response.status);
+                return (await response.json()).url as string;
+              },
+              Array.from(
+                await readFile(new URL("./fixtures/print/metadata-alpha.png", import.meta.url)),
+              ),
+            );
+            const imageId = crypto.randomUUID();
+            const part = (await getAssessment(ctx, assessment.id))!.parts[0];
+            await saveAssessmentArrangementFixture(ctx, assessment.id, [
+              {
+                ...part,
+                placements: [
+                  ...part.placements,
+                  {
+                    id: imageId,
+                    fixed: true,
+                    content: {
+                      kind: "image",
+                      src,
+                      alt: "Pixel array",
+                      longDescription: "",
+                    },
+                  },
+                ],
+              },
+            ]);
+            const target = "printable-pack";
+            const inspect = (await accessReview(ctx, assessment.id, { action: "inspect", target }))
+              .view!;
+            const binding = {
+              target,
+              slot: imageId,
+              fingerprint: inspect.rows.find((r) => r.id === imageId)!.fingerprint,
+            };
+            const proposed = await accessReview(ctx, assessment.id, {
+              ...binding,
+              edition: inspect.edition,
+              action: "propose",
+              reviewer: faculty.accounts[0].userId,
+              resolution: {
+                mode: "replace",
+                note: "STAFF_REVIEW_NOTE",
+                owner: "",
+                expires: "",
+                images: [
+                  {
+                    index: 0,
+                    alt: "Pixels by dimension",
+                    table: "Width\tHeight\n3\t2",
+                    decorative: false,
+                  },
+                ],
+              },
+            });
+            expect(proposed.status).toBe(200);
+            expect(
+              (
+                await accessReview(faculty.accounts[0], assessment.id, {
+                  ...binding,
+                  action: "approve",
+                  edition: proposed.view!.edition,
+                  checked: true,
+                })
+              ).status,
+            ).toBe(200);
+          } finally {
+            await setup.close();
+          }
           for (const locale of ["en-US", "en-GB", "es-ES", "es-419", "sv-SE"] as const) {
             await saveUserSettings(ctx.userId, createInitialUserSettings(locale));
             const i18n = createI18n(locale, catalogForLocale(locale));
@@ -188,6 +272,7 @@ test(
                   expect(content.includes("STAFF_RUBRIC_SENTINEL")).toBe(kind === "marking");
                   if (kind === "student") {
                     expect(content).not.toContain("STAFF_");
+                    expect(content).toMatch(/Width\s*=\s*3,\s*Height\s*=\s*2/);
                     expect(content).not.toContain("Award 2 points");
                   }
                   const metadata = await pdf.getMetadata();
@@ -388,6 +473,7 @@ test(
             .delete(assessmentPrintPacks)
             .where(eq(assessmentPrintPacks.assessmentId, assessment.id));
           await deleteAssessment(ctx, assessment.id);
+          await faculty.cleanup();
           await db.delete(authSessions).where(eq(authSessions.tenantId, ctx.tenantId));
         }
       });

@@ -1,4 +1,7 @@
 import { db } from "../../../db.ts";
+import { accessBook } from "../../../services/access_bindings.ts";
+import { loadAssessmentItemExports } from "../../../export/assessment_loader.ts";
+import { toAssessmentExportSelectionDocument } from "../../../export/assessment.ts";
 import { standardRecord } from "../../../services/standard_bindings.ts";
 import { handoff } from "../../../follow_up.ts";
 import { preserveUses } from "../../../services/post_exam_identity.ts";
@@ -127,6 +130,26 @@ export const publishDeliveryApiRoute = defineHttpRoute("/api/assessments/:id/pub
     }
     if (!exportResult.ok) return deliveryAuthorizationFailure(exportResult.decision);
     const receipt = exportResult.value.receipt;
+    const access = (await accessBook(db, auth, assessment.id))
+      ? (await loadAssessmentItemExports(db, auth, toAssessmentExportSelectionDocument(assessment)))
+          .access
+      : undefined;
+    if (
+      access &&
+      (!access.ready ||
+        capability.accessibleForm !== 1 ||
+        !receipt.packageDiagnosticCodes.includes("qflow.access.preserved." + access.edition))
+    ) {
+      return json(
+        {
+          error: "access_review_required",
+          message:
+            "Review the current alternatives and export a verified package for a compatible Deliver installation.",
+          reviewUrl: "/assessments/" + assessment.id + "?tool=assessment-plan#access-review",
+        },
+        409,
+      );
+    }
     const standard = receipt.packageDiagnosticCodes.includes(
       "qflow.export.passing_standard_requires_deliver",
     );
@@ -225,10 +248,23 @@ export const publishDeliveryApiRoute = defineHttpRoute("/api/assessments/:id/pub
       if (claim._tag === "NotFound") throw new Error("Prepared delivery publish was not found.");
 
       claimedAttempt = claim.attempt;
-      const result = await publishAssessmentToDelivery(
-        followUp ? { ...claim.attempt.request, followUp } : claim.attempt.request,
-      );
-      if ((standard || grouped) && result.version.sourcePackageSha256 !== receipt.package.sha256)
+      const result = await publishAssessmentToDelivery({
+        ...claim.attempt.request,
+        ...(followUp ? { followUp } : {}),
+        ...(access
+          ? {
+              accessibleForm: {
+                version: 1 as const,
+                edition: access.edition,
+                packageSha256: receipt.package.sha256,
+              },
+            }
+          : {}),
+      });
+      if (
+        (access || standard || grouped) &&
+        result.version.sourcePackageSha256 !== receipt.package.sha256
+      )
         throw Error(
           standard
             ? "Deliver did not confirm the approved passing standard package"

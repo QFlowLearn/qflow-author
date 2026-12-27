@@ -95,6 +95,7 @@ test(
               };
               const press = async (name: string) => {
                 const response = page.waitForResponse((r) => r.url() === api + "/faculty-review");
+                await expect.poll(() => button(name).isEnabled()).toBe(true);
                 await button(name).press("Enter");
                 expect((await response).status()).toBe(200);
                 await d.locator("fieldset:not([disabled])").waitFor();
@@ -111,6 +112,33 @@ test(
           );
           const { page, d } = director;
           await page.goto(url);
+          const openAccess = async (p: typeof page) => {
+            await p.setViewportSize({ width: 320, height: 850 });
+            await p
+              .getByRole("button", { name: "Accessibility review", exact: true })
+              .press("Enter");
+            return p.getByRole("dialog", { name: "Accessibility review" });
+          };
+          const review = await openAccess(page);
+          const note = review.getByLabel(/Private rationale/);
+          await note.fill("Checked reading order");
+          await review.getByRole("button", { name: "Request review" }).press("Enter");
+          await review.getByRole("alert").waitFor();
+          expect(await note.inputValue()).toBe("Checked reading order");
+          await review.getByLabel("Independent reviewer").selectOption(accounts[0].userId);
+          await review.getByRole("button", { name: "Request review" }).press("Enter");
+          await review.getByText("Awaiting review", { exact: true }).first().waitFor();
+          await review.getByRole("button", { name: "Student preview" }).press("Enter");
+          expect(await review.innerHTML()).not.toContain("Checked reading order");
+          await page.keyboard.press("Escape");
+          await page.setViewportSize({ width: 1280, height: 900 });
+          await chen.page.goto(url);
+          const decision = await openAccess(chen.page);
+          await decision.getByRole("checkbox", { name: /I checked/ }).press("Space");
+          await decision.getByRole("button", { name: "Approve decision" }).press("Enter");
+          await decision.getByText("Approved", { exact: true }).first().waitFor();
+          await chen.page.keyboard.press("Escape");
+          await chen.page.setViewportSize({ width: 1280, height: 900 });
           await page.getByRole("button", { name: "Faculty review", exact: true }).press("Enter");
           await d.getByLabel("Whole exam").selectOption(accounts[2].userId);
           await d.getByLabel("Final approver").selectOption(ctx.userId);

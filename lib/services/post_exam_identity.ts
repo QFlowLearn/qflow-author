@@ -11,7 +11,8 @@ import {
   postExamReviews,
   questionRevisions,
 } from "../db/schema.ts";
-import { assessmentItemResourceId } from "../export/assessment_loader.ts";
+import { accessBook } from "./access_bindings.ts";
+import { assessmentItemResourceId, placementResource } from "../export/assessment_loader.ts";
 import { parseAssessmentExportReceiptEvidence } from "../export/assessment_export_receipt_evidence.ts";
 import {
   assessmentExportArtifactStorageKey,
@@ -60,6 +61,7 @@ export async function examUses(
   if (!selected) throw Error("Cannot establish assessment membership");
   const groups = await bindings(database, ctx.tenantId, exam.id);
   const uses: Use[] = [];
+  const resourceFor = placementResource(Boolean(await accessBook(database, ctx, exam.id)));
   for (const p of exam.parts)
     for (const pl of p.placements) {
       if ("content" in pl) continue;
@@ -81,7 +83,9 @@ export async function examUses(
           ? plan.outcomes.find((o) => o.id === target?.outcomeId)?.title
           : null;
       const group = groups.find((g) => g.placements.includes(pl.id));
+      const resource = group ? undefined : resourceFor(r.itemId, r.revision, pl.id);
       uses.push({
+        ...(resource?.startsWith("placement-") ? { resource } : {}),
         ...(group
           ? {
               resource: groupResource(group, group.placements.indexOf(pl.id)),

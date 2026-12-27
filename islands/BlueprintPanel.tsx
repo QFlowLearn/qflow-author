@@ -59,9 +59,11 @@ function BlueprintPanelInner({
   const [selected, setSelected] = useState<string | null>(null);
   const active = coverage?.targets.find((t) => t.id === selected);
   const returnRow = useRef<HTMLLIElement | null>(null);
+  const [access, setAccess] = useState(false);
   const [faculty, setFaculty] = useState(false);
   const [makeup, setMakeup] = useState(false);
   useEffect(() => {
+    if (location.hash === "#access-review") setAccess(true);
     if (location.hash === "#faculty-review") setFaculty(true);
     if (location.hash === "#makeup") setMakeup(true);
   }, []);
@@ -150,6 +152,24 @@ function BlueprintPanelInner({
             >
               {i18n.t("imports.faculty.open")}
             </Button>
+            <Button
+              type="button"
+              size="sm"
+              disabled={!hydrated || bank.disabled}
+              onClick={() => setAccess(true)}
+            >
+              {i18n.t("imports.access.open")}
+            </Button>
+            {access && (
+              <DeferredAccess
+                assessmentId={resourceId}
+                onClose={() => {
+                  setAccess(false);
+                  if (location.hash === "#access-review")
+                    history.replaceState(null, "", location.pathname + location.search);
+                }}
+              />
+            )}
             {faculty && (
               <DeferredFaculty
                 bank={bank}
@@ -468,6 +488,23 @@ function DeferredFaculty(props: {
   const i18n = useI18n();
   const { state, retry } = useRetryableModule(props.assessmentId, loadFaculty);
   if (state._tag === "Loading") return <progress aria-label={i18n.t("imports.faculty.open")} />;
+  if (state._tag === "Failed")
+    return (
+      <Button type="button" onClick={retry}>
+        {i18n.t("imports.retry")}
+      </Button>
+    );
+  const Panel = state.value;
+  return <Panel {...props} />;
+}
+
+async function loadAccess() {
+  return (await import("./assessment_builder/AccessReview.tsx")).default;
+}
+function DeferredAccess(props: { assessmentId: string; onClose: () => void }) {
+  const i18n = useI18n();
+  const { state, retry } = useRetryableModule(props.assessmentId, loadAccess);
+  if (state._tag === "Loading") return <progress aria-label={i18n.t("imports.access.open")} />;
   if (state._tag === "Failed")
     return (
       <Button type="button" onClick={retry}>

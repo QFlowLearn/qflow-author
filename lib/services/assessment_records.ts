@@ -1,3 +1,6 @@
+import { accessBook } from "./access_bindings.ts";
+import { accessReviews } from "../db/schema.ts";
+import type { Candidate } from "../access_review.ts";
 import { copyStandard } from "./standard_bindings.ts";
 import { copyGroups } from "./group_bindings.ts";
 import { readAssessmentParts } from "./assessment_structure_read.ts";
@@ -406,6 +409,33 @@ export async function copyAssessmentDraft(
     await tx.insert(assessmentQuestionDefaults).values({
       assessmentId: newId,
       maximumScore: pointDefault.value,
+    });
+  }
+  const book = await accessBook(tx, ctx, sourceId);
+  if (book) {
+    const remap = new Map<string, string>();
+    source.parts.forEach((part, i) => {
+      remap.set("section:" + part.id, "section:" + copied.parts[i].id);
+      part.placements.forEach((p, j) => remap.set(p.id, copied.parts[i].placements[j].id));
+    });
+    const latest = new Map<string, Candidate>();
+    for (const c of book.candidates ?? []) latest.set(c.slot + c.target, c);
+    for (const e of book.events) {
+      latest.delete(e.slot + e.target);
+      if (e.signed && e.resolution.images.length)
+        latest.set(e.slot + e.target, {
+          slot: e.slot,
+          target: e.target,
+          images: e.resolution.images,
+        });
+    }
+    const candidates = Array.from(latest.values()).flatMap((c) =>
+      remap.has(c.slot) ? [{ ...c, slot: remap.get(c.slot)! }] : [],
+    );
+    await tx.insert(accessReviews).values({
+      assessmentId: newId,
+      tenantId: ctx.tenantId,
+      document: { events: [], candidates },
     });
   }
   return newId;

@@ -7,6 +7,7 @@ import {
 import { isCanonicalUuid } from "./uuid.ts";
 
 export type Revision = {
+  accessDecision?: string;
   exhibits?: string[];
   groupId?: string;
   held?: boolean;
@@ -32,6 +33,7 @@ export type MakeupReference = {
   slots: Slot[];
 };
 export type ReviewDecision = {
+  accessDecision?: string;
   exhibits?: string[];
   id: string;
   revisionId: string;
@@ -161,6 +163,7 @@ export function compareMakeup(
         d.id === row.id &&
         d.revisionId === row.revisionId &&
         d.kind === status &&
+        d.accessDecision === row.accessDecision &&
         JSON.stringify(d.exhibits) === JSON.stringify(row.exhibits),
     );
     const reusedMaterial =

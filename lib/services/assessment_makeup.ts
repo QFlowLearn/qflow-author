@@ -1,3 +1,4 @@
+import { accessBook } from "./access_bindings.ts";
 import { bindings, replaceMembers } from "./group_bindings.ts";
 import { displayMaterial } from "../question_groups.ts";
 
@@ -65,6 +66,7 @@ export async function captureFixedForm(
   ctx: RequestContext,
   exam: AssessmentRecord,
 ): Promise<MakeupReference> {
+  const access = await accessBook(tx, ctx, exam.id);
   const rows = await assessmentSelectionRevisions(tx, ctx.tenantId, exam.id);
   if (!rows) throw Error("Missing assessment revision");
   const identities = await loadQuestionSelectionIdentities(
@@ -99,7 +101,9 @@ export async function captureFixedForm(
             }),
           )
         : undefined;
+      const event = access?.events.findLast((e) => e.target === "Deliver" && e.slot === p.id);
       slots.push({
+        ...(event ? { accessDecision: event.id + (event.signed ?? "") } : {}),
         ...(group ? { exhibits, groupId: group.groupId } : {}),
         ...revision(row, row.revisionId, identities),
         id: p.id,
@@ -184,6 +188,7 @@ export function makeupExam(
       const kind = overlap(reference.slots, slot);
       if (kind === "distinct") return invalid(slot.id);
       const decision: ReviewDecision = {
+        ...(slot.accessDecision ? { accessDecision: slot.accessDecision } : {}),
         ...(slot.exhibits ? { exhibits: slot.exhibits } : {}),
         id: slot.id,
         revisionId: slot.revisionId,

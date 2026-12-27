@@ -603,3 +603,13 @@ export const passingStandards = pgTable("passing_standards", {
     .references(() => tenants.id, { onDelete: "cascade" }),
   document: jsonb("document").$type<import("../passing_standard.ts").RecordBook>().notNull(),
 });
+
+export const accessReviews = pgTable("access_reviews", {
+  assessmentId: uuid("assessment_id")
+    .primaryKey()
+    .references(() => assessments.id, { onDelete: "cascade" }),
+  tenantId: uuid("tenant_id")
+    .notNull()
+    .references(() => tenants.id, { onDelete: "cascade" }),
+  document: jsonb("document").$type<import("../access_review.ts").AccessBook>().notNull(),
+});

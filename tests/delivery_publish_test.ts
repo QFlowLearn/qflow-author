@@ -250,6 +250,7 @@ testCase("getDeliveryPublishCapability checks Harbor tenant linkage", async () =
             ok: true,
             enabled: true,
             questionGroups: 1,
+            accessibleForm: 1,
             qflowTenantId: "tenant-1",
             tenantId: "harbor-tenant-1",
           }),
@@ -262,6 +263,7 @@ testCase("getDeliveryPublishCapability checks Harbor tenant linkage", async () =
     expect(capability.status).toStrictEqual("configured");
     expect(calls.length).toStrictEqual(1);
     expect(capability.questionGroups).toBe(1);
+    expect(capability.accessibleForm).toBe(1);
     expect(calls[0].url).toStrictEqual("https://delivery.example/internal/qflow/capability");
     expect(
       ((calls[0].init?.headers ?? {}) as Record<string, string>)["x-harbor-qflow-signature"]

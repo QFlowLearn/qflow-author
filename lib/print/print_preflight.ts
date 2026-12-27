@@ -170,6 +170,11 @@ export function preflightPrint(
           : needsAdaptation
             ? [
                 "approve_paper_presentation",
+                ...(source.assessmentMetadata.paperAccess === "pending"
+                  ? ["access_pending"]
+                  : source.assessmentMetadata.paperAccess === "transformed"
+                    ? ["access_transformed"]
+                    : []),
                 ...(placement.kind === "question" && placement.xml.includes("qflow-group-")
                   ? ["group_flattened"]
                   : []),

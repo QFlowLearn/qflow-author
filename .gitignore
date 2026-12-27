@@ -5,6 +5,7 @@
 /node_modules
 .fresh/
 docs/*
+!docs/accessibility-review.md
 !docs/architecture-map.md
 !docs/authoring-text-assistance.md
 !docs/canvas-direct-publishing.md

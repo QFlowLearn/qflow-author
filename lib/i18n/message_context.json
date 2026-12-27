@@ -21208,5 +21208,310 @@
     "screen": "Course migration pilot",
     "meaning": "Reuse a verified course mapping",
     "interpolation": "none"
+  },
+  "imports.access.open": {
+    "screen": "Accessibility review",
+    "meaning": "Accessibility review",
+    "interpolation": "none"
+  },
+  "imports.access.stage": {
+    "screen": "Accessibility review",
+    "meaning": "Stage",
+    "interpolation": "none"
+  },
+  "imports.access.target": {
+    "screen": "Accessibility review",
+    "meaning": "Destination",
+    "interpolation": "none"
+  },
+  "imports.access.search": {
+    "screen": "Accessibility review",
+    "meaning": "Find content",
+    "interpolation": "none"
+  },
+  "imports.access.placement": {
+    "screen": "Accessibility review",
+    "meaning": "Placement",
+    "interpolation": "none"
+  },
+  "imports.access.section": {
+    "screen": "Accessibility review",
+    "meaning": "Section",
+    "interpolation": "none"
+  },
+  "imports.access.follow-up": {
+    "screen": "Accessibility review",
+    "meaning": "Released instructions",
+    "interpolation": "none"
+  },
+  "imports.access.original": {
+    "screen": "Accessibility review",
+    "meaning": "Original",
+    "interpolation": "none"
+  },
+  "imports.access.alternative": {
+    "screen": "Accessibility review",
+    "meaning": "Proposed version",
+    "interpolation": "none"
+  },
+  "imports.access.student": {
+    "screen": "Accessibility review",
+    "meaning": "Student preview",
+    "interpolation": "none"
+  },
+  "imports.access.back": {
+    "screen": "Accessibility review",
+    "meaning": "Back to review",
+    "interpolation": "none"
+  },
+  "imports.access.related": {
+    "screen": "Accessibility review",
+    "meaning": "Also used in",
+    "interpolation": "none"
+  },
+  "imports.access.error": {
+    "screen": "Accessibility review",
+    "meaning": "Error",
+    "interpolation": "none"
+  },
+  "imports.access.manual": {
+    "screen": "Accessibility review",
+    "meaning": "Check",
+    "interpolation": "none"
+  },
+  "imports.access.untested": {
+    "screen": "Accessibility review",
+    "meaning": "Untested",
+    "interpolation": "none"
+  },
+  "imports.access.warning": {
+    "screen": "Accessibility review",
+    "meaning": "Warning",
+    "interpolation": "none"
+  },
+  "imports.access.image": {
+    "screen": "Accessibility review",
+    "meaning": "Replace the missing description, filename or answer clue.",
+    "interpolation": "none"
+  },
+  "imports.access.decorative": {
+    "screen": "Accessibility review",
+    "meaning": "Decorative image",
+    "interpolation": "none"
+  },
+  "imports.access.units": {
+    "screen": "Accessibility review",
+    "meaning": "Check values, units and orientation against the figure.",
+    "interpolation": "none"
+  },
+  "imports.access.inference": {
+    "screen": "Accessibility review",
+    "meaning": "Describe the evidence without drawing a conclusion.",
+    "interpolation": "none"
+  },
+  "imports.access.sequence": {
+    "screen": "Accessibility review",
+    "meaning": "Check language and reading order.",
+    "interpolation": "none"
+  },
+  "imports.access.color": {
+    "screen": "Accessibility review",
+    "meaning": "Add a cue independent of color.",
+    "interpolation": "none"
+  },
+  "imports.access.headers": {
+    "screen": "Accessibility review",
+    "meaning": "Simplify nested tables and identify headers.",
+    "interpolation": "none"
+  },
+  "imports.access.math": {
+    "screen": "Accessibility review",
+    "meaning": "Check the spoken formula and grouping.",
+    "interpolation": "none"
+  },
+  "imports.access.keyboard": {
+    "screen": "Accessibility review",
+    "meaning": "Try the response using only the keyboard.",
+    "interpolation": "none"
+  },
+  "imports.access.feedback": {
+    "screen": "Accessibility review",
+    "meaning": "Check feedback after release.",
+    "interpolation": "none"
+  },
+  "imports.access.captions": {
+    "screen": "Accessibility review",
+    "meaning": "Verify caption timing and meaning.",
+    "interpolation": "none"
+  },
+  "imports.access.listening": {
+    "screen": "Accessibility review",
+    "meaning": "Check media access without changing the skill assessed.",
+    "interpolation": "none"
+  },
+  "imports.access.parser": {
+    "screen": "Accessibility review",
+    "meaning": "Check the source in the editor.",
+    "interpolation": "none"
+  },
+  "imports.access.followUp": {
+    "screen": "Accessibility review",
+    "meaning": "Check the released task and links.",
+    "interpolation": "none"
+  },
+  "imports.access.decision": {
+    "screen": "Accessibility review",
+    "meaning": "Decision",
+    "interpolation": "none"
+  },
+  "imports.access.confirm": {
+    "screen": "Accessibility review",
+    "meaning": "Keep original",
+    "interpolation": "none"
+  },
+  "imports.access.replace": {
+    "screen": "Accessibility review",
+    "meaning": "Replace descriptions here",
+    "interpolation": "none"
+  },
+  "imports.access.alternate": {
+    "screen": "Accessibility review",
+    "meaning": "Refer for an alternate form",
+    "interpolation": "none"
+  },
+  "imports.access.exception": {
+    "screen": "Accessibility review",
+    "meaning": "Document exception",
+    "interpolation": "none"
+  },
+  "imports.access.alt": {
+    "screen": "Accessibility review",
+    "meaning": "Image description",
+    "interpolation": "none"
+  },
+  "imports.access.table": {
+    "screen": "Accessibility review",
+    "meaning": "Data table (paste tab-separated rows with headers)",
+    "interpolation": "none"
+  },
+  "imports.access.note": {
+    "screen": "Accessibility review",
+    "meaning": "Private rationale or alternate form reference",
+    "interpolation": "none"
+  },
+  "imports.access.owner": {
+    "screen": "Accessibility review",
+    "meaning": "Owner",
+    "interpolation": "none"
+  },
+  "imports.access.expires": {
+    "screen": "Accessibility review",
+    "meaning": "Valid through",
+    "interpolation": "none"
+  },
+  "imports.access.reviewer": {
+    "screen": "Accessibility review",
+    "meaning": "Independent reviewer",
+    "interpolation": "none"
+  },
+  "imports.access.send": {
+    "screen": "Accessibility review",
+    "meaning": "Request review",
+    "interpolation": "none"
+  },
+  "imports.access.check": {
+    "screen": "Accessibility review",
+    "meaning": "I checked the evidence, access method and assessed skill.",
+    "interpolation": "none"
+  },
+  "imports.access.approve": {
+    "screen": "Accessibility review",
+    "meaning": "Approve decision",
+    "interpolation": "none"
+  },
+  "imports.access.failed": {
+    "screen": "Accessibility review",
+    "meaning": "Cannot open this review. Check access and save the exam first.",
+    "interpolation": "none"
+  },
+  "imports.access.invalid": {
+    "screen": "Accessibility review",
+    "meaning": "Resolve errors or refer for another form. Check the table, dates, rationale and independent reviewer.",
+    "interpolation": "none"
+  },
+  "imports.access.changed": {
+    "screen": "Accessibility review",
+    "meaning": "The form changed. Reopen the review before submitting.",
+    "interpolation": "none"
+  },
+  "imports.access.pending": {
+    "screen": "Accessibility review",
+    "meaning": "Open",
+    "interpolation": "none"
+  },
+  "imports.access.stale": {
+    "screen": "Accessibility review",
+    "meaning": "Changed",
+    "interpolation": "none"
+  },
+  "imports.access.waiting": {
+    "screen": "Accessibility review",
+    "meaning": "Awaiting review",
+    "interpolation": "none"
+  },
+  "imports.access.approved": {
+    "screen": "Accessibility review",
+    "meaning": "Approved",
+    "interpolation": "none"
+  },
+  "imports.access.expired": {
+    "screen": "Accessibility review",
+    "meaning": "Expired",
+    "interpolation": "none"
+  },
+  "imports.access.none": {
+    "screen": "Accessibility review",
+    "meaning": "No matching placements",
+    "interpolation": "none"
+  },
+  "imports.access.reviewed": {
+    "screen": "Accessibility review",
+    "meaning": "Approved for this destination",
+    "interpolation": "none"
+  },
+  "imports.access.pendingPrint": {
+    "screen": "Accessibility review",
+    "meaning": "Paper review incomplete. Compare images and descriptions before printing.",
+    "interpolation": "none"
+  },
+  "imports.access.transformed": {
+    "screen": "Accessibility review",
+    "meaning": "Check converted descriptions, data and headings in the final copy.",
+    "interpolation": "none"
+  },
+  "imports.access.pendingExport": {
+    "screen": "Accessibility review",
+    "meaning": "Review outstanding placements before publishing.",
+    "interpolation": "none"
+  },
+  "imports.access.omitted": {
+    "screen": "Accessibility review",
+    "meaning": "An alternative is missing. Approve it for this destination or supply a separate accessible copy.",
+    "interpolation": "none"
+  },
+  "imports.access.preserved": {
+    "screen": "Accessibility review",
+    "meaning": "Reviewed alternatives verified in the package",
+    "interpolation": "none"
+  },
+  "imports.access.unverified": {
+    "screen": "Accessibility review",
+    "meaning": "Check media and reading order in the destination before use.",
+    "interpolation": "none"
+  },
+  "imports.access.alternateRequired": {
+    "screen": "Accessibility review",
+    "meaning": "Arrange an alternate form with the owner before publication.",
+    "interpolation": "none"
   }
 }
