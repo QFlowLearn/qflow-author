@@ -62,7 +62,7 @@ export default function QuestionMoveTools(props: {
         aria-expanded={open}
         aria-controls={`${props.id}-actions`}
         draggable={!props.disabled}
-        class="cursor-grab active:cursor-grabbing"
+        class="min-w-11 cursor-grab active:cursor-grabbing"
         onClick={() => {
           if (!props.disabled) setOpen(!open);
         }}

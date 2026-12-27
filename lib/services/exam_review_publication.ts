@@ -1,6 +1,6 @@
 import { accessBook } from "./access_bindings.ts";
 import { availableChecks } from "./follow_up.ts";
-import { plans, activity } from "../follow_up.ts";
+import { plans, activity, handoff } from "../follow_up.ts";
 import { standardRecord } from "./standard_bindings.ts";
 import { loadAssessmentItemExports } from "../export/assessment_loader.ts";
 import { toAssessmentExportSelectionDocument } from "../export/assessment.ts";
@@ -42,6 +42,28 @@ export function reviewRequired(id: string, standard = false) {
     { status: 409 },
   );
 }
+/** Resolve approved student content for the requested delivery receipt. */
+export async function deliveryRequirements(
+  ctx: RequestContext,
+  exam: AssessmentRecord,
+  codes: readonly string[],
+) {
+  const access = (await accessBook(db, ctx, exam.id))
+    ? (await loadAssessmentItemExports(db, ctx, toAssessmentExportSelectionDocument(exam))).access
+    : undefined;
+  const prefix = "qflow.export.follow_up_requires_deliver.";
+  const tag = codes.find((code) => code.startsWith(prefix));
+  const book = tag ? await standardRecord(db, ctx.tenantId, exam.id) : undefined;
+  const edition = book?.history.find(
+    (e) => e.edition === book.active && tag === prefix + e.edition,
+  );
+  return {
+    access,
+    requiresFollowUp: Boolean(tag),
+    followUp: edition ? handoff(edition) : undefined,
+  };
+}
+
 export async function publicationReview(ctx: RequestContext, exam: AssessmentRecord) {
   const groups = await bindings(db, ctx.tenantId, exam.id);
   if (groups.some((g) => g.hold)) return { status: "held" } as const;

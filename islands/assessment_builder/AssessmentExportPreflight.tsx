@@ -1,3 +1,4 @@
+import AccessExportFindings from "./AccessExportFindings.tsx";
 import { diagnosticExplanation } from "./export_diagnostics.ts";
 import { uiEvent } from "../../lib/client/ui_event.ts";
 import { useEffect, useReducer, useState } from "preact/hooks";
@@ -274,32 +275,10 @@ export default function AssessmentExportPreflight({
             </div>
           )}
 
-          {readyPreflight.packageDiagnosticCodes.some((c) => c.startsWith("qflow.access.")) && (
-            <div class="space-y-1">
-              <a
-                class="link"
-                href={"/assessments/" + assessmentId + "?tool=assessment-plan#access-review"}
-              >
-                {i18n.t("imports.access.open")}
-              </a>
-              {Array.from(
-                new Set(
-                  readyPreflight.packageDiagnosticCodes
-                    .filter((c) => c.startsWith("qflow.access."))
-                    .map((c) => c.split(".")[2])
-                    .map((k) =>
-                      k === "pending"
-                        ? "pendingExport"
-                        : ["preserved", "transformed", "omitted"].includes(k)
-                          ? k
-                          : "unverified",
-                    ),
-                ),
-              ).map((k) => (
-                <p key={k}>{i18n.t("imports.access." + k)}</p>
-              ))}
-            </div>
-          )}
+          <AccessExportFindings
+            assessmentId={assessmentId}
+            codes={readyPreflight.packageDiagnosticCodes}
+          />
           {readyPreflight.packageDiagnosticCodes.length > 0 && (
             <div class="space-y-3">
               {readyPreflight.packageDiagnosticCodes.some((code) =>

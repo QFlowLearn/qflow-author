@@ -22,6 +22,7 @@ export default function AssessmentQuestionOrderPreview(
       summary={i18n.t("assessments.orderPreview.help")}
     >
       <Button
+        class="min-h-12!"
         type="button"
         disabled={props.blocked || empty || preview.busy}
         onClick={uiEvent(preview.generate)}

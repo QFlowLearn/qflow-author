@@ -1,12 +1,7 @@
-import { db } from "../../../db.ts";
-import { accessBook } from "../../../services/access_bindings.ts";
-import { loadAssessmentItemExports } from "../../../export/assessment_loader.ts";
-import { toAssessmentExportSelectionDocument } from "../../../export/assessment.ts";
-import { standardRecord } from "../../../services/standard_bindings.ts";
-import { handoff } from "../../../follow_up.ts";
 import { preserveUses } from "../../../services/post_exam_identity.ts";
 import {
   publicationReview,
+  deliveryRequirements,
   bindSignedExport,
   reuseBlocked,
   reviewRequired,
@@ -130,10 +125,11 @@ export const publishDeliveryApiRoute = defineHttpRoute("/api/assessments/:id/pub
     }
     if (!exportResult.ok) return deliveryAuthorizationFailure(exportResult.decision);
     const receipt = exportResult.value.receipt;
-    const access = (await accessBook(db, auth, assessment.id))
-      ? (await loadAssessmentItemExports(db, auth, toAssessmentExportSelectionDocument(assessment)))
-          .access
-      : undefined;
+    const { access, followUp, requiresFollowUp } = await deliveryRequirements(
+      auth,
+      assessment,
+      receipt.packageDiagnosticCodes,
+    );
     if (
       access &&
       (!access.ready ||
@@ -162,16 +158,7 @@ export const publishDeliveryApiRoute = defineHttpRoute("/api/assessments/:id/pub
         },
         409,
       );
-    const tag = receipt.packageDiagnosticCodes.find((d) =>
-      d.startsWith("qflow.export.follow_up_requires_deliver."),
-    );
-    const book = tag ? await standardRecord(db, auth.tenantId, assessment.id) : undefined;
-    const edition = book?.history.find(
-      (e) =>
-        e.edition === book.active && tag === "qflow.export.follow_up_requires_deliver." + e.edition,
-    );
-    const followUp = edition ? handoff(edition) : undefined;
-    if (tag && (!followUp || capability.followUp !== 1))
+    if (requiresFollowUp && (!followUp || capability.followUp !== 1))
       return json(
         {
           error: "follow_up_unsupported",

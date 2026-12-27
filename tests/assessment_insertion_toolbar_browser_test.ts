@@ -202,7 +202,19 @@ testCase(
                   [1280, 320],
                 ]) {
                   await page.setViewportSize({ width, height });
-                  await page.evaluate(() => scrollTo(0, 450));
+                  // Measure the painted layout after the header wraps and its
+                  // ResizeObserver updates the sticky offset for this viewport.
+                  await page.evaluate(
+                    () =>
+                      new Promise<void>((resolve) => {
+                        requestAnimationFrame(() =>
+                          requestAnimationFrame(() => {
+                            scrollTo(0, 450);
+                            resolve();
+                          }),
+                        );
+                      }),
+                  );
                   await page.waitForFunction(() => scrollY > 100);
                   const header = await page.locator("body > header").boundingBox();
                   const bounds = await tools.boundingBox();

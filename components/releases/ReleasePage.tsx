@@ -106,7 +106,7 @@ export default function ReleasePage({ data, i18n }: { data: ReleasePreview; i18n
           {data.rows.map((item) => (
             <li key={item.questionId} class="py-4 space-y-2">
               <div class="flex flex-wrap gap-2 items-baseline">
-                <span class="text-sm text-base-content/60">{item.position}.</span>
+                <span class="text-sm text-base-content/70">{item.position}.</span>
                 <a
                   class="link font-medium"
                   href={itemDetailHref(
