@@ -1,5 +1,8 @@
 import { expect, test as testCase } from "vitest";
 
+import { campusVerificationFor } from "../lib/services/campus_verification.ts";
+import { verifyCampusRequest } from "../lib/http/routes/assessment_api/campus_verification.ts";
+import { signDeliveryValue } from "../lib/delivery_signature.ts";
 import { eq } from "drizzle-orm";
 import { UNSPECIFIED_ASSESSMENT_BLUEPRINT } from "../lib/assessment_blueprint.ts";
 import { db, shutdownDb } from "../lib/db.ts";
@@ -42,6 +45,9 @@ testCase(
         now: new Date("2026-08-16T10:00:00.000Z"),
       });
       expect(prepared.phase).toStrictEqual("prepared");
+      expect(
+        await campusVerificationFor(auth.tenantId, firstRequest.publishId, auth.userId),
+      ).toBeNull();
 
       const replayAttemptId = crypto.randomUUID();
       const replay = await prepareDeliveryPublishAttempt(auth, {
@@ -118,6 +124,19 @@ testCase(
       });
       expect(completed.phase).toStrictEqual("published");
 
+      const proof = () => campusVerificationFor(auth.tenantId, firstRequest.publishId, auth.userId);
+      expect(await proof()).toMatchObject({
+        canTeach: true,
+        version: "harbor-version-1",
+        receipt: exportReceiptId,
+        assessment: assessmentId,
+      });
+      expect(
+        await campusVerificationFor(crypto.randomUUID(), firstRequest.publishId, auth.userId),
+      ).toBeNull();
+      expect(
+        await campusVerificationFor(auth.tenantId, firstRequest.publishId, crypto.randomUUID()),
+      ).toMatchObject({ canTeach: false, role: null });
       const publishedReplay = await claimDeliveryPublishAttempt(auth, assessmentId, prepared.id);
       if (!(publishedReplay._tag === "Published")) {
         expect.unreachable("Expected publishedReplay._tag === 'Published'");
@@ -142,6 +161,24 @@ testCase(
         .from(assessmentDeliveryPublishAttempts)
         .where(eq(assessmentDeliveryPublishAttempts.preflightId, preflightId));
       expect(attemptRows).toStrictEqual([{ id: firstAttemptId }]);
+      await db
+        .update(organizationMemberships)
+        .set({ role: "teaching_assistant" })
+        .where(eq(organizationMemberships.tenantId, auth.tenantId));
+      expect(await proof()).toMatchObject({
+        canTeach: false,
+        role: "teaching_assistant",
+        receipt: exportReceiptId,
+      });
+      await db
+        .delete(organizationMemberships)
+        .where(eq(organizationMemberships.tenantId, auth.tenantId));
+      expect(await proof()).toMatchObject({
+        canTeach: false,
+        role: null,
+        receipt: exportReceiptId,
+        version: "harbor-version-1",
+      });
     } finally {
       await deleteFixture(fixture);
     }
@@ -311,3 +348,28 @@ async function deleteFixture(input: {
     .catch(() => {});
   await shutdownDb().catch(() => {});
 }
+
+testCase(
+  "campus verification binds the workspace, publication and member to a fresh service request",
+  async () => {
+    const secret = crypto.randomUUID();
+    const suffix =
+      "/" + crypto.randomUUID() + "/qflow-" + crypto.randomUUID() + "/" + crypto.randomUUID();
+    const request = async (time: number, alter = false) => {
+      const raw = String(time) + suffix;
+      const signature = await signDeliveryValue("campus-v1:" + raw, secret);
+      return new Request("https://author.example/api/campus/verification", {
+        headers: {
+          "x-qflow-campus": alter ? raw.slice(0, -1) + "x" : raw,
+          "x-qflow-campus-signature": signature,
+        },
+      });
+    };
+    expect(await verifyCampusRequest(await request(Date.now()), secret)).toMatchObject({
+      user: suffix.split("/")[3],
+    });
+    expect(await verifyCampusRequest(await request(Date.now() - 61000), secret)).toBeNull();
+    expect(await verifyCampusRequest(await request(Date.now(), true), secret)).toBeNull();
+    expect(await verifyCampusRequest(await request(Date.now()), undefined)).toBeNull();
+  },
+);

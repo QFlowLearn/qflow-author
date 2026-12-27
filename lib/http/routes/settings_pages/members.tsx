@@ -324,6 +324,12 @@ export default function MembersPage({ data, i18n }: { data: Data; i18n: I18n }) 
                   <tr key={member.userId}>
                     <td>
                       <div class="font-medium">{member.displayName || member.email}</div>
+                      <details class="text-xs">
+                        <summary class="cursor-pointer py-1">
+                          {i18n.t("settings.audit.details")}
+                        </summary>
+                        <code class="select-all break-all">{member.userId}</code>
+                      </details>
                       {member.displayName && (
                         <div class="text-xs text-base-content/60">{member.email}</div>
                       )}

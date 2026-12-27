@@ -1,6 +1,7 @@
 const PUBLIC_EXACT_PATHS = new Set([
   "/",
   "/health",
+  "/api/campus/verification",
   "/login",
   "/signup",
   "/help/portability",

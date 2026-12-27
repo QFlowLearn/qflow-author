@@ -8,6 +8,7 @@ docs/*
 !docs/accessibility-review.md
 !docs/architecture-map.md
 !docs/authoring-text-assistance.md
+!docs/campus-verification.md
 !docs/canvas-direct-publishing.md
 !docs/course-migration-pilot.md
 !docs/testing-harbor-delivery.md

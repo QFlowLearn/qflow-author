@@ -18,6 +18,7 @@ import { launchDeliveryApiRoute } from "./routes/assessment_api/launch_delivery.
 import { packageApiRoute } from "./routes/assessment_api/package.ts";
 import { publicationStatusApiRoute } from "./routes/assessment_api/publication_status.ts";
 import { publishCanvasApiRoute } from "./routes/assessment_api/publish_canvas.ts";
+import { campusVerification } from "./routes/assessment_api/campus_verification.ts";
 import { publishDeliveryApiRoute } from "./routes/assessment_api/publish_delivery.ts";
 import { questionAssistanceApiRoute } from "./routes/assessment_api/question_assistance.ts";
 import { questionCompletionApiRoute } from "./routes/assessment_api/question_completion.ts";
@@ -150,6 +151,7 @@ export const httpRoutes = [
   packageApiRoute,
   publicationStatusApiRoute,
   publishCanvasApiRoute,
+  campusVerification,
   publishDeliveryApiRoute,
   questionAssistanceApiRoute,
   questionCompletionApiRoute,
