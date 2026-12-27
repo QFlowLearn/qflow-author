@@ -2002,6 +2002,9 @@
   .top-3 {
     top: calc(var(--spacing) * 3);
   }
+  .top-24 {
+    top: calc(var(--spacing) * 24);
+  }
   .top-full {
     top: 100%;
   }
