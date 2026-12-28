@@ -1,3 +1,5 @@
+import { printFigure } from "../lib/figure_print.ts";
+import { visualViewer } from "../lib/visual_viewer.ts";
 import { reportUiError } from "../lib/client/ui_event.ts";
 import { useEffect, useRef, useState } from "preact/hooks";
 import Button from "../components/ui/Button.tsx";
@@ -11,6 +13,7 @@ type QtiPlayerElement = HTMLElement & {
   languageOfInterface: string;
   messageCatalog: import("@longsightgroup/qti3-player").PlayerMessageCatalog | undefined;
   loadXml: (xml: string, options?: QtiPlayerLoadOptions) => Promise<void>;
+  restore: (state: QtiAttemptStateV1) => void;
   reset: () => void;
   scoreAttempt: (options?: { validateResponses?: boolean }) => unknown;
   serialize: () => QtiAttemptStateV1 | undefined;
@@ -78,6 +81,7 @@ function LocalizedPreview({
     playerRef.current = null;
     mount.replaceChildren();
 
+    let cleanup: (() => void) | undefined;
     const load = async () => {
       try {
         const { defineQtiAssessmentItemPlayer } = await import("@longsightgroup/qti3-player");
@@ -129,8 +133,16 @@ function LocalizedPreview({
           "qti-score",
           () => {
             if (!isCurrentPlayer()) return;
-            setStatusText(i18n.t("preview.score"));
             const state = player.serialize();
+            const score = state?.outcomes.SCORE,
+              maximum = state?.outcomes.MAXSCORE;
+            setStatusText(
+              xml.includes("qflow-figure-") &&
+                typeof score === "number" &&
+                typeof maximum === "number"
+                ? i18n.t("preview.score") + " " + score + " / " + maximum
+                : i18n.t("preview.score"),
+            );
             if (state) scoredCallback.current?.(state);
           },
           { signal: events.signal },
@@ -152,6 +164,7 @@ function LocalizedPreview({
             showFeedback: true,
           },
         });
+        if (isCurrentPlayer()) cleanup = visualViewer(player, xml, player, () => {});
       } catch (_err) {
         if (!active) return;
         setStatus("error");
@@ -161,6 +174,7 @@ function LocalizedPreview({
 
     load().catch(reportUiError);
     return () => {
+      cleanup?.();
       active = false;
       events.abort();
       playerRef.current = null;
@@ -210,6 +224,27 @@ function LocalizedPreview({
             </p>
           </div>
           <div class="flex flex-wrap items-center gap-2">
+            {mode === "author" &&
+              xml.includes("qflow-figure-") &&
+              [false, true].map((key) => {
+                const label = i18n.t(key ? "editor.figure.marking" : "editor.figure.student");
+                return (
+                  <Button
+                    key={label}
+                    type="button"
+                    size="xs"
+                    variant="ghost"
+                    disabled={status !== "ready"}
+                    onClick={() =>
+                      void printFigure(xml, key, label).catch(() =>
+                        setStatusText(i18n.t("preview.error")),
+                      )
+                    }
+                  >
+                    {label}
+                  </Button>
+                );
+              })}
             {!onScored && (
               <span class="text-xs text-base-content/60">
                 {i18n.t("preview.responseChanges", { count: responseCount })}

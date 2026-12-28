@@ -1,3 +1,4 @@
+import { visualBody, visualErrors, type Visual } from "./visual.ts";
 import { isValidQtiIdentifier } from "../qti_identifiers.ts";
 import type { ItemLanguage } from "./item_language.ts";
 import { findDuplicateStrings, uniqueTrimmedStrings } from "./authoring_normalization.ts";
@@ -31,6 +32,7 @@ export type GraphicGapTarget = HotspotRegion & {
 export type GraphicGapPair = { choiceId: string; targetId: string };
 
 export type GraphicGapMatchDraft = {
+  visual?: Visual;
   title: string;
   promptHtml?: string;
   graphicBackgroundSrc?: string;
@@ -188,7 +190,7 @@ export function validateGraphicGapMatch(d: GraphicGapMatchDraft): string[] {
     errs.push("Minimum associations must be less than or equal to maximum associations.");
   }
 
-  return errs;
+  return [...errs, ...visualErrors(d)];
 }
 
 export function toQti3GraphicGapMatchAuthoringItem(
@@ -212,7 +214,10 @@ export function toQti3GraphicGapMatchAuthoringItem(
     lang: opts.lang,
     promptHtml: sanitizedQti3InlineFragment(draft.promptHtml),
     responseIdentifier: draft.responseIdentifier ?? "RESPONSE",
+    bodyHtml: visualBody(draft),
     object: {
+      width: draft.visual?.width,
+      height: draft.visual?.height,
       data: bgSrc,
       alt: (draft.graphicBackgroundAlt ?? "").trim(),
       type: resolveImageMimeType({
@@ -259,10 +264,10 @@ export function toQti3GraphicGapMatchAuthoringItem(
       return { sourceIdentifier, targetIdentifier };
     }),
     minAssociations: draft.minAssociations,
-    maxAssociations: draft.maxAssociations,
+    maxAssociations: draft.maxAssociations ?? (draft.visual ? correctValues.length : undefined),
     minAssociationsMessage: draft.minAssociationsMessage,
     maxAssociationsMessage: draft.maxAssociationsMessage,
-    scoring: opts.scoring ?? "match_correct",
+    scoring: draft.visual?.partial ? "map_response" : (opts.scoring ?? "match_correct"),
     sharedVocabulary: draft.sharedVocabulary
       ? qtiStateFromInteractionVocabulary(draft.sharedVocabulary)
       : undefined,

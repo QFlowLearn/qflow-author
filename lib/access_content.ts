@@ -57,8 +57,9 @@ export function inspectContent(xml: string, item = true) {
     }
     if (name === "qti-text-entry-interaction" || name === "qti-extended-text-interaction")
       blocks.push({ text: "", response: "text" });
-    if (name === "img") {
-      if (!safeMediaUrl(el.getAttribute("src") ?? "")) flag("untested", "parser");
+    if (name === "img" || visualObject(el)) {
+      const src = el.getAttribute(name === "img" ? "src" : "data") ?? "";
+      if (!safeMediaUrl(src)) flag("untested", "parser");
       const alt = el.getAttribute("alt") ?? "";
       const clue = ["aria-label", "title", "longdesc", "aria-description"]
         .map((key) => el.getAttribute(key) ?? "")
@@ -72,7 +73,7 @@ export function inspectContent(xml: string, item = true) {
       flag("manual", "units");
       blocks.push({
         index: index++,
-        image: safeMediaUrl(el.getAttribute("src") ?? "") ?? "",
+        image: safeMediaUrl(src) ?? "",
         text: unsafeDescription(alt) ? "" : alt,
       });
       return;
@@ -159,11 +160,18 @@ export function paperDescription(table: string) {
     .join("; ");
 }
 
+function visualObject(el: Element) {
+  return (
+    el.localName === "object" &&
+    /^qti-(select-point|graphic-gap-match|hotspot)-interaction$/.test(el.parentNode?.nodeName ?? "")
+  );
+}
 export function replaceImages(xml: string, images: Alternative[], paper = false) {
   if (!images.length) return xml;
   const root = parseXmlStrict(xml, "Alternative").documentElement;
   const body = root.getElementsByTagName("qti-item-body")[0] ?? root;
-  const nodes = Array.from(body.getElementsByTagName("img")).filter((node) => {
+  const nodes = Array.from(body.getElementsByTagName("*")).filter((node) => {
+    if (node.localName !== "img" && !visualObject(node)) return false;
     for (let p = node.parentNode; p && p !== body; p = p.parentNode)
       if (
         [
@@ -179,6 +187,8 @@ export function replaceImages(xml: string, images: Alternative[], paper = false)
   if (nodes.length !== images.length) throw Error("Image count changed");
   for (const image of images) {
     const node = nodes[image.index];
+    if (visualObject(node) && (image.decorative || image.table || !image.alt.trim()))
+      throw Error("Use an approved alternative form for a non-equivalent visual task.");
     if (paper && image.decorative) {
       node.parentNode!.removeChild(node);
       continue;

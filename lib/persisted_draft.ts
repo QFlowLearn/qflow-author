@@ -136,6 +136,7 @@ const DRAFT_FIELD_KINDS = {
   positionCenterPoint: "string",
   positionTargets: "object_array",
   positionCorrectPoints: "string_array",
+  visual: "object",
   selectPointImageSrc: "string",
   selectPointImageAlt: "string",
   selectPointImageLongDesc: "string",

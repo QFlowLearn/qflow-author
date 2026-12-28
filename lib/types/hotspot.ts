@@ -1,3 +1,4 @@
+import { visualBody, visualErrors, type Visual } from "./visual.ts";
 import { isValidQtiIdentifier } from "../qti_identifiers.ts";
 import type { ItemLanguage } from "./item_language.ts";
 import {
@@ -25,6 +26,7 @@ export type HotspotRegion = {
 export type HotspotChoice = HotspotRegion;
 
 export type HotspotDraft = {
+  visual?: Visual;
   title: string;
   promptHtml?: string;
   hotspotImageSrc?: string;
@@ -112,7 +114,7 @@ export function validateHotspot(d: HotspotDraft): string[] {
     errs.push("Single-response hotspot items can only have one correct selection.");
   }
 
-  return errs;
+  return [...errs, ...visualErrors(d)];
 }
 
 export function toQti3HotspotAuthoringItem(
@@ -131,7 +133,10 @@ export function toQti3HotspotAuthoringItem(
     lang: opts.lang,
     responseIdentifier: draft.responseIdentifier ?? "RESPONSE",
     promptHtml: sanitizedQti3InlineFragment(draft.promptHtml),
+    bodyHtml: visualBody(draft),
     object: {
+      width: draft.visual?.width,
+      height: draft.visual?.height,
       data: imageSrc,
       alt: (draft.hotspotImageAlt ?? "").trim(),
       type: resolveImageMimeType({ source: imageSrc, mimeType: draft.hotspotImageType }),

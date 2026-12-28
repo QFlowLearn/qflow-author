@@ -1,4 +1,6 @@
-import { useEffect } from "preact/hooks";
+import { VisualSettings } from "./visual_settings.tsx";
+import { HotspotCanvasEditor } from "./hotspot_canvas_editor.tsx";
+import { useEffect, useState } from "preact/hooks";
 import { useI18n } from "../../lib/i18n/context.tsx";
 import { setDraftFieldValue, setDraftListFieldValue } from "./editor_shell.tsx";
 import Button from "../../components/ui/Button.tsx";
@@ -18,6 +20,7 @@ export type SelectPointContentProps = CommonContentProps & {
   responseIdentifier: string;
   image: ImageAsset;
   maxChoices?: number;
+  visual?: boolean;
   targets: SelectPointTarget[];
   correctPoints: string[];
 
@@ -99,36 +102,44 @@ function SelectPointEditor(ctx: DriverUiContext<"select_point">) {
   const setCorrectPoints = (points: string[]) => setDraftField("selectPointCorrectPoints", points);
 
   return (
-    <SelectPointContent
-      renderPromptField={editor.renderPromptField ?? (() => null)}
-      fieldHasIssue={editor.fieldHasIssue ?? (() => false)}
-      fieldIssueText={editor.fieldIssueText ?? (() => undefined)}
-      responseIdentifier={draft.responseIdentifier ?? "RESPONSE"}
-      image={{
-        source: draft.selectPointImageSrc ?? "",
-        alt: draft.selectPointImageAlt ?? "",
-        longDescription: draft.selectPointImageLongDesc,
-        mimeType: draft.selectPointImageType,
-        width: draft.selectPointImageWidth,
-        height: draft.selectPointImageHeight,
-      }}
-      maxChoices={draft.maxChoices}
-      targets={targets}
-      correctPoints={correctPoints}
-      setResponseIdentifier={setResponseIdentifier}
-      setImage={setImage}
-      addTarget={addTarget}
-      removeTarget={removeTarget}
-      updateTargetShape={updateTargetShape}
-      updateTargetCoords={updateTargetCoords}
-      updateTargetMappedValue={updateTargetMappedValue}
-      setCorrectPoints={setCorrectPoints}
-    />
+    <>
+      {" "}
+      <VisualSettings draft={draft} change={(visual) => update({ ...draft, visual })} />{" "}
+      <SelectPointContent
+        renderPromptField={editor.renderPromptField ?? (() => null)}
+        fieldHasIssue={editor.fieldHasIssue ?? (() => false)}
+        fieldIssueText={editor.fieldIssueText ?? (() => undefined)}
+        responseIdentifier={draft.responseIdentifier ?? "RESPONSE"}
+        image={{
+          source: draft.selectPointImageSrc ?? "",
+          alt: draft.selectPointImageAlt ?? "",
+          longDescription: draft.selectPointImageLongDesc,
+          mimeType: draft.selectPointImageType,
+          width: draft.selectPointImageWidth,
+          height: draft.selectPointImageHeight,
+        }}
+        maxChoices={draft.maxChoices}
+        visual={!!draft.visual}
+        targets={targets}
+        correctPoints={correctPoints}
+        setResponseIdentifier={setResponseIdentifier}
+        setImage={setImage}
+        addTarget={addTarget}
+        removeTarget={removeTarget}
+        updateTargetShape={updateTargetShape}
+        updateTargetCoords={updateTargetCoords}
+        updateTargetMappedValue={updateTargetMappedValue}
+        setCorrectPoints={setCorrectPoints}
+      />{" "}
+    </>
   );
 }
 
 export function SelectPointContent(props: SelectPointContentProps) {
   const i18n = useI18n();
+  const [active, pick] = useState(0);
+  const [undo, remember] = useState<{ source: string; index: number; coords: string }>();
+
   return (
     <div class="space-y-5">
       {props.renderPromptField(i18n.t("driver.selectPointPrompt"))}
@@ -231,6 +242,45 @@ export function SelectPointContent(props: SelectPointContentProps) {
         </div>
       </div>
 
+      {props.visual && props.targets.length > 0 && (
+        <div class="space-y-2">
+          <label>
+            {i18n.t("driver.selectPointTargets")}{" "}
+            <select value={active} onChange={(e) => pick(Number(e.currentTarget.value))}>
+              {props.targets.map((t, i) => (
+                <option key={i} value={i}>
+                  {i + 1} · {t.shape}
+                </option>
+              ))}
+            </select>
+          </label>
+          <HotspotCanvasEditor
+            backgroundSrc={props.image.source}
+            backgroundAlt={props.image.alt}
+            backgroundWidth={props.image.width}
+            backgroundHeight={props.image.height}
+            hotspots={props.targets.map((t, i) => ({ ...t, id: String(i) }))}
+            activeHotspotId={String(active)}
+            updateHotspotCoords={(id, coords) => {
+              const index = Number(id);
+              remember({ source: props.image.source, index, coords: props.targets[index].coords });
+              props.updateTargetCoords(index, coords);
+            }}
+          />
+          {undo && undo.source === props.image.source && props.targets[undo.index] && (
+            <Button
+              type="button"
+              size="sm"
+              onClick={() => {
+                props.updateTargetCoords(undo.index, undo.coords);
+                remember(undefined);
+              }}
+            >
+              {i18n.t("editor.undo")}
+            </Button>
+          )}
+        </div>
+      )}
       <SelectPointCorrectPointsEditor
         imageSrc={props.image.source}
         imageAlt={props.image.alt}

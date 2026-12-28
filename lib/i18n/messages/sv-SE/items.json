@@ -1,4 +1,5 @@
 {
+  "items.figure.export": "Andra system kan sakna länkad navigering och linjal. Kontrollera bilder och poäng.",
   "items.teams.title": "Gruppövning",
   "items.teams.export": "Gruppbedömning kräver Deliver. Fristående kopior behåller endast frågorna.",
   "items.teams.invalid": "Ange ett till fem fallande heltal från 1 till 100 och en valfri vikt från 1 till 99.",

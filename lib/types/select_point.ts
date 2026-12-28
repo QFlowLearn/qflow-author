@@ -1,3 +1,4 @@
+import { visualBody, visualErrors, type Visual } from "./visual.ts";
 import { isValidQtiIdentifier } from "../qti_identifiers.ts";
 import type { ItemLanguage } from "./item_language.ts";
 import {
@@ -9,7 +10,6 @@ import {
 } from "./authoring_normalization.ts";
 import {
   type Qti3SelectPointAuthoringItem,
-  sanitizedQti3BodyFragment,
   sanitizedQti3InlineFragment,
 } from "./qti3_writer_adapter.ts";
 import { selectPointCardinalityPolicy } from "./select_point_cardinality.ts";
@@ -24,6 +24,7 @@ export type SelectPointTarget = {
 };
 
 export type SelectPointDraft = {
+  visual?: Visual;
   title: string;
   promptHtml?: string;
   bodyHtml?: string;
@@ -122,7 +123,7 @@ export function validateSelectPoint(draft: SelectPointDraft): string[] {
     );
   }
 
-  return errs;
+  return [...errs, ...visualErrors(draft)];
 }
 
 export function toQti3SelectPointAuthoringItem(
@@ -134,7 +135,7 @@ export function toQti3SelectPointAuthoringItem(
     identifier: opts.identifier ?? `item-${crypto.randomUUID()}`,
     title: draft.title || "Untitled",
     lang: opts.lang,
-    bodyHtml: sanitizedQti3BodyFragment(draft.bodyHtml),
+    bodyHtml: visualBody(draft, draft.bodyHtml),
     promptHtml: sanitizedQti3InlineFragment(draft.promptHtml),
     responseIdentifier: draft.responseIdentifier ?? "RESPONSE",
     object: {

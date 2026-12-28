@@ -1,3 +1,4 @@
+import { visualErrors } from "./visual.ts";
 import type { Draft } from "./draft.ts";
 import { normalizeDraftForDriver } from "./draft_utils.ts";
 import type { PublicBuildOpts, QuestionTypeId } from "./registry.ts";
@@ -28,7 +29,7 @@ export function toQti3AuthoringItem(
   draft: Draft,
   opts: Qti3AuthoringBuildOptions = {},
 ): Qti3AuthoringItem {
-  const pointErrors = questionPointsErrors({ ...draft, type: typeId });
+  const pointErrors = [...questionPointsErrors({ ...draft, type: typeId }), ...visualErrors(draft)];
   if (pointErrors.length) {
     throw new QflowQti3WriterExportError(
       pointErrors.map((message) => ({

@@ -14,6 +14,7 @@ docs/*
 !docs/department-migration.md
 !docs/testing-harbor-delivery.md
 !docs/team-readiness.md
+!docs/visual-questions.md
 !docs/development.md
 !docs/configuration.md
 !docs/qti-migrator-patch.md

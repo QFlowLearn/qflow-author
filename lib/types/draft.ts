@@ -192,6 +192,7 @@ export type Draft = {
   positionCenterPoint?: string;
   positionTargets?: PositionObjectTarget[];
   positionCorrectPoints?: string[];
+  visual?: import("./visual.ts").Visual;
   selectPointImageSrc?: string;
   selectPointImageAlt?: string;
   selectPointImageLongDesc?: string;

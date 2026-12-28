@@ -77,6 +77,43 @@ export type {
 export function writeQflowQti3AssessmentItemResult(item: Qti3AuthoringItem): Qti3WriterResult {
   const result = writeQti3AssessmentItemResult(item);
   if (!result.ok) return result;
+  if (
+    (item.interactionType === "selectPoint" ||
+      item.interactionType === "graphicGapMatch" ||
+      item.interactionType === "hotspot") &&
+    item.bodyHtml?.includes('class="qflow-figure-')
+  ) {
+    const normalized =
+      item.interactionType === "selectPoint"
+        ? normalizeSelectPointCardinality(result, item)
+        : result;
+    if (!normalized.ok) return normalized;
+    const document = new DOMParser().parseFromString(normalized.xml, "text/xml");
+    const mapping =
+      document.getElementsByTagName("qti-area-mapping")[0] ??
+      document.getElementsByTagName("qti-mapping")[0];
+    let maximum = 1;
+    if (mapping) {
+      const values = Array.from(mapping.childNodes)
+        .filter((n) => n.nodeType === 1)
+        .map((n) => Number((n as Element).getAttribute("mapped-value")))
+        .filter((n) => n > 0)
+        .sort((a, b) => b - a);
+      const limit =
+        item.interactionType === "graphicGapMatch" ? item.maxAssociations : (item.maxChoices ?? 1);
+      maximum = values.slice(0, limit || values.length).reduce((sum, v) => sum + v, 0);
+      mapping.setAttribute("upper-bound", String(maximum));
+    }
+    const text = new XMLSerializer().serializeToString(document);
+    const declaration =
+      '<qti-outcome-declaration identifier="MAXSCORE" cardinality="single" base-type="float"><qti-default-value><qti-value>' +
+      maximum +
+      "</qti-value></qti-default-value></qti-outcome-declaration>";
+    return {
+      ...normalized,
+      xml: text.replace("<qti-item-body", declaration + "\n  <qti-item-body"),
+    };
+  }
   if (item.interactionType === "selectPoint") {
     return normalizeSelectPointCardinality(result, item);
   }

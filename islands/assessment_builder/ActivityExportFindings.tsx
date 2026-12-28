@@ -16,6 +16,7 @@ export function ActivityExportFindings({
           {i18n.t("items.teams.export")}
         </a>
       )}
+      {codes.includes("qflow.export.figure_tools") && <p>{i18n.t("items.figure.export")}</p>}
       <AccessExportFindings assessmentId={assessmentId} codes={codes} />
       {codes.some((code) => code.includes("follow_up_requires_deliver")) && (
         <p>{i18n.t("items.standard.taskexport")}</p>

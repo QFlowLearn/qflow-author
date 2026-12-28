@@ -145,6 +145,7 @@ const SCALAR_FIELDS = [
   "positionObjectWidth",
   "positionObjectHeight",
   "positionCenterPoint",
+  "visual",
   "selectPointImageSrc",
   "selectPointImageAlt",
   "selectPointImageLongDesc",

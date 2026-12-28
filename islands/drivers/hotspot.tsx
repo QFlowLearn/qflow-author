@@ -1,3 +1,4 @@
+import { VisualSettings } from "./visual_settings.tsx";
 import { useDomId } from "../../lib/rendering/island_context.tsx";
 import { useEffect, useState } from "preact/hooks";
 import Button from "../../components/ui/Button.tsx";
@@ -281,67 +282,71 @@ function HotspotEditor(ctx: DriverUiContext<"hotspot">) {
   };
 
   return (
-    <HotspotContent
-      {...commonContentProps(editor)}
-      image={{
-        source: draft.hotspotImageSrc ?? "",
-        alt: draft.hotspotImageAlt ?? "",
-        longDescription: draft.hotspotImageLongDesc,
-        mimeType: draft.hotspotImageType,
-      }}
-      responseIdentifier={draft.responseIdentifier ?? "RESPONSE"}
-      maxChoices={draft.maxChoices}
-      choices={choices}
-      correctIds={correctIds}
-      setImage={(image) =>
-        update({
-          ...draft,
-          hotspotImageSrc: image.source,
-          hotspotImageAlt: image.alt,
-          hotspotImageLongDesc: image.longDescription,
-          hotspotImageType: image.mimeType,
-        })
-      }
-      setResponseIdentifier={(value) =>
-        setDraftFieldValue(editor, draft, update, "responseIdentifier", value)
-      }
-      setCorrectIds={(ids) => setCorrectIds(ids)}
-      addHotspotChoice={() => {
-        const id = nextHotspotChoiceId();
-        setChoices((prev) => [...prev, { id, shape: "circle", coords: "50,50,20" }]);
-      }}
-      removeHotspotChoice={(id) => {
-        setChoices((prev) => prev.filter((choice) => choice.id !== id));
-        setCorrectIds((prev) => prev.filter((cid) => cid !== id));
-      }}
-      updateHotspotChoiceId={(id, nextInput) => {
-        const sanitizedBase = sanitizeIdentifier(nextInput || id, id);
-        let finalId = sanitizedBase;
-        if (choices.some((choice) => choice.id === finalId && choice.id !== id)) {
-          let suffix = 2;
-          const base = sanitizedBase.replace(/_\d+$/, "");
-          while (choices.some((choice) => choice.id === `${base}_${suffix}`)) suffix += 1;
-          finalId = `${base}_${suffix}`;
+    <>
+      {" "}
+      <VisualSettings draft={draft} change={(visual) => update({ ...draft, visual })} />{" "}
+      <HotspotContent
+        {...commonContentProps(editor)}
+        image={{
+          source: draft.hotspotImageSrc ?? "",
+          alt: draft.hotspotImageAlt ?? "",
+          longDescription: draft.hotspotImageLongDesc,
+          mimeType: draft.hotspotImageType,
+        }}
+        responseIdentifier={draft.responseIdentifier ?? "RESPONSE"}
+        maxChoices={draft.maxChoices}
+        choices={choices}
+        correctIds={correctIds}
+        setImage={(image) =>
+          update({
+            ...draft,
+            hotspotImageSrc: image.source,
+            hotspotImageAlt: image.alt,
+            hotspotImageLongDesc: image.longDescription,
+            hotspotImageType: image.mimeType,
+          })
         }
-        update({
-          ...draft,
-          choices: choices.map((choice) =>
-            choice.id === id ? { ...choice, id: finalId } : choice,
-          ),
-          correctIds: correctIds.map((cid) => (cid === id ? finalId : cid)),
-        });
-      }}
-      updateHotspotChoiceShape={(id, shape) =>
-        setChoices((prev) =>
-          prev.map((choice) => (choice.id === id ? { ...choice, shape } : choice)),
-        )
-      }
-      updateHotspotChoiceCoords={(id, coords) =>
-        setChoices((prev) =>
-          prev.map((choice) => (choice.id === id ? { ...choice, coords } : choice)),
-        )
-      }
-    />
+        setResponseIdentifier={(value) =>
+          setDraftFieldValue(editor, draft, update, "responseIdentifier", value)
+        }
+        setCorrectIds={(ids) => setCorrectIds(ids)}
+        addHotspotChoice={() => {
+          const id = nextHotspotChoiceId();
+          setChoices((prev) => [...prev, { id, shape: "circle", coords: "50,50,20" }]);
+        }}
+        removeHotspotChoice={(id) => {
+          setChoices((prev) => prev.filter((choice) => choice.id !== id));
+          setCorrectIds((prev) => prev.filter((cid) => cid !== id));
+        }}
+        updateHotspotChoiceId={(id, nextInput) => {
+          const sanitizedBase = sanitizeIdentifier(nextInput || id, id);
+          let finalId = sanitizedBase;
+          if (choices.some((choice) => choice.id === finalId && choice.id !== id)) {
+            let suffix = 2;
+            const base = sanitizedBase.replace(/_\d+$/, "");
+            while (choices.some((choice) => choice.id === `${base}_${suffix}`)) suffix += 1;
+            finalId = `${base}_${suffix}`;
+          }
+          update({
+            ...draft,
+            choices: choices.map((choice) =>
+              choice.id === id ? { ...choice, id: finalId } : choice,
+            ),
+            correctIds: correctIds.map((cid) => (cid === id ? finalId : cid)),
+          });
+        }}
+        updateHotspotChoiceShape={(id, shape) =>
+          setChoices((prev) =>
+            prev.map((choice) => (choice.id === id ? { ...choice, shape } : choice)),
+          )
+        }
+        updateHotspotChoiceCoords={(id, coords) =>
+          setChoices((prev) =>
+            prev.map((choice) => (choice.id === id ? { ...choice, coords } : choice)),
+          )
+        }
+      />{" "}
+    </>
   );
 }
 

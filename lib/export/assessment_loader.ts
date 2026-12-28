@@ -185,6 +185,7 @@ export async function loadAssessmentItemExports(
         const organization = transfers.get(row.revisionId);
         if (organization) organizationByItem[resourceId] = organization;
         const original = extractCurriculumStandards(row.body, row.metadata);
+        if (source.includes("qflow-figure-")) programWarnings.add("qflow.export.figure_tools");
         const standards = programs.length ? bindings.standards(row.revisionId, original) : original;
         if (bindings.ambiguous.has(row.revisionId))
           programWarnings.add("qflow.export.conflicting_program_mapping." + resourceId);

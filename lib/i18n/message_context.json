@@ -1,4 +1,99 @@
 {
+  "editor.figure.title": {
+    "screen": "Figure tools",
+    "meaning": "Figure tools",
+    "interpolation": "none"
+  },
+  "editor.figure.approved": {
+    "screen": "Figure tools",
+    "meaning": "Reviewed",
+    "interpolation": "none"
+  },
+  "editor.figure.review": {
+    "screen": "Figure tools",
+    "meaning": "Review required",
+    "interpolation": "none"
+  },
+  "editor.figure.enable": {
+    "screen": "Figure tools",
+    "meaning": "Enable figure tools",
+    "interpolation": "none"
+  },
+  "editor.figure.caption": {
+    "screen": "Figure tools",
+    "meaning": "Response caption",
+    "interpolation": "none"
+  },
+  "editor.figure.width": {
+    "screen": "Figure tools",
+    "meaning": "Width (px)",
+    "interpolation": "none"
+  },
+  "editor.figure.height": {
+    "screen": "Figure tools",
+    "meaning": "Height (px)",
+    "interpolation": "none"
+  },
+  "editor.figure.reference": {
+    "screen": "Figure tools",
+    "meaning": "Comparison image",
+    "interpolation": "none"
+  },
+  "editor.figure.comparison": {
+    "screen": "Figure tools",
+    "meaning": "Comparison caption",
+    "interpolation": "none"
+  },
+  "editor.figure.stack": {
+    "screen": "Figure tools",
+    "meaning": "Stack figures",
+    "interpolation": "none"
+  },
+  "editor.figure.aligned": {
+    "screen": "Figure tools",
+    "meaning": "These images share alignment and orientation",
+    "interpolation": "none"
+  },
+  "editor.figure.pixels": {
+    "screen": "Figure tools",
+    "meaning": "Practice ruler · pixels per unit",
+    "interpolation": "none"
+  },
+  "editor.figure.unit": {
+    "screen": "Figure tools",
+    "meaning": "Unit",
+    "interpolation": "none"
+  },
+  "editor.figure.partial": {
+    "screen": "Figure tools",
+    "meaning": "One point per correct label, each used once",
+    "interpolation": "none"
+  },
+  "editor.figure.edges": {
+    "screen": "Figure tools",
+    "meaning": "Edges count. The first matching region wins. Each region scores once.",
+    "interpolation": "none"
+  },
+  "editor.figure.confirm": {
+    "screen": "Figure tools",
+    "meaning": "I checked dimensions, orientation, calibration, scoring regions and accessible alternatives.",
+    "interpolation": "none"
+  },
+  "editor.figure.student": {
+    "screen": "Figure tools",
+    "meaning": "Student paper",
+    "interpolation": "none"
+  },
+  "editor.figure.marking": {
+    "screen": "Figure tools",
+    "meaning": "Marking guide",
+    "interpolation": "none"
+  },
+  "items.figure.export": {
+    "screen": "Figure tools",
+    "meaning": "Other players may omit linked navigation and the practice ruler. Verify both figures and scoring before use.",
+    "interpolation": "none"
+  },
   "items.teams.title": {
     "screen": "Team readiness",
     "meaning": "Team readiness",

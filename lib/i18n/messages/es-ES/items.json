@@ -1,4 +1,5 @@
 {
+  "items.figure.export": "Otros sistemas pueden omitir la navegación vinculada y la regla. Compruebe las figuras y la puntuación.",
   "items.teams.title": "Preparación en equipo",
   "items.teams.export": "La puntuación en equipo requiere Deliver. Las copias independientes solo conservan las preguntas.",
   "items.teams.invalid": "Introduce de uno a cinco enteros decrecientes del 1 al 100 y una ponderación opcional del 1 al 99.",

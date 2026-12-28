@@ -1,3 +1,5 @@
+import { geometry } from "../lib/types/visual.ts";
+import { defaultsSelectPoint } from "../lib/types/select_point.ts";
 import { expect, test as testCase } from "vitest";
 
 import { runCommand } from "../tools/process_command.ts";
@@ -96,6 +98,35 @@ window.renderPreview(window.__PREVIEW_CONFIG__);
       }),
     );
 
+    const point = defaultsSelectPoint();
+    point.selectPointImageSrc = "/after.svg";
+    point.visual = {
+      source: "/before.svg",
+      alt: "Before load",
+      caption: "After",
+      comparison: "Before",
+      stack: false,
+      aligned: true,
+      partial: false,
+      width: 320,
+      height: 240,
+      pixels: 10,
+      unit: "mm",
+    };
+    point.visual.review = geometry(point);
+    const built = buildQtiPreviewXml(
+      prepareDriverDraftForBuild("select_point", {
+        ...point,
+        itemLanguage: newAuthoringItemLanguage(),
+      }),
+    );
+    if (!built.ok) throw Error(JSON.stringify(built.issues));
+    xmlByType.visual = built.xml;
+    xmlByType.rotated = built.xml
+      .replace("/after.svg", "/rotated.jpg")
+      .replaceAll("image/svg+xml", "image/jpeg");
+    xmlByType.missing = built.xml.replace("/after.svg", "/missing.svg");
+    let rotated = new Uint8Array();
     const configs = new Map<
       InterfaceLocale,
       {
@@ -127,6 +158,14 @@ window.renderPreview(window.__PREVIEW_CONFIG__);
       const requestedLocale = parseInterfaceLocale(url.searchParams.get("locale") ?? "en-US");
       if (!requestedLocale) return new Response("Unsupported locale", { status: 400 });
       const config = configs.get(requestedLocale)!;
+      if (url.pathname === "/rotated.jpg")
+        return new Response(rotated, { headers: { "content-type": "image/jpeg" } });
+      if (url.pathname === "/missing.svg") return new Response(null, { status: 404 });
+      if (url.pathname.endsWith(".svg"))
+        return new Response(
+          '<svg xmlns="http://www.w3.org/2000/svg" width="320" height="240"><rect x="90" y="90" width="80" height="60"/></svg>',
+          { headers: { "content-type": "image/svg+xml" } },
+        );
       if (url.pathname === "/config") {
         return new Response(JSON.stringify(config), {
           headers: { "content-type": "application/json" },
@@ -161,6 +200,52 @@ window.renderPreview(window.__PREVIEW_CONFIG__);
       const page: import("playwright").Page = await browser.newPage();
       const baseUrl = `http://${"127.0.0.1"}:${server.port}`;
 
+      await page.goto(baseUrl + "/?type=visual");
+      const viewer = page.locator("[data-figure-viewer]");
+      await viewer.getByText("Unlink views").waitFor({ timeout: 4000 });
+      await viewer.getByText("Set coordinates").click();
+      await viewer.getByLabel("Point X").fill("120");
+      await viewer.getByLabel("Point Y").fill("120");
+      await viewer.getByText("Place point").click();
+      await viewer.getByText("Selected · 120 120").waitFor({ timeout: 3000 });
+      await page.getByRole("button", { name: "Check", exact: true }).click({ timeout: 3000 });
+      await page.getByText("Score calculated. 1 / 1").waitFor({ timeout: 3000 });
+      for (const label of ["Student paper", "Marking guide"]) {
+        const popup = page.waitForEvent("popup", { timeout: 4000 });
+        await page.getByRole("button", { name: label }).click({ timeout: 4000 });
+        const copy = await popup;
+        await copy.locator("img").first().waitFor({ timeout: 3000 });
+        expect(await copy.locator("img").count()).toBe(2);
+        expect((await copy.locator("body").textContent())?.includes("120,120,12")).toBe(
+          label === "Marking guide",
+        );
+        await copy.close();
+      }
+      // Synthetic portrait JPEG with EXIF orientation 6, displayed as 320 × 240.
+      const jpeg = Buffer.from(
+        await page.evaluate(() => {
+          const canvas = document.createElement("canvas");
+          canvas.width = 240;
+          canvas.height = 320;
+          return canvas.toDataURL("image/jpeg").split(",")[1];
+        }),
+        "base64",
+      );
+      const orientation = Buffer.from(
+        "ffe100224578696600004d4d002a00000008000101120003000000010006000000000000",
+        "hex",
+      );
+      rotated = new Uint8Array(Buffer.concat([jpeg.subarray(0, 2), orientation, jpeg.subarray(2)]));
+      await page.goto(baseUrl + "/?type=rotated");
+      await viewer.getByText("Unlink views").waitFor({ timeout: 3000 });
+      expect(
+        await viewer
+          .locator(".qti3-point-surface img")
+          .evaluate((el: HTMLImageElement) => [el.naturalWidth, el.naturalHeight]),
+      ).toEqual([320, 240]);
+      await page.goto(baseUrl + "/?type=missing");
+      await viewer.getByText(/Image unavailable/).waitFor({ timeout: 3000 });
+      expect(await viewer.locator(".qti3-point-surface").getAttribute("inert")).not.toBeNull();
       for (const typeId of browserTypes) {
         await page.goto(`${baseUrl}/?locale=en-US&type=${typeId}`);
         const preview = page.locator('[data-qti-preview-host="true"]');

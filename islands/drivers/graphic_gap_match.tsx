@@ -1,3 +1,4 @@
+import { VisualSettings } from "./visual_settings.tsx";
 import { useDomId } from "../../lib/rendering/island_context.tsx";
 import { useEffect, useState } from "preact/hooks";
 import Button from "../../components/ui/Button.tsx";
@@ -478,144 +479,148 @@ function GraphicGapMatchEditor(ctx: DriverUiContext<"graphic_gap_match">) {
   };
 
   return (
-    <GraphicGapMatchContent
-      {...commonContentProps(editor)}
-      graphicBackground={{
-        source: draft.graphicBackgroundSrc ?? "",
-        alt: draft.graphicBackgroundAlt ?? "",
-        longDescription: draft.graphicBackgroundLongDesc,
-        mimeType: draft.graphicBackgroundType,
-      }}
-      graphicResponseId={draft.responseIdentifier ?? "RESPONSE"}
-      graphicChoices={graphicChoices}
-      graphicTargets={graphicTargets}
-      graphicCorrectPairs={graphicCorrectPairs}
-      setGraphicBackground={setGraphicBackground}
-      setGraphicResponseId={setGraphicResponseId}
-      addGraphicChoice={() => {
-        const id = nextGraphicChoiceId();
-        setGraphicChoices((prev) => [
-          ...prev,
-          { id, kind: "image", imgSrc: `choice-${id}.png`, imgAlt: `Choice ${id}`, matchMax: 1 },
-        ]);
-      }}
-      removeGraphicChoice={(id) => {
-        setGraphicChoices((prev) => prev.filter((choice) => choice.id !== id));
-        setGraphicCorrectPairs((prev) => prev.filter((pair) => pair.choiceId !== id));
-      }}
-      updateGraphicChoiceId={(id, nextInput) => {
-        const sanitizedBase = sanitizeIdentifier(nextInput || id, id);
-        let finalId = sanitizedBase;
-        if (graphicChoices.some((choice) => choice.id === finalId && choice.id !== id)) {
-          let suffix = 2;
-          const base = sanitizedBase.replace(/_\d+$/, "");
-          while (graphicChoices.some((choice) => choice.id === `${base}_${suffix}`)) suffix += 1;
-          finalId = `${base}_${suffix}`;
+    <>
+      {" "}
+      <VisualSettings draft={draft} change={(visual) => update({ ...draft, visual })} />{" "}
+      <GraphicGapMatchContent
+        {...commonContentProps(editor)}
+        graphicBackground={{
+          source: draft.graphicBackgroundSrc ?? "",
+          alt: draft.graphicBackgroundAlt ?? "",
+          longDescription: draft.graphicBackgroundLongDesc,
+          mimeType: draft.graphicBackgroundType,
+        }}
+        graphicResponseId={draft.responseIdentifier ?? "RESPONSE"}
+        graphicChoices={graphicChoices}
+        graphicTargets={graphicTargets}
+        graphicCorrectPairs={graphicCorrectPairs}
+        setGraphicBackground={setGraphicBackground}
+        setGraphicResponseId={setGraphicResponseId}
+        addGraphicChoice={() => {
+          const id = nextGraphicChoiceId();
+          setGraphicChoices((prev) => [
+            ...prev,
+            { id, kind: "image", imgSrc: `choice-${id}.png`, imgAlt: `Choice ${id}`, matchMax: 1 },
+          ]);
+        }}
+        removeGraphicChoice={(id) => {
+          setGraphicChoices((prev) => prev.filter((choice) => choice.id !== id));
+          setGraphicCorrectPairs((prev) => prev.filter((pair) => pair.choiceId !== id));
+        }}
+        updateGraphicChoiceId={(id, nextInput) => {
+          const sanitizedBase = sanitizeIdentifier(nextInput || id, id);
+          let finalId = sanitizedBase;
+          if (graphicChoices.some((choice) => choice.id === finalId && choice.id !== id)) {
+            let suffix = 2;
+            const base = sanitizedBase.replace(/_\d+$/, "");
+            while (graphicChoices.some((choice) => choice.id === `${base}_${suffix}`)) suffix += 1;
+            finalId = `${base}_${suffix}`;
+          }
+          setGraphicChoices((prev) =>
+            prev.map((choice) => (choice.id === id ? { ...choice, id: finalId } : choice)),
+          );
+          setGraphicCorrectPairs((prev) =>
+            prev.map((pair) => (pair.choiceId === id ? { ...pair, choiceId: finalId } : pair)),
+          );
+        }}
+        updateGraphicChoiceKind={(id, kind) =>
+          setGraphicChoices((prev) =>
+            prev.map((choice) => {
+              if (choice.id !== id) return choice;
+              if (kind === "text") {
+                const text = (choice.text ?? "").trim() ? choice.text : `Choice ${id}`;
+                return { ...choice, kind, text };
+              }
+              const imgSrc = (choice.imgSrc ?? "").trim() ? choice.imgSrc : `choice-${id}.png`;
+              return { ...choice, kind, imgSrc };
+            }),
+          )
         }
-        setGraphicChoices((prev) =>
-          prev.map((choice) => (choice.id === id ? { ...choice, id: finalId } : choice)),
-        );
-        setGraphicCorrectPairs((prev) =>
-          prev.map((pair) => (pair.choiceId === id ? { ...pair, choiceId: finalId } : pair)),
-        );
-      }}
-      updateGraphicChoiceKind={(id, kind) =>
-        setGraphicChoices((prev) =>
-          prev.map((choice) => {
-            if (choice.id !== id) return choice;
-            if (kind === "text") {
-              const text = (choice.text ?? "").trim() ? choice.text : `Choice ${id}`;
-              return { ...choice, kind, text };
-            }
-            const imgSrc = (choice.imgSrc ?? "").trim() ? choice.imgSrc : `choice-${id}.png`;
-            return { ...choice, kind, imgSrc };
-          }),
-        )
-      }
-      updateGraphicChoiceText={(id, text) =>
-        setGraphicChoices((prev) =>
-          prev.map((choice) => (choice.id === id ? { ...choice, kind: "text", text } : choice)),
-        )
-      }
-      updateGraphicChoiceHtml={(id, html) =>
-        setGraphicChoices((prev) =>
-          prev.map((choice) => (choice.id === id ? { ...choice, kind: "text", html } : choice)),
-        )
-      }
-      updateGraphicChoiceImage={(id, image) =>
-        setGraphicChoices((prev) =>
-          prev.map((choice) =>
-            choice.id === id
-              ? {
-                  ...choice,
-                  imgSrc: image.source,
-                  imgAlt: image.alt,
-                  imgType: image.mimeType,
-                }
-              : choice,
-          ),
-        )
-      }
-      updateGraphicChoiceMatchMax={(id, val) =>
-        setGraphicChoices((prev) =>
-          prev.map((choice) => (choice.id === id ? { ...choice, matchMax: val } : choice)),
-        )
-      }
-      setGraphicChoiceFixed={(id, fixed) =>
-        setGraphicChoices((prev) =>
-          prev.map((choice) => (choice.id === id ? { ...choice, fixed } : choice)),
-        )
-      }
-      addGraphicTarget={() => {
-        const id = nextGraphicTargetId();
-        setGraphicTargets((prev) => [
-          ...prev,
-          { id, shape: "rect", coords: "0,0,100,50", matchMax: 1 },
-        ]);
-      }}
-      removeGraphicTarget={(id) => {
-        setGraphicTargets((prev) => prev.filter((target) => target.id !== id));
-        setGraphicCorrectPairs((prev) => prev.filter((pair) => pair.targetId !== id));
-      }}
-      updateGraphicTargetId={(id, nextInput) => {
-        const sanitizedBase = sanitizeIdentifier(nextInput || id, id);
-        let finalId = sanitizedBase;
-        if (graphicTargets.some((target) => target.id === finalId && target.id !== id)) {
-          let suffix = 2;
-          const base = sanitizedBase.replace(/_\d+$/, "");
-          while (graphicTargets.some((target) => target.id === `${base}_${suffix}`)) suffix += 1;
-          finalId = `${base}_${suffix}`;
+        updateGraphicChoiceText={(id, text) =>
+          setGraphicChoices((prev) =>
+            prev.map((choice) => (choice.id === id ? { ...choice, kind: "text", text } : choice)),
+          )
         }
-        setGraphicTargets((prev) =>
-          prev.map((target) => (target.id === id ? { ...target, id: finalId } : target)),
-        );
-        setGraphicCorrectPairs((prev) =>
-          prev.map((pair) => (pair.targetId === id ? { ...pair, targetId: finalId } : pair)),
-        );
-      }}
-      updateGraphicTargetShape={(id, shape) =>
-        setGraphicTargets((prev) =>
-          prev.map((target) => (target.id === id ? { ...target, shape } : target)),
-        )
-      }
-      updateGraphicTargetCoords={(id, coords) =>
-        setGraphicTargets((prev) =>
-          prev.map((target) => (target.id === id ? { ...target, coords } : target)),
-        )
-      }
-      updateGraphicTargetMatchMax={(id, val) =>
-        setGraphicTargets((prev) =>
-          prev.map((target) => (target.id === id ? { ...target, matchMax: val } : target)),
-        )
-      }
-      setGraphicCorrectPair={(targetId, choiceId) =>
-        setGraphicCorrectPairs((prev) => {
-          const next = prev.filter((pair) => pair.targetId !== targetId);
-          if (!choiceId) return next;
-          return [...next, { targetId, choiceId }];
-        })
-      }
-    />
+        updateGraphicChoiceHtml={(id, html) =>
+          setGraphicChoices((prev) =>
+            prev.map((choice) => (choice.id === id ? { ...choice, kind: "text", html } : choice)),
+          )
+        }
+        updateGraphicChoiceImage={(id, image) =>
+          setGraphicChoices((prev) =>
+            prev.map((choice) =>
+              choice.id === id
+                ? {
+                    ...choice,
+                    imgSrc: image.source,
+                    imgAlt: image.alt,
+                    imgType: image.mimeType,
+                  }
+                : choice,
+            ),
+          )
+        }
+        updateGraphicChoiceMatchMax={(id, val) =>
+          setGraphicChoices((prev) =>
+            prev.map((choice) => (choice.id === id ? { ...choice, matchMax: val } : choice)),
+          )
+        }
+        setGraphicChoiceFixed={(id, fixed) =>
+          setGraphicChoices((prev) =>
+            prev.map((choice) => (choice.id === id ? { ...choice, fixed } : choice)),
+          )
+        }
+        addGraphicTarget={() => {
+          const id = nextGraphicTargetId();
+          setGraphicTargets((prev) => [
+            ...prev,
+            { id, shape: "rect", coords: "0,0,100,50", matchMax: 1 },
+          ]);
+        }}
+        removeGraphicTarget={(id) => {
+          setGraphicTargets((prev) => prev.filter((target) => target.id !== id));
+          setGraphicCorrectPairs((prev) => prev.filter((pair) => pair.targetId !== id));
+        }}
+        updateGraphicTargetId={(id, nextInput) => {
+          const sanitizedBase = sanitizeIdentifier(nextInput || id, id);
+          let finalId = sanitizedBase;
+          if (graphicTargets.some((target) => target.id === finalId && target.id !== id)) {
+            let suffix = 2;
+            const base = sanitizedBase.replace(/_\d+$/, "");
+            while (graphicTargets.some((target) => target.id === `${base}_${suffix}`)) suffix += 1;
+            finalId = `${base}_${suffix}`;
+          }
+          setGraphicTargets((prev) =>
+            prev.map((target) => (target.id === id ? { ...target, id: finalId } : target)),
+          );
+          setGraphicCorrectPairs((prev) =>
+            prev.map((pair) => (pair.targetId === id ? { ...pair, targetId: finalId } : pair)),
+          );
+        }}
+        updateGraphicTargetShape={(id, shape) =>
+          setGraphicTargets((prev) =>
+            prev.map((target) => (target.id === id ? { ...target, shape } : target)),
+          )
+        }
+        updateGraphicTargetCoords={(id, coords) =>
+          setGraphicTargets((prev) =>
+            prev.map((target) => (target.id === id ? { ...target, coords } : target)),
+          )
+        }
+        updateGraphicTargetMatchMax={(id, val) =>
+          setGraphicTargets((prev) =>
+            prev.map((target) => (target.id === id ? { ...target, matchMax: val } : target)),
+          )
+        }
+        setGraphicCorrectPair={(targetId, choiceId) =>
+          setGraphicCorrectPairs((prev) => {
+            const next = prev.filter((pair) => pair.targetId !== targetId);
+            if (!choiceId) return next;
+            return [...next, { targetId, choiceId }];
+          })
+        }
+      />{" "}
+    </>
   );
 }
 
