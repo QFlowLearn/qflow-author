@@ -1,5 +1,7 @@
 # Course migration pilot
 
+For shared banks, renamed exports and signed practice results, follow the [department migration guide](department-migration.md) after setup. Apply migration 0099 before using department features.
+
 Apply migration 0097 before serving this version of Author. Use a workspace account with content management access.
 
 1. In the bank, choose the destination collection and import the source files together. Use a supported recovery format. Keep the original exports. If intake cannot identify a format, request a supported export from the originating system. A file that never entered analysis contributes no question count. Check failed files and package warnings alongside the item totals.

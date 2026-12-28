@@ -1,3 +1,4 @@
+import { DepartmentMove } from "./department_move.tsx";
 import type { I18n } from "../../lib/i18n/messages.ts";
 import type { PilotWorkspace } from "../../lib/import/pilot_inventory.ts";
 import type { MemberRecord } from "../../lib/services/memberships.ts";
@@ -145,6 +146,12 @@ function Row({ row: r, t, open }: { row: Review["records"][number]; t: Label; op
       </div>
       <p>
         {[
+          r.stable,
+          r.category,
+          r.objective,
+          r.conflict ? t("conflict") : null,
+          r.candidate?.course,
+          ...(r.affected ?? []),
           r.href,
           r.type,
           r.scoring,
@@ -298,15 +305,16 @@ export function CoursePilot({ view, members, i18n, url }: Props) {
           </div>
         ))}
       </dl>
-      <Ledger view={view} t={t} url={url} open={open} />
-      {open ? (
+      <DepartmentMove view={view} t={t} open={url.searchParams.has("department")} />
+      <Ledger view={view} t={t} url={url} open={open && !view.move?.baseline} />
+      {open && view.move ? null : open ? (
         <SignOff view={view} t={t} />
       ) : (
         <strong>
           {p.withdrawn_at ? t("withdrawn") : t("signed")} · {p.withdrawn_at ?? p.signed_at}
         </strong>
       )}
-      {open && !view.started && (
+      {open && !view.move && !view.started && (
         <form method="post">
           <button
             type="submit"

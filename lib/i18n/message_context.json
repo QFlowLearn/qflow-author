@@ -20984,6 +20984,206 @@
     "meaning": "Explain the adopted score, any rounding and any departure from the recommendation.",
     "interpolation": "none"
   },
+  "imports.pilot.configure": {
+    "screen": "Department migration",
+    "meaning": "Set up department migration",
+    "interpolation": "none"
+  },
+  "imports.pilot.department": {
+    "screen": "Department migration",
+    "meaning": "Department",
+    "interpolation": "none"
+  },
+  "imports.pilot.source": {
+    "screen": "Department migration",
+    "meaning": "Source system",
+    "interpolation": "none"
+  },
+  "imports.pilot.version": {
+    "screen": "Department migration",
+    "meaning": "Export version",
+    "interpolation": "none"
+  },
+  "imports.pilot.identifier": {
+    "screen": "Department migration",
+    "meaning": "Stable identifier field",
+    "interpolation": "none"
+  },
+  "imports.pilot.extent": {
+    "screen": "Department migration",
+    "meaning": "Extract",
+    "interpolation": "none"
+  },
+  "imports.pilot.part": {
+    "screen": "Department migration",
+    "meaning": "Partial",
+    "interpolation": "none"
+  },
+  "imports.pilot.full": {
+    "screen": "Department migration",
+    "meaning": "Complete",
+    "interpolation": "none"
+  },
+  "imports.pilot.contract": {
+    "screen": "Department migration",
+    "meaning": "Source mapping and exceptions (JSON)",
+    "interpolation": "none"
+  },
+  "imports.pilot.cutover": {
+    "screen": "Department migration",
+    "meaning": "Course cutover",
+    "interpolation": "none"
+  },
+  "imports.pilot.download": {
+    "screen": "Department migration",
+    "meaning": "Download department reconciliation",
+    "interpolation": "none"
+  },
+  "imports.pilot.active": {
+    "screen": "Department migration",
+    "meaning": "In use",
+    "interpolation": "none"
+  },
+  "imports.pilot.frozen": {
+    "screen": "Department migration",
+    "meaning": "Baseline frozen",
+    "interpolation": "none"
+  },
+  "imports.pilot.omitted": {
+    "screen": "Department migration",
+    "meaning": "Not supplied",
+    "interpolation": "none"
+  },
+  "imports.pilot.retired": {
+    "screen": "Department migration",
+    "meaning": "Explicitly retired",
+    "interpolation": "none"
+  },
+  "imports.pilot.unavailable": {
+    "screen": "Department migration",
+    "meaning": "Unavailable fields",
+    "interpolation": "none"
+  },
+  "imports.pilot.unknown": {
+    "screen": "Department migration",
+    "meaning": "Unknown count",
+    "interpolation": "none"
+  },
+  "imports.pilot.history": {
+    "screen": "Department migration",
+    "meaning": "Historical statistics",
+    "interpolation": "none"
+  },
+  "imports.pilot.authorship": {
+    "screen": "Department migration",
+    "meaning": "Authorship",
+    "interpolation": "none"
+  },
+  "imports.pilot.link": {
+    "screen": "Department migration",
+    "meaning": "Link identical revisions",
+    "interpolation": "none"
+  },
+  "imports.pilot.freeze": {
+    "screen": "Department migration",
+    "meaning": "Freeze baseline",
+    "interpolation": "none"
+  },
+  "imports.pilot.verify": {
+    "screen": "Department migration",
+    "meaning": "Verify practice results",
+    "interpolation": "none"
+  },
+  "imports.pilot.sample": {
+    "screen": "Department migration",
+    "meaning": "Published practice exam",
+    "interpolation": "none"
+  },
+  "imports.pilot.blankTemplate": {
+    "screen": "Department migration",
+    "meaning": "Download an empty JSON template for source metadata or expected practice results",
+    "interpolation": "none"
+  },
+  "imports.pilot.sheet": {
+    "screen": "Department migration",
+    "meaning": "Expected scores and practice references (JSON)",
+    "interpolation": "none"
+  },
+  "imports.pilot.accept": {
+    "screen": "Department migration",
+    "meaning": "Sign and switch course",
+    "interpolation": "none"
+  },
+  "imports.pilot.restore": {
+    "screen": "Department migration",
+    "meaning": "Restore previous course",
+    "interpolation": "none"
+  },
+  "imports.pilot.minutes": {
+    "screen": "Department migration",
+    "meaning": "Faculty minutes",
+    "interpolation": "none"
+  },
+  "imports.pilot.order": {
+    "screen": "Department migration",
+    "meaning": "Question order checked",
+    "interpolation": "none"
+  },
+  "imports.pilot.pools": {
+    "screen": "Department migration",
+    "meaning": "Pools and draw rules",
+    "interpolation": "none"
+  },
+  "imports.pilot.points": {
+    "screen": "Department migration",
+    "meaning": "Points",
+    "interpolation": "none"
+  },
+  "imports.pilot.partialCheck": {
+    "screen": "Department migration",
+    "meaning": "Partial credit",
+    "interpolation": "none"
+  },
+  "imports.pilot.equivalence": {
+    "screen": "Department migration",
+    "meaning": "Equivalent answers",
+    "interpolation": "none"
+  },
+  "imports.pilot.feedback": {
+    "screen": "Department migration",
+    "meaning": "Feedback release",
+    "interpolation": "none"
+  },
+  "imports.pilot.descriptions": {
+    "screen": "Department migration",
+    "meaning": "Accessible descriptions",
+    "interpolation": "none"
+  },
+  "imports.pilot.stages": {
+    "screen": "Department migration",
+    "meaning": "Stage boundaries",
+    "interpolation": "none"
+  },
+  "imports.pilot.conflict": {
+    "screen": "Department migration",
+    "meaning": "Same wording, different content",
+    "interpolation": "none"
+  },
+  "imports.pilot.deferred": {
+    "screen": "Department migration",
+    "meaning": "Deferred",
+    "interpolation": "none"
+  },
+  "imports.pilot.excluded": {
+    "screen": "Department migration",
+    "meaning": "Excluded",
+    "interpolation": "none"
+  },
+  "imports.pilot.withdrawMove": {
+    "screen": "Department migration",
+    "meaning": "Withdraw from migration",
+    "interpolation": "none"
+  },
   "imports.pilot.start": {
     "screen": "Course migration pilot",
     "meaning": "Start a course pilot",

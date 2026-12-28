@@ -1,10 +1,12 @@
+import { departmentAction, departmentManifest } from "../lib/import/department_actions.ts";
+import { checks } from "../lib/import/department_contract.ts";
 import { renderPage } from "./helpers/render_page.tsx";
 import { saveQuestionRevisionFixture } from "./question_revision_fixture.ts";
 import { newAuthoringItemLanguage } from "../lib/types/item_language.ts";
 import { withBankReviewSource } from "./helpers/bank_review_import.ts";
 import { moodleChoices } from "./helpers/lms_import.ts";
 import { saveAssessmentArrangementFixture } from "./helpers/assessment_arrangement.ts";
-import { unzipSync, zipSync, strToU8, strFromU8 } from "fflate";
+import { unzipSync, strToU8, strFromU8 } from "fflate";
 import { exportQti3TestItemXml } from "./qti3_writer_test_helpers.ts";
 import { exercisePilot, publishPilot } from "./helpers/pilot_delivery.ts";
 import { importBatchPageRoute, manifestResponse } from "../lib/http/routes/import_pages/batch.tsx";
@@ -13,62 +15,22 @@ import { withPublishedExam } from "./helpers/post_exam.ts";
 import { expect, test, afterAll } from "vitest";
 import { eq } from "drizzle-orm";
 import { db, shutdownDb } from "../lib/db.ts";
-import { auditLogs, migrationBatches, questions, workflowDispatches } from "../lib/db/schema.ts";
+import { auditLogs, migrationBatches, questions } from "../lib/db/schema.ts";
 import { editorialEvents } from "../lib/db/bank_schema.ts";
-import {
-  assignMigrationBatchReviewer,
-  getMigrationBatch,
-} from "../lib/import/migration_batches.ts";
-import {
-  decideMigrationRunApproval,
-  submitMigrationRunForApproval,
-} from "../lib/import/migration_approvals.ts";
-import { enqueueMigrationBatch } from "../lib/import/migration_enqueue.ts";
+import { getMigrationBatch } from "../lib/import/migration_batches.ts";
 import { enqueueMigrationCommit } from "../lib/import/migration_commit_job.ts";
 import { commitMigrationRun } from "../lib/import/migration_run_commit.ts";
 import { getMigrationRun } from "../lib/import/migration_run_queries.ts";
 import { updateMigrationItems } from "../lib/import/migration_run_review.ts";
 import { pilotAction } from "../lib/import/pilot_actions.ts";
-import { pilotWorkspace } from "../lib/import/pilot_inventory.ts";
 import { reconcile, type PilotItem } from "../lib/import/pilot_reconciliation.ts";
-import { runSourceMigrationWorkflow } from "../lib/workflows/job_workflows.ts";
-import type { RequestContext } from "../lib/tenants.ts";
 import { withEnrichmentWorkspace } from "./helpers/enrichment_workspace.ts";
 import { withBankReviewImport } from "./helpers/bank_review_import.ts";
 import { createMemoryObjectStorage } from "./memory_object_storage.ts";
 import { qtiOrganizationPackage } from "./helpers/qti_organization_package.ts";
+import { form, start, report, approve, scienceFiles, ingest } from "./helpers/migration_pilot.ts";
 afterAll(async () => await shutdownDb());
 
-function form(action: string, values: Record<string, string> = {}) {
-  const data = new FormData();
-  data.set("action", "pilot-" + action);
-  for (const [key, value] of Object.entries(values)) data.set(key, value);
-  return data;
-}
-async function start(ctx: RequestContext, id: string, course = "BIO 102") {
-  await pilotAction(
-    ctx,
-    id,
-    form("start", {
-      course,
-      steward: ctx.userId,
-      categories: "Cells → Biology",
-      framework: "2024 → 2026",
-    }),
-  );
-}
-async function report(ctx: RequestContext, id: string) {
-  const batch = await getMigrationBatch(ctx, id);
-  if (!batch) throw Error("Missing batch");
-  const view = await pilotWorkspace(ctx, batch);
-  if (view?.stage !== "review") throw Error("Missing pilot");
-  return view;
-}
-async function approve(ctx: RequestContext, batch: string, run: string) {
-  await assignMigrationBatchReviewer(ctx, batch, ctx.userId);
-  await submitMigrationRunForApproval(ctx, run);
-  await decideMigrationRunApproval(ctx, run, { decision: "approve" });
-}
 test("missing keys on later pages remain outstanding, with no writes after withdrawal", async () => {
   await withBankReviewImport(async (ctx, run) => {
     const analysis = await getMigrationRun(ctx, run);
@@ -128,57 +90,9 @@ test("missing keys on later pages remain outstanding, with no writes after withd
 test("real QTI pilot creates pinned revisions, blocks silent repeats and isolates course mappings", async () => {
   await withEnrichmentWorkspace(async (ctx) => {
     const storage = createMemoryObjectStorage();
-    const files = unzipSync(await qtiOrganizationPackage());
-    files["items/energy.xml"] = strToU8(
-      exportQti3TestItemXml(
-        "multi_select",
-        {
-          title: "Conservation",
-          bodyHtml: "<p>Which quantities are conserved in an isolated system?</p>",
-          promptHtml: "Choose all that apply.",
-          responseMode: "partial",
-          maximumScore: 2,
-          choices: [
-            { id: "A", text: "Energy" },
-            { id: "B", text: "Momentum" },
-            { id: "C", text: "Temperature" },
-          ],
-          correctIds: ["A", "B"],
-          answerFeedback: {
-            correct: { text: "Reserved explanation", link: null, media: null },
-            incorrect: null,
-          },
-        },
-        { identifier: "energy", scoring: "map_response" },
-      ),
-    );
+    const files = await scienceFiles();
     async function analyze(course: string, template?: string) {
-      const bytes = zipSync(files);
-      const batch = await enqueueMigrationBatch(
-        ctx,
-        {
-          purpose: "recover_existing",
-          destination: { _tag: "WorkspaceBank", collectionId: null },
-          idempotencyKey: crypto.randomUUID(),
-          sources: [
-            {
-              source: { filename: "science.zip", bytes, mime: "application/zip" },
-              adapter: { id: "qti3", version: "1" },
-            },
-          ],
-        },
-        { storage },
-      );
-      const run = batch.runs[0].id;
-      const [dispatch] = await db
-        .select()
-        .from(workflowDispatches)
-        .where(eq(workflowDispatches.jobId, run));
-      await runSourceMigrationWorkflow(
-        { jobId: run, workflowExecutionId: dispatch.id },
-        { do: (_name, _config, operation) => operation(), sleep: () => Promise.resolve() },
-        { database: db, storage },
-      );
+      const batch = await ingest(ctx, storage, files, "science.zip");
       if (template) {
         const screen = await importBatchPageRoute.handle(
           makeHttpRequest(
@@ -238,7 +152,7 @@ test("real QTI pilot creates pinned revisions, blocks silent repeats and isolate
           expect(items).toHaveLength(2);
           for (const [, xml] of items) expect(strFromU8(xml)).toContain('identifier="MAXSCORE"');
           expect(committed.records[1].scoring).toBe("partial");
-          if (process.env["QFLOW_HARBOR_TEST_PILOT"] === "1") await exercisePilot(source.version);
+
           const published = await report(ctx, first.batch);
           expect(published.samples).toMatchObject([
             { receipt: receipt.receiptId, version: source.version },
@@ -499,3 +413,315 @@ test("48,290 inputs reconcile exactly and the final exception survives serializa
     warnings: ["MISSING_CORRECT"],
   });
 });
+
+test("department baseline links across courses, survives renamed files and flags a changed key before cutover", async () => {
+  await withEnrichmentWorkspace(async (ctx) => {
+    const storage = createMemoryObjectStorage(),
+      files = await scienceFiles();
+    async function move(id: string, action: string, values: Record<string, string> = {}) {
+      const data = form("", values);
+      data.set("action", "move-" + action);
+      for (const name of ["contract", "sheet"])
+        if (values[name]) data.set(name, new File([values[name]], name + ".json"));
+      await departmentAction(ctx, id, data);
+    }
+    async function load(
+      course: string,
+      name: string,
+      template = "",
+      extra = {},
+      passage = "Shared passage",
+    ) {
+      const manifest = strFromU8(files["imsmanifest.xml"])
+        .replace(
+          '<file href="items/cell.xml"/>',
+          '<file href="items/cell.xml"/><dependency identifierref="passage"/>',
+        )
+        .replace(
+          "</resources>",
+          '<resource identifier="passage" type="webcontent" href="assets/passage.svg"><file href="assets/passage.svg"/></resource></resources>',
+        );
+      const batch = await ingest(
+        ctx,
+        storage,
+        {
+          ...files,
+          "imsmanifest.xml": strToU8(manifest),
+          "assets/passage.svg": strToU8(
+            '<svg xmlns="http://www.w3.org/2000/svg"><text>' + passage + "</text></svg>",
+          ),
+        },
+        name,
+      );
+      await start(ctx, batch.id, course);
+      const contract = template
+        ? extra
+        : {
+            fields: { points: "MAXSCORE" },
+            losses: [
+              {
+                field: "stages",
+                detail: "Section timer",
+                repair: "Confirm equivalent stage timing",
+              },
+            ],
+            objectives: { cell: "Science / Biology / Cells" },
+            paths: { cell: "Biology / Cells" },
+            history: [
+              {
+                source: "Annual",
+                population: "BIO",
+                date: "2025-06-10",
+                denominator: 64,
+                revision: "2025",
+                metric: "facility",
+                value: 0.68,
+                id: "cell",
+              },
+            ],
+          };
+      await move(batch.id, "configure", {
+        department: "Science",
+        source: "Bank",
+        identifier: "identifier",
+        extent: "partial",
+        version: "3",
+        contract: JSON.stringify(contract),
+        template,
+      });
+      return report(ctx, batch.id);
+    }
+    try {
+      const first = await load("BIO", "science.zip");
+      await expect(move(first.batch, "freeze")).rejects.toThrow(/Reconcile/);
+      const run = first.records[0].run;
+      const ids = first.records.map((r) => r.id);
+      await updateMigrationItems(
+        ctx,
+        run,
+        ids,
+        { kind: "accept" },
+        Object.fromEntries(
+          first.records.map((r) => [
+            r.id,
+            { contentHash: r.hash, contextHash: r.context, decision: r.decision },
+          ]),
+        ),
+      );
+      await approve(ctx, first.batch, run);
+      const result = await commitMigrationRun(ctx, run, {
+        storage,
+        approvedItemIds: ids,
+        approval: true,
+      });
+
+      await move(first.batch, "freeze");
+      const frozen = await report(ctx, first.batch);
+      expect(frozen.move?.baseline?.totals.created).toBe(2);
+      expect(frozen.move?.contract.unavailable.map((u) => u.field)).toEqual(["authorship"]);
+      const screen = await importBatchPageRoute.handle(
+        makeHttpRequest(
+          new Request("http://local/imports/batches/" + first.batch + "?department=1"),
+          {
+            auth: ctx,
+            params: { id: first.batch },
+            render: (node) => new Response(renderPage(node)),
+          },
+        ),
+      );
+      expect(await screen.text()).toContain("Download department reconciliation");
+      await withEnrichmentWorkspace(async (other) => {
+        await expect(departmentManifest(other, first.batch)).rejects.toThrow();
+        await expect(
+          move(first.batch, "accept", { minutes: "12", reason: "No practice" }),
+        ).rejects.toThrow();
+      });
+      if (process.env["QFLOW_HARBOR_TEST_PILOT"] === "1")
+        await withPublishedExam(
+          ctx,
+          2,
+          async ({ source, receipt }) => {
+            const blank = await importBatchPageRoute.handle(
+              makeHttpRequest(
+                new Request(
+                  "http://local/imports/batches/" +
+                    first.batch +
+                    "?department=template&receipt=" +
+                    receipt.receiptId,
+                ),
+                { auth: ctx, params: { id: first.batch } },
+              ),
+            );
+            expect(blank.headers.get("cache-control")).toContain("no-store");
+            expect((await blank.json())[0]).toEqual({
+              label: "full",
+              attempt: "",
+              total: null,
+              items: [1, 2].map((position) => ({
+                position,
+                score: null,
+                answered: null,
+                explanation: null,
+              })),
+            });
+            const trials = await exercisePilot(source.version);
+            const state = process.env["QFLOW_DELIVERY_STATE_URL"],
+              secret = process.env["QFLOW_DELIVERY_SIGNING_SECRET"];
+            process.env["QFLOW_DELIVERY_STATE_URL"] = "http://127.0.0.1:8787/internal/qflow/state";
+            process.env["QFLOW_DELIVERY_SIGNING_SECRET"] =
+              process.env["QFLOW_HARBOR_TEST_SIGNING_SECRET"]!;
+            try {
+              const args = { receipt: receipt.receiptId, sheet: JSON.stringify(trials) };
+              const bad = structuredClone(trials);
+              bad[2].items[0].score = 1;
+              bad[2].items[1].score = 0;
+              await expect(
+                move(first.batch, "verify", { ...args, sheet: JSON.stringify(bad) }),
+              ).rejects.toThrow(/partial, item 1/);
+              const wrongFeedback = structuredClone(trials);
+              wrongFeedback[0].items[1].explanation = "Different explanation";
+              await expect(
+                move(first.batch, "verify", { ...args, sheet: JSON.stringify(wrongFeedback) }),
+              ).rejects.toThrow(/full, item 2/);
+              await move(first.batch, "verify", args);
+              const sign = { reason: "Department accepted", minutes: "45" };
+              await expect(move(first.batch, "accept", sign)).rejects.toThrow();
+              await expect(
+                move(first.batch, "accept", {
+                  ...sign,
+                  ...Object.fromEntries(checks.map((k) => [k, "on"])),
+                }),
+              ).rejects.toThrow(/repair evidence/);
+              await move(first.batch, "accept", {
+                "repair-loss-0": "Timing reviewed for the practice form",
+                ...sign,
+                ...Object.fromEntries(checks.map((k) => [k, "on"])),
+              });
+              const active = await report(ctx, first.batch);
+              expect(active.department[0].current).toBe(true);
+              expect(active.move?.verification).toMatchObject({
+                observations: trials.map((t) => ({ total: t.total })),
+              });
+              await move(first.batch, "restore", { reason: "Return to source", minutes: "10" });
+              const restored = await report(ctx, first.batch);
+              expect(restored.department[0].current).toBe(false);
+              expect(restored.department[0].decisions.map((d) => d.action)).toEqual([
+                "restore",
+                "accept",
+              ]);
+              expect(restored.move?.verification).toEqual(active.move?.verification);
+            } finally {
+              if (state === undefined) delete process.env["QFLOW_DELIVERY_STATE_URL"];
+              else process.env["QFLOW_DELIVERY_STATE_URL"] = state;
+              if (secret === undefined) delete process.env["QFLOW_DELIVERY_SIGNING_SECRET"];
+              else process.env["QFLOW_DELIVERY_SIGNING_SECRET"] = secret;
+            }
+          },
+          async (exam) => {
+            await saveAssessmentArrangementFixture(
+              ctx,
+              exam.id,
+              exam.parts.map((part) => ({
+                ...part,
+                options: { ...part.options, answerFeedbackRelease: "after-submit" },
+              })),
+            );
+          },
+          undefined,
+          {
+            ids: result.itemResults.map((r) => r.questionId),
+            handoff: publishPilot,
+          },
+        );
+
+      files["tests/assessment.xml"] = unzipSync(await qtiOrganizationPackage({ swapped: true }))[
+        "tests/assessment.xml"
+      ];
+      const again = await load("BIO", "renamed.zip", first.batch, {
+        paths: { cell: "New category" },
+      });
+      expect(again.totals.unchanged).toBe(2);
+      expect(again.structure[0].stages[0].order).toEqual(
+        [...first.structure[0].stages[0].order].reverse(),
+      );
+      const shared = await load("CHEM", "also.zip", first.batch);
+      expect(shared.records.find((r) => r.identifier === "cell")).toMatchObject({
+        canReuse: true,
+        objective: "Science / Biology / Cells",
+      });
+      await move(shared.batch, "link", { run: shared.records[0].run });
+      await move(shared.batch, "freeze");
+      const linked = await report(ctx, shared.batch);
+      expect(linked.totals.reused).toBe(2);
+      expect(new Set(linked.records.map((r) => r.revision))).toEqual(
+        new Set(frozen.records.map((r) => r.revision)),
+      );
+      await expect(
+        pilotAction(
+          ctx,
+          shared.batch,
+          form("decide", { item: shared.records[0].id, choice: "exclude", reason: "late" }),
+        ),
+      ).rejects.toThrow(/baseline/);
+      const alteredAsset = await load("BIO", "passage.zip", first.batch, {}, "Revised passage");
+      expect(alteredAsset.assets).toHaveLength(1);
+      expect(alteredAsset.totals.changed).toBe(2);
+      expect(alteredAsset.records.some((r) => r.canReuse)).toBe(false);
+      files["items/cell.xml"] = strToU8(
+        strFromU8(files["items/cell.xml"]).replace(">a</qti-value>", ">b</qti-value>"),
+      );
+      const changed = await load("BIO", "changes.zip", first.batch);
+      expect(changed.records.find((r) => r.identifier === "cell")).toMatchObject({
+        change: "changed",
+        conflict: true,
+        canReuse: false,
+      });
+      expect(changed.records.find((r) => r.identifier === "energy")?.canReuse).toBe(true);
+      const file = await departmentManifest(ctx, changed.batch);
+      const manifest = await file.text();
+      expect(manifest).not.toMatch(/correctIds|correctId|Reserved explanation|source_xml/);
+      expect(JSON.parse(manifest).courses).toHaveLength(5);
+      const beforeEdit = await report(ctx, first.batch);
+      const body = {
+        type: "single_select",
+        title: "Revised key",
+        itemLanguage: newAuthoringItemLanguage(),
+        bodyHtml: "<p>Which structure surrounds a plant cell?</p>",
+        choices: [
+          { id: "a", text: "Nucleus" },
+          { id: "b", text: "Cell wall" },
+        ],
+        correctId: "b",
+      };
+      await saveQuestionRevisionFixture(ctx, {
+        questionId: frozen.records.find((r) => r.identifier === "cell")!.question!,
+        title: body.title,
+        body,
+        qtiXml: exportQti3TestItemXml("single_select", body, { identifier: "local" }),
+        draftState: "published",
+        provenance: { _tag: "Revision", operation: "revised", expectedParentRevision: 1 },
+      });
+      const afterEdit = await report(ctx, first.batch);
+      expect(afterEdit.move).toEqual(beforeEdit.move);
+      expect(afterEdit.department).toEqual(beforeEdit.department);
+      expect(afterEdit.samples).toEqual(beforeEdit.samples);
+      await move(shared.batch, "withdraw", { reason: "No longer scheduled", minutes: "5" });
+      const archived = await departmentManifest(ctx, shared.batch);
+      expect(
+        (await archived.json()).courses.find((c: { batch: string }) => c.batch === shared.batch)
+          .decisions[0],
+      ).toMatchObject({ action: "withdraw", minutes: 5 });
+      await expect(move(shared.batch, "link", { run: shared.records[0].run })).rejects.toThrow(
+        /unavailable/,
+      );
+      expect((await report(ctx, first.batch)).move?.baseline).toEqual(frozen.move?.baseline);
+      expect(
+        await db.select().from(questions).where(eq(questions.tenantId, ctx.tenantId)),
+      ).toHaveLength(2);
+    } finally {
+      await db.delete(migrationBatches).where(eq(migrationBatches.tenantId, ctx.tenantId));
+      await db.delete(editorialEvents).where(eq(editorialEvents.tenantId, ctx.tenantId));
+      await db.delete(auditLogs).where(eq(auditLogs.tenantId, ctx.tenantId));
+    }
+  });
+}, 180000);

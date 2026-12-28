@@ -201,7 +201,14 @@ export async function fetchDeliveryAssessmentStatus(
   return status;
 }
 
-export async function fetchReviewEvidence(
+/** Read a completed unassigned preview of this exact Author publication. */
+export function fetchPracticeEvidence(
+  tenant: string,
+  selection: { attempt: string; assessment: string; version: string; digest: string },
+): Promise<unknown> {
+  return signedEvidence({ scope: "migration-practice-v1", qflowTenantId: tenant, ...selection });
+}
+export function fetchReviewEvidence(
   ctx: { tenantId: string; userId: string },
   selection?: {
     assignment: string;
@@ -209,7 +216,7 @@ export async function fetchReviewEvidence(
     program?: { competency: string; from: string; to: string; policy: string };
   },
 ): Promise<unknown> {
-  const body = JSON.stringify({
+  return signedEvidence({
     scope: selection?.program ? "program-evidence-v1" : "review-evidence-v1",
     ...selection?.program,
     qflowTenantId: ctx.tenantId,
@@ -217,6 +224,9 @@ export async function fetchReviewEvidence(
     assignment: selection?.assignment,
     publish: selection?.publish,
   });
+}
+async function signedEvidence(payload: object): Promise<unknown> {
+  const body = JSON.stringify(payload);
   const response = await fetch(getDeliveryStateUrl(), {
     method: "POST",
     headers: {

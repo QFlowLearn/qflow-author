@@ -1,5 +1,11 @@
 import { defineHttpRoute, type HttpHandler } from "../../route.ts";
 
+import {
+  departmentAction,
+  departmentManifest,
+  departmentTemplate,
+} from "../../../import/department_actions.ts";
+import { MoveError } from "../../../import/department_contract.ts";
 import { CoursePilot } from "../../../../components/imports/course_pilot.tsx";
 import { pilotWorkspace, type PilotWorkspace } from "../../../import/pilot_inventory.ts";
 import { pilotAction } from "../../../import/pilot_actions.ts";
@@ -74,7 +80,18 @@ const methods = {
     const auth = requireAuthContext(ctx.state);
     const batch = await getMigrationBatch(auth, ctx.params.id);
     if (!batch) return new Response(ctx.state.i18n.t("imports.batch.notFound"), { status: 404 });
+    if (ctx.url.searchParams.get("department") === "manifest") {
+      try {
+        return await departmentManifest(auth, batch.id);
+      } catch {
+        return new Response(null, { status: 404 });
+      }
+    }
     const pilot = await pilotWorkspace(auth, batch);
+    if (ctx.url.searchParams.get("department") === "template") {
+      if (pilot?.stage !== "review") return new Response(null, { status: 404 });
+      return departmentTemplate(pilot, ctx.url.searchParams.get("receipt"));
+    }
     if (ctx.url.searchParams.has("manifest")) {
       if (pilot?.stage !== "review") return new Response(null, { status: 404 });
       return manifestResponse(pilot);
@@ -96,6 +113,26 @@ const methods = {
     if (denied) return denied;
 
     const form = await ctx.req.formData();
+    if (String(form.get("action")).startsWith("move-")) {
+      try {
+        await departmentAction(auth, ctx.params.id, form);
+        return new Response(null, {
+          status: 303,
+          headers: { location: ctx.url.pathname + "?department=1#department" },
+        });
+      } catch (error) {
+        return new Response(
+          error instanceof MoveError ? error.message : ctx.state.i18n.t("imports.pilot.error"),
+          {
+            status: 400,
+            headers: {
+              "content-type": "text/plain; charset=utf-8",
+              "cache-control": "private, no-store",
+            },
+          },
+        );
+      }
+    }
     if (String(form.get("action")).startsWith("pilot-")) {
       try {
         await pilotAction(auth, ctx.params.id, form);

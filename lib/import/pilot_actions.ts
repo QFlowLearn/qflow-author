@@ -114,6 +114,11 @@ export async function pilotAction(ctx: RequestContext, id: string, data: FormDat
   if (view.stage === "setup" && action === "pilot-start") return await start(ctx, id, data);
   if (view.stage !== "review" || view.pilot.withdrawn_at || view.pilot.signed_at)
     throw new Error("Course pilot unavailable.");
+  if (
+    view.move?.baseline ||
+    (view.move && (action === "pilot-sign" || action === "pilot-withdraw"))
+  )
+    throw new Error("Use department acceptance for this baseline.");
   const actor = resolveUserId(ctx);
   if (action === "pilot-withdraw" && !view.started) {
     await db.execute(

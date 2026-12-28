@@ -213,7 +213,7 @@ export async function updateMigrationItems(
     if (commit) throw new Error("This selection is frozen for background import.");
     if (run[0].destination === "WorkspaceBank") {
       const [pilot] = await tx.execute(
-        sql`select p.signed_at,p.withdrawn_at from migration_pilots p join migration_runs r on r.batch_id=p.batch_id where r.id=${runId} and r.tenant_id=${ctx.tenantId}`,
+        sql`select coalesce(p.signed_at,m.frozen_at) signed_at,p.withdrawn_at from migration_pilots p left join department_moves m on m.batch=p.batch_id join migration_runs r on r.batch_id=p.batch_id where r.id=${runId} and r.tenant_id=${ctx.tenantId}`,
       );
       if (pilot?.signed_at || pilot?.withdrawn_at) throw new Error("This course pilot is closed.");
       if (pilot && action.kind === "reject" && !action.reviewNote?.trim())

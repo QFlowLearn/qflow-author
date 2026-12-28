@@ -2,6 +2,14 @@ import type { MigrationItemDecision, MigrationItemReadiness } from "./migration_
 import { explainMigrationWarning, parseMigrationWarningCode } from "./migration_warning_catalog.ts";
 
 type Source = {
+  stable?: string;
+  fingerprint?: string;
+  wording?: string | null;
+  course?: string;
+  category?: string;
+  objective?: string;
+  affected?: string[];
+
   filename: string;
   identifier: string;
   href: string;
@@ -34,22 +42,32 @@ export type PilotItem = Source & {
   owner: string | null;
 };
 function sourceKey(row: Source) {
-  return JSON.stringify([row.filename, row.identifier]);
+  return row.stable !== undefined
+    ? JSON.stringify([row.course, row.stable])
+    : JSON.stringify([row.filename, row.identifier]);
 }
 
 /** History is newest first and already scoped to this workspace, course and collection. */
 export function reconcile(items: PilotItem[], history: Prior[]) {
+  const wording = new Map<string, Set<string>>();
+  for (const row of [...history, ...items])
+    if (row.wording && row.fingerprint) {
+      const set = wording.get(row.wording) ?? new Set<string>();
+      set.add(row.fingerprint);
+      wording.set(row.wording, set);
+    }
   const previous = new Map<string, Prior>(),
     exact = new Map<string, Prior>();
   for (const prior of history) {
     const key = sourceKey(prior);
     if (!previous.has(key)) previous.set(key, prior);
-    if (prior.exact && !exact.has(prior.exact)) exact.set(prior.exact, prior);
+    const proof = prior.fingerprint ?? prior.exact;
+    if (proof && !exact.has(proof)) exact.set(proof, prior);
   }
   const seen = new Set<string>(),
     repeated = new Set<string>();
   for (const item of items) {
-    for (const key of [sourceKey(item), item.exact]) {
+    for (const key of [sourceKey(item), item.fingerprint ?? item.exact]) {
       if (!key) continue;
       if (seen.has(key)) repeated.add(key);
       seen.add(key);
@@ -71,15 +89,23 @@ export function reconcile(items: PilotItem[], history: Prior[]) {
   const records = items.map((item) => {
     const key = sourceKey(item);
     const source = previous.get(key);
-    const change = !source ? "new" : source.hash === item.hash ? "unchanged" : "changed";
-    const candidate = source ?? (item.exact ? exact.get(item.exact) : undefined);
+    const proof = item.fingerprint ?? item.exact;
+    const conflict = !!item.wording && (wording.get(item.wording)?.size ?? 0) > 1;
+    const change = !source
+      ? "new"
+      : (source.fingerprint ?? source.hash) === (item.fingerprint ?? item.hash)
+        ? "unchanged"
+        : "changed";
+    const candidate = source ?? (proof ? exact.get(proof) : undefined);
     const duplicate =
-      !!candidate || repeated.has(key) || (!!item.exact && repeated.has(item.exact));
+      conflict || !!candidate || repeated.has(key) || !!(proof && repeated.has(proof));
     const canReuse =
       !!candidate &&
       candidate.available &&
       !candidate.localEdit &&
-      (change === "unchanged" || (!!item.exact && candidate.exact === item.exact));
+      (item.fingerprint
+        ? candidate.fingerprint === item.fingerprint && item.readiness === "ready"
+        : change === "unchanged" || (!!item.exact && candidate.exact === item.exact));
     const outcome =
       item.readiness === "ready"
         ? "ready"
@@ -107,11 +133,13 @@ export function reconcile(items: PilotItem[], history: Prior[]) {
       outcome,
       change,
       duplicate,
+      conflict,
       needsResolution,
       outstanding,
       canReuse,
       candidate: candidate
         ? {
+            course: candidate.course,
             question: candidate.question,
             revision: candidate.revision,
             localEdit: candidate.localEdit,

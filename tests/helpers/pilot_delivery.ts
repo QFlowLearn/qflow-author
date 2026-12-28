@@ -59,15 +59,20 @@ export async function publishPilot(request: DeliveryPublishRequest, bytes: Uint8
 export async function exercisePilot(version: string) {
   const origin = "http://127.0.0.1:5173";
   const browser = await chromium.launch();
+  const trials = [];
   try {
-    for (const [cell, energy, score] of [
-      ["Nucleus", ["Energy", "Momentum"], 3],
-      ["Cell wall", ["Temperature"], 0],
-      ["Cell wall", ["Energy"], 1],
+    for (const [label, cell, energy, score, first, second] of [
+      ["full", "Nucleus", ["Energy", "Momentum"], 3, 1, 2],
+      ["incorrect", "Cell wall", ["Temperature"], 0, 0, 0],
+      ["partial", "Cell wall", ["Energy"], 1, 0, 1],
+      ["blank", "", [], 0, 0, 0],
+      ["corrected", "Nucleus", ["Energy"], 2, 1, 1],
     ] as const) {
       const page = await browser.newPage();
       await page.goto(origin + "/?mode=preview&assessmentVersionId=" + version);
-      await page.getByText(cell, { exact: true }).click();
+      page.setDefaultTimeout(8000);
+      if (label === "corrected") await page.getByText("Cell wall", { exact: true }).click();
+      if (cell) await page.getByText(cell, { exact: true }).click();
       await page.getByTestId("next-item-button").click();
       for (const answer of energy) {
         const saved = page.waitForResponse(
@@ -80,13 +85,29 @@ export async function exercisePilot(version: string) {
       const body = page.locator("body");
       expect(await body.innerText()).not.toMatch(/correct answer|reserved explanation/i);
       await page.getByTestId("submit-attempt-button").click();
+      await page.locator(".completion-panel .score-value").waitFor({ timeout: 45000 });
       await page.getByRole("button", { name: "View results" }).click();
       const total = page.getByTestId("latest-submitted-score");
       await total.filter({ hasText: /^\d/ }).waitFor({ timeout: 45000 });
       expect(await total.innerText(), await body.innerText()).toBe(score + " / 3");
-      expect(await body.innerText()).not.toMatch(/correct answer|reserved explanation/i);
+      expect(await body.innerText()).not.toMatch(/correct answer/i);
+      const attempt = await page.getByTestId("practice-reference").textContent();
+      trials.push({
+        label,
+        attempt,
+        total: score,
+        items: [
+          { answered: !!cell, score: first, explanation: null },
+          {
+            answered: energy.length > 0,
+            score: second,
+            explanation: label === "full" ? "Reserved explanation" : null,
+          },
+        ],
+      });
       await page.close();
     }
+    return trials;
   } finally {
     await browser.close();
   }

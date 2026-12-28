@@ -11,6 +11,7 @@ docs/*
 !docs/campus-verification.md
 !docs/canvas-direct-publishing.md
 !docs/course-migration-pilot.md
+!docs/department-migration.md
 !docs/testing-harbor-delivery.md
 !docs/development.md
 !docs/configuration.md
