@@ -47,6 +47,25 @@ export default function AssessmentInsertTools(
         </svg>
       </AuthoringToolButton>
       <AuthoringToolButton
+        label={i18n.t("items.teams.title")}
+        expanded={false}
+        onClick={() =>
+          window.location.assign("/items/teams?exam=" + encodeURIComponent(props.assessment.id))
+        }
+      >
+        <svg
+          width="24"
+          height="24"
+          viewBox="0 0 24 24"
+          fill="none"
+          stroke="currentColor"
+          stroke-width="1.7"
+        >
+          <circle cx="9" cy="8" r="3" />
+          <path d="M3 20v-2a6 6 0 0 1 12 0v2M16 5a3 3 0 0 1 0 6m1 2a6 6 0 0 1 4 6" />
+        </svg>
+      </AuthoringToolButton>
+      <AuthoringToolButton
         label={i18n.t("items.standard.title")}
         expanded={false}
         onClick={() =>

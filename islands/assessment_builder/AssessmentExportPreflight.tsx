@@ -1,4 +1,4 @@
-import AccessExportFindings from "./AccessExportFindings.tsx";
+import { ActivityExportFindings } from "./ActivityExportFindings.tsx";
 import { diagnosticExplanation } from "./export_diagnostics.ts";
 import { uiEvent } from "../../lib/client/ui_event.ts";
 import { useEffect, useReducer, useState } from "preact/hooks";
@@ -275,23 +275,12 @@ export default function AssessmentExportPreflight({
             </div>
           )}
 
-          <AccessExportFindings
+          <ActivityExportFindings
             assessmentId={assessmentId}
             codes={readyPreflight.packageDiagnosticCodes}
           />
           {readyPreflight.packageDiagnosticCodes.length > 0 && (
             <div class="space-y-3">
-              {readyPreflight.packageDiagnosticCodes.some((code) =>
-                code.includes("follow_up_requires_deliver"),
-              ) && <p>{i18n.t("items.standard.taskexport")}</p>}
-              {readyPreflight.packageDiagnosticCodes.some((code) => code.includes("_standard")) && (
-                <a class="link" href={"/items/standard?exam=" + assessmentId}>
-                  {i18n.t("assessments.standard.export")}
-                </a>
-              )}
-              {readyPreflight.packageDiagnosticCodes.includes(
-                "qflow.export.shared_material_inline",
-              ) && <p>{i18n.t("assessments.group.export")}</p>}
               {readyPreflight.canonicalRevisionId &&
                 readyPreflight.packageDiagnosticCodes.some((c) => c.includes("program_")) && (
                   <div class="space-y-2">

@@ -13,6 +13,7 @@ docs/*
 !docs/course-migration-pilot.md
 !docs/department-migration.md
 !docs/testing-harbor-delivery.md
+!docs/team-readiness.md
 !docs/development.md
 !docs/configuration.md
 !docs/qti-migrator-patch.md

@@ -1,3 +1,4 @@
+import { teamEdition, teamMarker } from "../services/team_rules.ts";
 import { inventory } from "../access_content.ts";
 import { handoff } from "../follow_up.ts";
 import { accessBook, currentReview, applyAccess } from "../services/access_bindings.ts";
@@ -38,6 +39,7 @@ import { parseQuestionTags, type TagsByItem } from "../question_tags.ts";
 export type AssessmentItemExportMapResult = {
   readonly access?: Awaited<ReturnType<typeof currentReview>>;
   readonly programMaps?: import("../program_map.ts").Mapping[];
+  readonly teamCompatible?: boolean;
   readonly standardSignature?: string;
   readonly approvedStandard?: string;
   readonly groupWarnings?: string[];
@@ -159,7 +161,7 @@ export async function loadAssessmentItemExports(
           ]);
         // An imported question can retain comments from its original exam.
         // Only the approval for this exact form can supply an executable standard.
-        const source = row.qtiXml.replace(/<!--qflow-standard:[\s\S]*?-->/g, "");
+        const source = row.qtiXml.replace(/<!--qflow-(?:standard|teams):[\s\S]*?-->/g, "");
         if (source !== row.qtiXml) programWarnings.add("qflow.export.unapproved_standard");
         const assembled = group
           ? embed(source, group, index, resourceId)
@@ -203,8 +205,9 @@ export async function loadAssessmentItemExports(
   };
 
   const book = await standardRecord(connection, auth.tenantId, document.assessment.id);
+  const team = await teamEdition(connection, auth.tenantId, document.assessment.id);
   const standardSignature =
-    book || signing
+    book || signing || team
       ? await sha256Hex(
           new TextEncoder().encode(
             canonicalJsonStringify(
@@ -216,10 +219,21 @@ export async function loadAssessmentItemExports(
   const approved = book?.history.find(
     (e) => e.edition === book.active && e.signature === standardSignature,
   );
-  if (approved) {
-    const resources = document.parts.flatMap((p) =>
-      p.placements.flatMap((s) => ("itemId" in s ? [s.itemId] : [])),
-    );
+  const ordered = document.parts.flatMap((p) =>
+    p.placements.flatMap((s) => ("itemId" in s ? [s.itemId] : [])),
+  );
+  const teamCompatible =
+    !!(team || signing) &&
+    !document.adaptivePlan &&
+    ordered.length > 0 &&
+    new Set(ordered).size === ordered.length &&
+    rows.every(
+      (r) => r.body.type === "single_select" && (r.body.maximumScore ?? 1) === 1 && teamChoice(r),
+    ) &&
+    document.parts.every((p) => !p.options?.shuffleQuestions && !p.options?.feedback?.length);
+  const ready = team && team.signature === standardSignature && teamCompatible;
+  if (approved || ready) {
+    const resources = ordered;
     // Deliver needs declared maxima even when every question was written as
     // an implicit one-point choice. Preserve the signed source for comparison.
     if (!mixedPoints)
@@ -235,20 +249,35 @@ export async function loadAssessmentItemExports(
         }
       }
     const key = resources[0];
-    const policy = marker(
-      approved,
-      resources.map((id) => "items/" + id + ".xml"),
-    );
+    const policy =
+      (ready
+        ? teamMarker(
+            team.id,
+            team.rules,
+            resources.map((id) => "items/" + id + ".xml"),
+          )
+        : "") +
+      (approved
+        ? marker(
+            approved,
+            resources.map((id) => "items/" + id + ".xml"),
+          )
+        : "");
     itemsXml[key] = itemsXml[key].replace(
       "</qti-assessment-item>",
       policy + "</qti-assessment-item>",
     );
     if (!itemsXml[key].includes(policy))
       throw new AssessmentExportError("Cannot bind the passing standard to this item.");
-    programWarnings.add("qflow.export.passing_standard_requires_deliver");
-    if (approved.rules.some((r) => r.followUp))
+    if (approved) programWarnings.add("qflow.export.passing_standard_requires_deliver");
+    if (approved?.rules.some((r) => r.followUp))
       programWarnings.add("qflow.export.follow_up_requires_deliver." + approved.edition);
-  } else if (book?.active || book?.proposal || book?.copy || book?.rounds.length)
+  }
+  if (team)
+    programWarnings.add(
+      ready ? "qflow.export.teams_requires_deliver." + team.id : "qflow.export.teams_review",
+    );
+  if (!approved && (book?.active || book?.proposal || book?.copy || book?.rounds.length))
     programWarnings.add("qflow.export.unapproved_standard");
 
   let access: AssessmentItemExportMapResult["access"];
@@ -269,6 +298,7 @@ export async function loadAssessmentItemExports(
   }
   return {
     ...(access ? { access } : {}),
+    ...(team || signing ? { teamCompatible } : {}),
     ...(standardSignature ? { standardSignature } : {}),
     ...(approved ? { approvedStandard: approved.edition } : {}),
     document,
@@ -373,6 +403,40 @@ export function assessmentItemResourceId(itemId: string, revision: number): stri
 
 /** Deliver totals declared maxima. Only rewrite exact writer output with proven 0/1 scoring.
  * Preserve custom programs, media rewrites and noncanonical source XML byte for byte. */
+// An explicit one-point Author question uses a match-correct branch instead of the QTI template.
+function teamChoice(row: AssessmentItemRevisionRow) {
+  const parsed = parseQtiXml(row.qtiXml);
+  if (!parsed.ok || !parsed.document) return false;
+  const { interactions, responseDeclarations, identifier } = parsed.document.item;
+  const choice = interactions[0],
+    key = responseDeclarations[0]?.correctResponse;
+  if (
+    interactions.length !== 1 ||
+    choice?.type !== "choice" ||
+    choice.responseIdentifier !== "RESPONSE" ||
+    typeof key !== "string" ||
+    !choice.choices.every((c) => c.text.trim())
+  )
+    return false;
+  if (inspectQtiBinaryChoice(row.qtiXml).ok) return true;
+  if (
+    row.body.maximumScore !== 1 ||
+    row.body.preserveSourceXml ||
+    row.body.customResponseProcessingXml ||
+    row.body.responseMode === "custom"
+  )
+    return false;
+  const saved = parsePersistedDraft(row.body, "single_select");
+  if (exportQti3AssessmentItemXml("single_select", saved, { identifier }) !== row.qtiXml)
+    return false;
+  return [null, ...choice.choices.map((c) => c.identifier)].every((value) => {
+    const score = scoreQtiItemServerSide({
+      itemXml: row.qtiXml,
+      trustedResponses: { RESPONSE: value },
+    });
+    return score.ok && score.score === (value === key ? 1 : 0);
+  });
+}
 function explicitBinaryMaximum(row: AssessmentItemRevisionRow, source: string) {
   try {
     return verifiedBinaryMaximum(row, source);

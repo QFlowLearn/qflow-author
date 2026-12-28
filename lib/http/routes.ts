@@ -1,3 +1,4 @@
+import { teamPage } from "./routes/bank_pages/teams.tsx";
 import { standardApi, standardPage } from "./routes/bank_pages/standard.tsx";
 import { groupApi, groupPage } from "./routes/bank_pages/groups.tsx";
 import { programPage, programCompanion, programApi } from "./routes/bank_pages/programs.tsx";
@@ -231,6 +232,7 @@ export const httpRoutes = [
   bankOrganizationCorrectPageRoute,
   bankOrganizationPageRoute,
   bankOrganizationStatusPageRoute,
+  teamPage,
   standardPage,
   groupPage,
   programPage,

@@ -1,4 +1,104 @@
 {
+  "items.teams.title": {
+    "screen": "Team readiness",
+    "meaning": "Team readiness",
+    "interpolation": "none"
+  },
+  "items.teams.export": {
+    "screen": "Team readiness",
+    "meaning": "Team scoring requires Deliver. Standalone copies retain the questions only.",
+    "interpolation": "none"
+  },
+  "items.teams.invalid": {
+    "screen": "Team readiness",
+    "meaning": "Enter one to five decreasing whole numbers from 1 to 100 and an optional weight from 1 to 99.",
+    "interpolation": "none"
+  },
+  "items.teams.approved": {
+    "screen": "Team readiness",
+    "meaning": "Approved for this edition",
+    "interpolation": "none"
+  },
+  "items.teams.renew": {
+    "screen": "Team readiness",
+    "meaning": "Review the changed exam before publishing.",
+    "interpolation": "none"
+  },
+  "items.teams.unsupported": {
+    "screen": "Team readiness",
+    "meaning": "Use a fixed form with distinct one-point single-choice questions, fixed order and no section feedback.",
+    "interpolation": "none"
+  },
+  "items.teams.credit": {
+    "screen": "Team readiness",
+    "meaning": "Team points by try",
+    "interpolation": "none"
+  },
+  "items.teams.weight": {
+    "screen": "Team readiness",
+    "meaning": "Individual % · blank for separate grades",
+    "interpolation": "none"
+  },
+  "items.teams.feedback": {
+    "screen": "Team readiness",
+    "meaning": "Show remaining credit after each try",
+    "interpolation": "none"
+  },
+  "items.teams.explain": {
+    "screen": "Team readiness",
+    "meaning": "Release permitted explanations with final grades",
+    "interpolation": "none"
+  },
+  "items.teams.student": {
+    "screen": "Team readiness",
+    "meaning": "Student",
+    "interpolation": "none"
+  },
+  "items.teams.studentView": {
+    "screen": "Team readiness",
+    "meaning": "Submit private answers before discussion.",
+    "interpolation": "none"
+  },
+  "items.teams.recorder": {
+    "screen": "Team readiness",
+    "meaning": "Recorder",
+    "interpolation": "none"
+  },
+  "items.teams.recorderView": {
+    "screen": "Team readiness",
+    "meaning": "Confirm one shared answer per try. Blank and exhausted questions earn zero.",
+    "interpolation": "none"
+  },
+  "items.teams.teacher": {
+    "screen": "Team readiness",
+    "meaning": "Instructor",
+    "interpolation": "none"
+  },
+  "items.teams.teacherView": {
+    "screen": "Team readiness",
+    "meaning": "Open discussion after all individual work is submitted or excused. Release grades after team submission.",
+    "interpolation": "none"
+  },
+  "items.teams.approve": {
+    "screen": "Team readiness",
+    "meaning": "Approve both phases",
+    "interpolation": "none"
+  },
+  "items.teams.preview": {
+    "screen": "Team readiness",
+    "meaning": "Preview both phases",
+    "interpolation": "none"
+  },
+  "items.teams.edit": {
+    "screen": "Team readiness",
+    "meaning": "Edit",
+    "interpolation": "none"
+  },
+  "items.teams.remove": {
+    "screen": "Team readiness",
+    "meaning": "Remove team phase",
+    "interpolation": "none"
+  },
   "delivery.preflight.staticQuizTitle": {
     "screen": "assessment delivery preflight",
     "meaning": "Heading explaining an adaptive assessment will export as a standard quiz",

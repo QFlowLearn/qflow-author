@@ -1,6 +1,7 @@
 import { accessBook } from "./access_bindings.ts";
 import { availableChecks } from "./follow_up.ts";
 import { plans, activity, handoff } from "../follow_up.ts";
+import { teamEdition } from "./team_rules.ts";
 import { standardRecord } from "./standard_bindings.ts";
 import { loadAssessmentItemExports } from "../export/assessment_loader.ts";
 import { toAssessmentExportSelectionDocument } from "../export/assessment.ts";
@@ -91,6 +92,7 @@ export async function publicationReview(ctx: RequestContext, exam: AssessmentRec
     !saved &&
     !exam.adaptivePlan &&
     ((await accessBook(db, ctx, exam.id)) ||
+      (await teamEdition(db, ctx.tenantId, exam.id)) ||
       book ||
       groups.length ||
       rules.length ||

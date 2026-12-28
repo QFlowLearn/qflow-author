@@ -1,3 +1,4 @@
+import { currentTeam } from "../../../services/team_activity.ts";
 import { preserveUses } from "../../../services/post_exam_identity.ts";
 import {
   publicationReview,
@@ -146,6 +147,25 @@ export const publishDeliveryApiRoute = defineHttpRoute("/api/assessments/:id/pub
         409,
       );
     }
+    const team = await currentTeam(auth.tenantId, assessment.id);
+    const teamCode = receipt.packageDiagnosticCodes.find((c) =>
+      c.startsWith("qflow.export.teams_"),
+    );
+    if (
+      (team || teamCode) &&
+      (!team ||
+        teamCode !== "qflow.export.teams_requires_deliver." + team.id ||
+        capability.teamActivity !== 1)
+    )
+      return json(
+        {
+          error: "team_review_required",
+          message:
+            "Review both phases on this saved form and publish to a Deliver installation supporting team activities.",
+          reviewUrl: "/items/teams?exam=" + assessment.id,
+        },
+        409,
+      );
     const standard = receipt.packageDiagnosticCodes.includes(
       "qflow.export.passing_standard_requires_deliver",
     );
@@ -249,7 +269,7 @@ export const publishDeliveryApiRoute = defineHttpRoute("/api/assessments/:id/pub
           : {}),
       });
       if (
-        (access || standard || grouped) &&
+        (access || standard || grouped || team) &&
         result.version.sourcePackageSha256 !== receipt.package.sha256
       )
         throw Error(

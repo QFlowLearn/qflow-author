@@ -97,7 +97,11 @@ export async function addEnrichmentQuestions(
   ctx: RequestContext,
   count: number,
   database: QflowDatabase = db,
-  options: { readonly distinctContent: boolean; readonly maxima?: Record<number, number> } = {
+  options: {
+    readonly distinctContent: boolean;
+    readonly fourChoices?: boolean;
+    readonly maxima?: Record<number, number>;
+  } = {
     distinctContent: false,
   },
 ): Promise<readonly string[]> {
@@ -118,6 +122,12 @@ export async function addEnrichmentQuestions(
       choices: [
         { id: "a", text: "Nucleus" },
         { id: "b", text: "Membrane" },
+        ...(options.fourChoices
+          ? [
+              { id: "c", text: "Vacuole" },
+              { id: "d", text: "Cell wall" },
+            ]
+          : []),
       ],
       correctId: "a",
     };

@@ -55,6 +55,7 @@ type DeliveryPublishCapabilityContext = {
   readonly accessibleForm?: 1;
   readonly followUp?: 1;
   readonly passingStandard?: 1;
+  readonly teamActivity?: 1;
   readonly questionGroups?: 1;
   readonly message: string;
   readonly setupHint?: string;
@@ -80,6 +81,7 @@ type HarborDeliveryCapabilityResponse = {
   accessibleForm?: unknown;
   followUp?: unknown;
   passingStandard?: unknown;
+  teamActivity?: unknown;
   questionGroups?: unknown;
   ok?: boolean;
   enabled?: boolean;
@@ -343,6 +345,7 @@ async function fetchDeliveryCapability(
       ...(bodyObject.accessibleForm === 1 ? { accessibleForm: 1 as const } : {}),
       ...(bodyObject.followUp === 1 ? { followUp: 1 as const } : {}),
       ...(bodyObject.passingStandard === 1 ? { passingStandard: 1 as const } : {}),
+      ...(bodyObject.teamActivity === 1 ? { teamActivity: 1 as const } : {}),
       ...(bodyObject.questionGroups === 1 ? { questionGroups: 1 as const } : {}),
       enabled: true,
       status: "configured",
